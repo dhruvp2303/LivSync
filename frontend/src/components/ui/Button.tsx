@@ -23,9 +23,9 @@ export function Button({
 
   const variants = {
     primary:
-      'bg-[#5B5BFF] text-white hover:bg-[#4a4ae6] focus:ring-[#5B5BFF] shadow-sm hover:shadow-md active:scale-[0.98]',
+      'bg-[#1D7AFC] text-white hover:bg-blue-700 focus:ring-blue-500 shadow-sm hover:shadow-md active:scale-[0.98]',
     secondary:
-      'bg-white text-[#5B5BFF] border-2 border-[#5B5BFF] hover:bg-[#5B5BFF]/5 focus:ring-[#5B5BFF] active:scale-[0.98]',
+      'bg-white text-[#1D7AFC] border-2 border-[#1D7AFC] hover:bg-blue-50 focus:ring-blue-500 active:scale-[0.98]',
     ghost: 'bg-transparent text-[#647488] hover:bg-gray-100 focus:ring-gray-300',
     danger: 'bg-[#EF4444] text-white hover:bg-red-600 focus:ring-red-400 active:scale-[0.98]',
   };

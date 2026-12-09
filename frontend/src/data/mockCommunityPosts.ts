@@ -1,0 +1,103 @@
+import type { CommunityPostItem } from '@/types';
+
+export const SEED_COMMUNITY_POSTS: CommunityPostItem[] = [
+  {
+    id: 'post-ahmedabad-water-deposit',
+    authorId: 'user-aarav',
+    authorName: 'Aarav Mehta',
+    authorCity: 'Ahmedabad',
+    authorAvatar:
+      'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=400&auto=format&fit=crop&q=80',
+    postType: 'question',
+    category: 'Housing Question',
+    city: 'Ahmedabad',
+    title: 'Standard security deposit in Navrangpura & Bodakdev 2BHKs?',
+    body: 'Touring three gated society flats near Commerce Six Roads this weekend. Most owners are asking 2 months deposit + society maintenance split separately. Is that typical right now?',
+    likesCount: 14,
+    isLiked: false,
+    isSaved: false,
+    createdAt: new Date(Date.now() - 3600000 * 5).toISOString(),
+    comments: [
+      {
+        id: 'c-1',
+        authorId: 'user-priya',
+        authorName: 'Priya Patel',
+        body: 'Yes, 2 months refundable deposit is standard in Navrangpura & Vastrapur. Always get maintenance, water, and electricity split written clearly in the agreement.',
+        createdAt: new Date(Date.now() - 3600000 * 3).toISOString(),
+      },
+    ],
+  },
+  {
+    id: 'poll-chore-schedule',
+    authorId: 'user-priya',
+    authorName: 'Priya Patel',
+    authorCity: 'Ahmedabad',
+    authorAvatar:
+      'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400&auto=format&fit=crop&q=80',
+    postType: 'poll',
+    category: 'Community Poll',
+    city: 'Ahmedabad',
+    title: 'What works best in a 3-person shared flat for kitchen & cleaning?',
+    body: 'Setting expectations early saves so many awkward conversations later. Curious what setup worked best for everyone!',
+    likesCount: 22,
+    isLiked: false,
+    isSaved: false,
+    createdAt: new Date(Date.now() - 3600000 * 14).toISOString(),
+    poll: {
+      id: 'poll-demo-1',
+      votedOptionIndex: null,
+      options: [
+        { label: 'Split a shared househelp equally', votes: 18 },
+        { label: 'Weekly rotating checklist', votes: 9 },
+        { label: 'Zone ownership (kitchen / living / bath)', votes: 6 },
+      ],
+    },
+    comments: [
+      {
+        id: 'c-2',
+        authorId: 'user-vihaan',
+        authorName: 'Vihaan Sharma',
+        body: 'Shared househelp + everyone cleaning their own dishes right after cooking has zero friction in my 3BHK.',
+        createdAt: new Date(Date.now() - 3600000 * 10).toISOString(),
+      },
+    ],
+  },
+  {
+    id: 'post-indiranagar-moving',
+    authorId: 'user-ishaan',
+    authorName: 'Ishaan Roy',
+    authorCity: 'Bengaluru',
+    authorAvatar:
+      'https://images.unsplash.com/photo-1480429370139-e0132c086e2a?w=400&auto=format&fit=crop&q=80',
+    postType: 'discussion',
+    category: 'Local Tip',
+    city: 'Bengaluru',
+    title: '5 things to verify before finalizing an Indiranagar flat',
+    body: 'Check DG power backup capacity for WFH setups, confirm Cauvery water schedule + tanker charges, test mobile signal inside bedrooms, verify owner KYC / lease permission, and ask about two-wheeler covered parking.',
+    photoUrl:
+      'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=900&auto=format&fit=crop&q=80',
+    likesCount: 31,
+    isLiked: false,
+    isSaved: false,
+    createdAt: new Date(Date.now() - 3600000 * 28).toISOString(),
+    comments: [],
+  },
+  {
+    id: 'post-bandra-coliving',
+    authorId: 'user-sameer',
+    authorName: 'Sameer Khan',
+    authorCity: 'Mumbai',
+    authorAvatar:
+      'https://images.unsplash.com/photo-1463453091185-61582044d556?w=400&auto=format&fit=crop&q=80',
+    postType: 'discussion',
+    category: 'Moving Experience',
+    city: 'Mumbai',
+    title: 'How our 2BHK roommate trial coffee chat saved us a bad lease',
+    body: 'Instead of rushing into a deposit on day one, we met at a local cafe for 20 minutes and openly walked through quiet hours, weekend guests, and AC bill splitting before visiting the flat together.',
+    likesCount: 19,
+    isLiked: false,
+    isSaved: false,
+    createdAt: new Date(Date.now() - 3600000 * 44).toISOString(),
+    comments: [],
+  },
+];

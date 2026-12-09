@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { SplashPage } from '@/pages/SplashPage';
 import { WelcomePage } from '@/pages/WelcomePage';
 import { LoginPage } from '@/pages/LoginPage';
@@ -14,15 +14,299 @@ import { GroupsPage } from '@/pages/GroupsPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { DownloadPage } from '@/pages/DownloadPage';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { CreatePostModal } from '@/components/modals/CreatePostModal';
+import { EventDetailModal } from '@/components/modals/EventDetailModal';
+import { CompareRoommatesModal } from '@/components/modals/CompareRoommatesModal';
+import { NotificationCenterModal } from '@/components/modals/NotificationCenterModal';
+import { AIAssistantModal } from '@/components/modals/AIAssistantModal';
+import { OperationsConsoleModal } from '@/components/admin/OperationsConsoleModal';
+import { FeedbackModal } from '@/components/modals/FeedbackModal';
+import { SubscriptionModal } from '@/components/modals/SubscriptionModal';
+import { useAuth } from '@/context/AuthContext';
+import { supabase } from '@/lib/supabase';
+import {
+  addCommunityCommentInDb,
+  addHouseholdChecklistItemInDb,
+  addHouseholdGroceryInDb,
+  addHouseholdMemberInDb,
+  clearSkippedSwipesInDb,
+  createCommunityEventInDb,
+  createCommunityPostInDb,
+  createHouseholdAnnouncementInDb,
+  createHouseholdExpenseInDb,
+  createHouseholdInDb,
+  createLivingGroupInDb,
+  createVisitInDb,
+  deleteListingInDb,
+  deleteRequestInDb,
+  fetchAuditLogsFromDb,
+  fetchBlockedIdsFromDb,
+  fetchChatThreadsFromDb,
+  fetchCommunityPostsFromDb,
+  fetchDailySuggestionStatesFromDb,
+  fetchDataRequestsFromDb,
+  fetchEventRemindersFromDb,
+  fetchEventsFromDb,
+  fetchFeedbackFromDb,
+  fetchHouseholdsFromDb,
+  fetchListingPerformanceFromDb,
+  fetchLiveCandidatesFromDb,
+  fetchLiveListingsFromDb,
+  fetchLivingGroupsFromDb,
+  fetchMatchSwipesFromDb,
+  fetchModerationReportsFromDb,
+  fetchNotificationPrefsFromDb,
+  fetchNotificationsFromDb,
+  fetchRequestsFromDb,
+  fetchSavedIdsFromDb,
+  fetchSubscriptionFromDb,
+  fetchUserRoleFromDb,
+  fetchVisitsFromDb,
+  mapDbToUserProfile,
+  markNotificationsReadInDb,
+  recordListingAnalyticsEventInDb,
+  recordMatchSwipeInDb,
+  resolveReportWithAuditInDb,
+  saveHouseholdAgreementInDb,
+  saveNotificationPrefsInDb,
+  saveUserProfileAndPreferences,
+  sendMessageInDb,
+  sendRequestInDb,
+  submitDataRequestInDb,
+  submitFeedbackInDb,
+  submitReportInDb,
+  submitVerificationInDb,
+  toggleBlockUserInDb,
+  toggleHouseholdChecklistItemInDb,
+  toggleEventReminderInDb,
+  toggleEventRsvpInDb,
+  toggleExpenseSplitSettledInDb,
+  toggleHouseholdChoreStatusInDb,
+  toggleHouseholdGroceryInDb,
+  toggleJoinGroupInDb,
+  togglePostLikeInDb,
+  togglePostSaveInDb,
+  toggleSavedInDb,
+  updateFeedbackStatusInDb,
+  updateRequestStatusInDb,
+  updateSubscriptionInDb,
+  updateVisitStatusInDb,
+  upsertDailySuggestionStateInDb,
+  upsertHouseholdChoreInDb,
+  upsertListingInDb,
+  voteCommunityPollInDb,
+  type AppNotification,
+} from '@/services/liveDataService';
+import { calculateVibeMatch } from '@/utils/vibeEngine';
+import { evaluateSwipeDecision, getTodayDateKey } from '@/utils/matchingPhase3';
+import {
+  applyPollVote,
+  buildSmartNotifications,
+  calculateProfileCompletion,
+  DEFAULT_NOTIFICATION_PREFS,
+} from '@/utils/communityPhase4';
+import {
+  buildUserDataExport,
+  computeAggregatedAnalytics,
+} from '@/utils/platformPhase6';
+import { SEED_EVENTS } from '@/data/mockEvents';
+import { SEED_COMMUNITY_POSTS } from '@/data/mockCommunityPosts';
+import { SEED_DEMO_HOUSEHOLDS } from '@/data/mockHouseholds';
 import type { AuthPage, Page } from '@/types/navigation';
-import type { CandidateCard, UserProfile, UserIntent } from '@/types';
+import type {
+  AdminAuditLogEntry,
+  CandidateCard,
+  ChatMessage,
+  ChatThread,
+  CommunityEvent,
+  CommunityPostCategory,
+  CommunityPostItem,
+  CommunityPostType,
+  DataRequestItem,
+  EnergyLevel,
+  FeedbackSubmissionItem,
+  FoodPreference,
+  GuestPolicy,
+  HouseholdAnnouncement,
+  HouseholdChecklistItem,
+  HouseholdChore,
+  HouseholdExpense,
+  HouseholdGroceryItem,
+  HouseholdSpace,
+  Interest,
+  ListingPerformanceMetric,
+  LivingGroupItem,
+  NoisePreference,
+  NotificationPreferences,
+  PersonalityTrait,
+  PlatformRole,
+  RoommateAgreementData,
+  SafetyReport,
+  Skill,
+  SleepSchedule,
+  SocialStyle,
+  SubscriptionRecord,
+  SwipeDecision,
+  UserConnectionRequest,
+  UserIntent,
+  UserListingPost,
+  UserProfile,
+  VerificationRequestItem,
+  VisitRequest,
+  WorkStyle,
+} from '@/types';
 
-import { DEMO_USER } from '@/data/mockCandidates';
+import { DEMO_USER, SEED_CANDIDATES } from '@/data/mockCandidates';
 
-// Clean, realistic current user profile
-const INITIAL_DEMO_USER: UserProfile = DEMO_USER;
+function loadStorage<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function buildInitialDemoThreads(): ChatThread[] {
+  const first = SEED_CANDIDATES.find((c) => c.intent === 'has-place') || SEED_CANDIDATES[0];
+  const second = SEED_CANDIDATES.find((c) => c.intent === 'seeking-room') || SEED_CANDIDATES[1];
+
+  return [
+    {
+      profile: first,
+      online: true,
+      messages: [
+        {
+          id: 'm1',
+          sender: 'me',
+          text: 'Hi! Could you share more details about the private room and monthly utilities?',
+          time: '10:21 AM',
+        },
+        {
+          id: 'm2',
+          sender: 'them',
+          text: `Hello! Thanks for reaching out. Rent is ₹${(
+            first.roomInfo?.rentPerPerson ?? first.budget
+          ).toLocaleString()}/month including high-speed Wi-Fi and society maintenance.`,
+          time: '10:23 AM',
+        },
+        {
+          id: 'm3',
+          sender: 'me',
+          text: 'That sounds great! When would be a good time to visit and meet?',
+          time: '10:24 AM',
+        },
+        {
+          id: 'm4',
+          sender: 'them',
+          text: 'Anytime after 6 PM today works! Would you like to hop on a quick call?',
+          time: '10:25 AM',
+        },
+      ],
+    },
+    {
+      profile: second,
+      online: false,
+      messages: [
+        {
+          id: 'm5',
+          sender: 'them',
+          text: `Hey! Saw we had a strong vibe match in ${second.city}. Still looking around Navrangpura?`,
+          time: 'Yesterday',
+        },
+      ],
+    },
+  ];
+}
+
+function buildInitialDemoRequests(): UserConnectionRequest[] {
+  const aarav = SEED_CANDIDATES.find((c) => c.id === 'user-aarav') || SEED_CANDIDATES[0];
+  const priya = SEED_CANDIDATES.find((c) => c.id === 'user-priya') || SEED_CANDIDATES[1];
+  return [
+    {
+      id: 'req-demo-1',
+      profile: aarav,
+      direction: 'received',
+      status: 'pending',
+      message:
+        'Hey! Our morning schedule and cleanliness preferences align really well. Want to team up for a 2BHK in Navrangpura?',
+      createdAt: new Date(Date.now() - 3600000 * 3).toISOString(),
+    },
+    {
+      id: 'req-demo-2',
+      profile: priya,
+      direction: 'received',
+      status: 'pending',
+      message:
+        'Looking at a sunlit 3BHK near Commerce Six Roads this weekend — would you like to join the flat tour?',
+      createdAt: new Date(Date.now() - 3600000 * 14).toISOString(),
+    },
+  ];
+}
+
+const INITIAL_LIVING_GROUPS: LivingGroupItem[] = [
+  {
+    id: 'group-ahmedabad-tech',
+    name: 'Ahmedabad Tech & Design Cohort',
+    city: 'Ahmedabad',
+    locality: 'Navrangpura & SG Highway',
+    maxSize: 4,
+    budgetMin: 15000,
+    budgetMax: 25000,
+    compatibilityScore: 88,
+    description:
+      '3 professionals with clean habits, daytime working hours, and ₹15k–₹25k budget seeking a 3BHK flat near SG Highway.',
+    tags: ['₹15k–₹25k Budget', 'Professionals', 'Quiet Hours: 11 PM', 'High Cleanliness'],
+    members: [
+      { name: 'Rohan Verma', occupation: 'Product Designer', vibeScore: 94 },
+      { name: 'Priya Patel', occupation: 'Architecture Student', vibeScore: 89 },
+      { name: 'Vikram Joshi', occupation: 'Frontend Engineer', vibeScore: 86 },
+    ],
+  },
+  {
+    id: 'group-bengaluru-indiranagar',
+    name: 'Indiranagar Early-Bird Founders',
+    city: 'Bengaluru',
+    locality: 'Indiranagar & Domlur',
+    maxSize: 3,
+    budgetMin: 14000,
+    budgetMax: 20000,
+    compatibilityScore: 91,
+    description:
+      '2 product/data folks looking for a 3rd organized flatmate for a gated 3BHK walking distance from Indiranagar Metro.',
+    tags: ['₹14k–₹20k Budget', 'Early Bird', 'Fiber Wi-Fi', 'Vegetarian Kitchen'],
+    members: [
+      { name: 'Ananya Iyer', occupation: 'Senior Data Scientist', vibeScore: 92 },
+      { name: 'Ishaan Roy', occupation: 'DevOps Architect', vibeScore: 88 },
+    ],
+  },
+];
+
+const INITIAL_LISTINGS: UserListingPost[] = [
+  {
+    id: 'user-post-sample-1',
+    type: 'room',
+    status: 'active',
+    title: 'Single private room in sunny apt.',
+    description: 'Bright furnished room with balcony, AC, and shared modular kitchen.',
+    city: 'Ahmedabad',
+    locality: 'Navrangpura, Block 2',
+    price: 9500,
+    deposit: 15000,
+    bedrooms: 2,
+    furnishing: 'fully-furnished',
+    amenities: ['Wi-Fi', 'AC', 'Furniture', 'Washing Machine'],
+    photoUrl:
+      'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=900&auto=format&fit=crop&q=80',
+    availableFrom: 'Immediate',
+    minimumStay: '06 months',
+    createdAt: new Date().toISOString(),
+  },
+];
 
 export default function App() {
+  const { user: sbUser, profile: sbProfile, preferences: sbPrefs, loading: authLoading } = useAuth();
+
   const [isDownloadView, setIsDownloadView] = useState(
     () =>
       typeof window !== 'undefined' &&
@@ -33,7 +317,7 @@ export default function App() {
     const handleUrlChange = () => {
       setIsDownloadView(
         window.location.pathname.includes('download') ||
-        window.location.hash.includes('download')
+          window.location.hash.includes('download')
       );
     };
 
@@ -48,18 +332,1564 @@ export default function App() {
   // Navigation states
   const [authPage, setAuthPage] = useState<AuthPage>('splash');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
   const [mainPage, setMainPage] = useState<Page>('discover');
   const [selectedCandidate, setSelectedCandidate] = useState<CandidateCard | null>(null);
+  const [selectedEvent, setSelectedEvent] = useState<CommunityEvent | null>(null);
+  const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
+  const [editingPost, setEditingPost] = useState<UserListingPost | null>(null);
+  const [initialChatProfile, setInitialChatProfile] = useState<UserProfile | null>(null);
+  const [initialChatPrompt, setInitialChatPrompt] = useState<string | null>(null);
+  const [sessionRestored, setSessionRestored] = useState(false);
 
-  // User Profile State
-  const [currentUser, setCurrentUser] = useState<UserProfile>(INITIAL_DEMO_USER);
+  // Live Supabase Data States
+  const [liveCandidates, setLiveCandidates] = useState<UserProfile[]>([]);
+  const [liveActiveListings, setLiveActiveListings] = useState<(UserListingPost & { userId?: string })[]>([]);
+  const [liveEvents, setLiveEvents] = useState<CommunityEvent[]>([]);
+  const [liveNotifications, setLiveNotifications] = useState<AppNotification[]>([]);
+  const [liveLoading, setLiveLoading] = useState(false);
+  const [liveError, setLiveError] = useState<string | null>(null);
+  const [syncBannerError, setSyncBannerError] = useState<string | null>(null);
+
+  // Persisted User & Demo App State
+  const [currentUser, setCurrentUser] = useState<UserProfile>(() =>
+    loadStorage<UserProfile>('livsync_current_user', DEMO_USER)
+  );
+  const [savedIds, setSavedIds] = useState<string[]>(() =>
+    loadStorage<string[]>('livsync_saved_ids', [])
+  );
+  const [rsvpEventIds, setRsvpEventIds] = useState<string[]>(() =>
+    loadStorage<string[]>('livsync_rsvp_events', [])
+  );
+  const [userListings, setUserListings] = useState<UserListingPost[]>(() =>
+    loadStorage<UserListingPost[]>('livsync_user_listings', INITIAL_LISTINGS)
+  );
+  const [connectionRequests, setConnectionRequests] = useState<UserConnectionRequest[]>(() =>
+    loadStorage<UserConnectionRequest[]>('livsync_connection_requests', buildInitialDemoRequests())
+  );
+  const [chatThreads, setChatThreads] = useState<ChatThread[]>(() =>
+    loadStorage<ChatThread[]>('livsync_chat_threads', buildInitialDemoThreads())
+  );
+  const [livingGroups, setLivingGroups] = useState<LivingGroupItem[]>(() =>
+    loadStorage<LivingGroupItem[]>('livsync_living_groups', INITIAL_LIVING_GROUPS)
+  );
+  const [joinedGroupIds, setJoinedGroupIds] = useState<string[]>(() =>
+    loadStorage<string[]>('livsync_joined_groups', [])
+  );
+  const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
+  const [blockedIds, setBlockedIds] = useState<string[]>(() =>
+    loadStorage<string[]>('livsync_blocked_ids', [])
+  );
+  const [visitRequests, setVisitRequests] = useState<VisitRequest[]>(() =>
+    loadStorage<VisitRequest[]>('livsync_visit_requests', [])
+  );
+  const [safetyReports, setSafetyReports] = useState<SafetyReport[]>(() =>
+    loadStorage<SafetyReport[]>('livsync_reports', [])
+  );
+  const [verificationRequests, setVerificationRequests] = useState<VerificationRequestItem[]>(() =>
+    loadStorage<VerificationRequestItem[]>('livsync_verifications', [])
+  );
+
+  // Phase 3 State (Swipe-to-Match, Daily Match Suggestions, Compare Roommates)
+  const [interestedIds, setInterestedIds] = useState<string[]>(() =>
+    loadStorage<string[]>('livsync_swipe_interested', [])
+  );
+  const [skippedIds, setSkippedIds] = useState<string[]>(() =>
+    loadStorage<string[]>('livsync_swipe_skipped', [])
+  );
+  const [incomingInterestedIds, setIncomingInterestedIds] = useState<string[]>([]);
+  const [dismissedDailyByDate, setDismissedDailyByDate] = useState<Record<string, string[]>>(() =>
+    loadStorage<Record<string, string[]>>('livsync_daily_dismissed', {})
+  );
+  const [compareIds, setCompareIds] = useState<string[]>(() =>
+    loadStorage<string[]>('livsync_compare_ids', [])
+  );
+  const [isCompareOpen, setIsCompareOpen] = useState(false);
+  const [mutualMatchProfile, setMutualMatchProfile] = useState<UserProfile | null>(null);
+
+  // Phase 4 State (Community Feed, Polls, Events, Reminders, Smart Notifications)
+  const [communityPosts, setCommunityPosts] = useState<CommunityPostItem[]>(() =>
+    loadStorage<CommunityPostItem[]>('livsync_community_posts', SEED_COMMUNITY_POSTS)
+  );
+  const [customEvents, setCustomEvents] = useState<CommunityEvent[]>(() =>
+    loadStorage<CommunityEvent[]>('livsync_custom_events', [])
+  );
+  const [reminderEventIds, setReminderEventIds] = useState<string[]>(() =>
+    loadStorage<string[]>('livsync_event_reminders', [])
+  );
+  const [notificationPrefs, setNotificationPrefs] = useState<NotificationPreferences>(() =>
+    loadStorage<NotificationPreferences>('livsync_notification_prefs', DEFAULT_NOTIFICATION_PREFS)
+  );
+  const [isNotificationCenterOpen, setIsNotificationCenterOpen] = useState(false);
+
+  // Phase 5 State (Private Households, Expenses, Chores, Groceries, Checklists, Agreements)
+  const [households, setHouseholds] = useState<HouseholdSpace[]>(() =>
+    loadStorage<HouseholdSpace[]>('livsync_households', SEED_DEMO_HOUSEHOLDS)
+  );
+
+  // Phase 6 State (AI Assistant, Role-Gated Ops Console, Feedback, Data Rights, Billing)
+  const [actorRole, setActorRole] = useState<PlatformRole>('user');
+  const [auditLogs, setAuditLogs] = useState<AdminAuditLogEntry[]>(() =>
+    loadStorage<AdminAuditLogEntry[]>('livsync_audit_logs', [])
+  );
+  const [listingMetrics, setListingMetrics] = useState<ListingPerformanceMetric[]>(() =>
+    loadStorage<ListingPerformanceMetric[]>('livsync_listing_metrics', [])
+  );
+  const [groupsInitialTab, setGroupsInitialTab] = useState<'feed' | 'events' | 'groups' | 'home'>(
+    'feed'
+  );
+  const [feedbackItems, setFeedbackItems] = useState<FeedbackSubmissionItem[]>(() =>
+    loadStorage<FeedbackSubmissionItem[]>('livsync_feedback', [])
+  );
+  const [dataRequests, setDataRequests] = useState<DataRequestItem[]>(() =>
+    loadStorage<DataRequestItem[]>('livsync_data_requests', [])
+  );
+  const [subscription, setSubscription] = useState<SubscriptionRecord>(() =>
+    loadStorage<SubscriptionRecord>('livsync_subscription', {
+      planId: 'free',
+      status: 'active',
+      billingCycle: 'monthly',
+      provider: 'none',
+      cancelAtPeriodEnd: false,
+    })
+  );
+  const [isAIAssistantOpen, setIsAIAssistantOpen] = useState(false);
+  const [isOpsConsoleOpen, setIsOpsConsoleOpen] = useState(false);
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+  const [isSubscriptionOpen, setIsSubscriptionOpen] = useState(false);
+
+  // Restore active Supabase session automatically on reload
+  useEffect(() => {
+    if (authLoading || sessionRestored) return;
+    setSessionRestored(true);
+    if (sbUser) {
+      if (sbProfile && sbProfile.profile_complete) {
+        const mapped = mapDbToUserProfile(sbProfile, sbPrefs, {
+          email: sbUser.email,
+          isDemo: false,
+        });
+        setCurrentUser(mapped);
+        setIsAuthenticated(true);
+        setMainPage('discover');
+      } else {
+        setPendingBasic({
+          displayName: sbProfile?.display_name || sbUser.email?.split('@')[0] || '',
+          age: sbProfile?.age ?? 23,
+          gender: sbProfile?.gender ?? 'male',
+          city: sbProfile?.city || 'Ahmedabad',
+          occupation: sbProfile?.occupation || '',
+          bio: sbProfile?.bio || '',
+          avatarUrl: sbProfile?.avatar_url || '',
+        });
+        setAuthPage('intent-select');
+      }
+    }
+  }, [authLoading, sessionRestored, sbUser, sbProfile, sbPrefs]);
+
+  // Load live Supabase data whenever authenticated as a real account
+  const syncLiveWorkspace = useCallback(async (uid: string) => {
+    setLiveLoading(true);
+    setLiveError(null);
+    try {
+      const todayKey = getTodayDateKey();
+      const [
+        candRes,
+        listRes,
+        savedRes,
+        groupsRes,
+        eventsRes,
+        notifsRes,
+        blockedRes,
+        visitsRes,
+        swipesRes,
+        dailyRes,
+        remindersRes,
+        notifPrefsRes,
+      ] = await Promise.all([
+        fetchLiveCandidatesFromDb(uid),
+        fetchLiveListingsFromDb(uid),
+        fetchSavedIdsFromDb(uid),
+        fetchLivingGroupsFromDb(uid),
+        fetchEventsFromDb(uid),
+        fetchNotificationsFromDb(uid),
+        fetchBlockedIdsFromDb(uid),
+        fetchVisitsFromDb(uid),
+        fetchMatchSwipesFromDb(uid),
+        fetchDailySuggestionStatesFromDb(uid, todayKey),
+        fetchEventRemindersFromDb(uid),
+        fetchNotificationPrefsFromDb(uid),
+      ]);
+
+      if (candRes.error) setLiveError(candRes.error);
+      setLiveCandidates(candRes.profiles);
+      setUserListings(listRes.listings);
+      setLiveActiveListings(listRes.allActiveListings);
+      setSavedIds(savedRes);
+      setLivingGroups(groupsRes.groups);
+      setJoinedGroupIds(groupsRes.joinedIds);
+      setLiveEvents(eventsRes.events);
+      setRsvpEventIds(eventsRes.rsvpIds);
+      setLiveNotifications(notifsRes);
+      setBlockedIds(blockedRes);
+      setVisitRequests(visitsRes);
+      setInterestedIds(swipesRes.interestedIds);
+      setSkippedIds(swipesRes.skippedIds);
+      setIncomingInterestedIds(swipesRes.incomingInterestedIds);
+      setDismissedDailyByDate((prev) => ({ ...prev, [todayKey]: dailyRes.dismissedIds }));
+      setReminderEventIds(remindersRes);
+      if (notifPrefsRes) setNotificationPrefs(notifPrefsRes);
+
+      const [reqs, threads, postsRes, hhRes, roleRes, metricsRes, fbRes, drRes, subRes] =
+        await Promise.all([
+          fetchRequestsFromDb(uid, candRes.profiles),
+          fetchChatThreadsFromDb(uid, candRes.profiles),
+          fetchCommunityPostsFromDb(uid, candRes.profiles),
+          fetchHouseholdsFromDb(uid),
+          fetchUserRoleFromDb(uid),
+          fetchListingPerformanceFromDb(uid),
+          fetchFeedbackFromDb(uid),
+          fetchDataRequestsFromDb(uid),
+          fetchSubscriptionFromDb(uid),
+        ]);
+      setConnectionRequests(reqs);
+      setChatThreads(threads);
+      setCommunityPosts(postsRes);
+      setHouseholds(hhRes);
+      setActorRole(roleRes);
+      setListingMetrics(metricsRes);
+      setFeedbackItems(fbRes);
+      setDataRequests(drRes);
+      if (subRes) setSubscription(subRes);
+
+      if (roleRes === 'admin' || roleRes === 'moderator') {
+        const [modReports, logs] = await Promise.all([
+          fetchModerationReportsFromDb(),
+          fetchAuditLogsFromDb(),
+        ]);
+        setSafetyReports(modReports);
+        setAuditLogs(logs);
+      }
+    } catch (err) {
+      setLiveError(err instanceof Error ? err.message : 'Unable to sync live workspace.');
+    } finally {
+      setLiveLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isAuthenticated && !currentUser.isDemo && currentUser.id) {
+      syncLiveWorkspace(currentUser.id);
+    }
+  }, [isAuthenticated, currentUser.isDemo, currentUser.id, syncLiveWorkspace]);
+
+  // Persist Demo Mode slices locally only when in Demo Mode
+  useEffect(() => {
+    if (!currentUser.isDemo) return;
+    try {
+      localStorage.setItem('livsync_current_user', JSON.stringify(currentUser));
+      localStorage.setItem('livsync_saved_ids', JSON.stringify(savedIds));
+      localStorage.setItem('livsync_rsvp_events', JSON.stringify(rsvpEventIds));
+      localStorage.setItem('livsync_user_listings', JSON.stringify(userListings));
+      localStorage.setItem('livsync_connection_requests', JSON.stringify(connectionRequests));
+      localStorage.setItem('livsync_chat_threads', JSON.stringify(chatThreads));
+      localStorage.setItem('livsync_living_groups', JSON.stringify(livingGroups));
+      localStorage.setItem('livsync_joined_groups', JSON.stringify(joinedGroupIds));
+      localStorage.setItem('livsync_blocked_ids', JSON.stringify(blockedIds));
+      localStorage.setItem('livsync_visit_requests', JSON.stringify(visitRequests));
+      localStorage.setItem('livsync_reports', JSON.stringify(safetyReports));
+      localStorage.setItem('livsync_verifications', JSON.stringify(verificationRequests));
+      localStorage.setItem('livsync_swipe_interested', JSON.stringify(interestedIds));
+      localStorage.setItem('livsync_swipe_skipped', JSON.stringify(skippedIds));
+      localStorage.setItem('livsync_daily_dismissed', JSON.stringify(dismissedDailyByDate));
+      localStorage.setItem('livsync_compare_ids', JSON.stringify(compareIds));
+      localStorage.setItem('livsync_community_posts', JSON.stringify(communityPosts));
+      localStorage.setItem('livsync_custom_events', JSON.stringify(customEvents));
+      localStorage.setItem('livsync_event_reminders', JSON.stringify(reminderEventIds));
+      localStorage.setItem('livsync_notification_prefs', JSON.stringify(notificationPrefs));
+      localStorage.setItem('livsync_households', JSON.stringify(households));
+      localStorage.setItem('livsync_audit_logs', JSON.stringify(auditLogs));
+      localStorage.setItem('livsync_feedback', JSON.stringify(feedbackItems));
+      localStorage.setItem('livsync_listing_metrics', JSON.stringify(listingMetrics));
+      localStorage.setItem('livsync_data_requests', JSON.stringify(dataRequests));
+      localStorage.setItem('livsync_subscription', JSON.stringify(subscription));
+    } catch { /* ignore */ }
+  }, [
+    currentUser,
+    savedIds,
+    rsvpEventIds,
+    userListings,
+    connectionRequests,
+    chatThreads,
+    livingGroups,
+    joinedGroupIds,
+    blockedIds,
+    visitRequests,
+    safetyReports,
+    verificationRequests,
+    interestedIds,
+    skippedIds,
+    dismissedDailyByDate,
+    compareIds,
+    communityPosts,
+    customEvents,
+    reminderEventIds,
+    notificationPrefs,
+    households,
+    auditLogs,
+    feedbackItems,
+    listingMetrics,
+    dataRequests,
+    subscription,
+  ]);
+
+  const trackListingMetric = useCallback(
+    (listingId: string, ownerId: string | undefined, eventType: 'view' | 'save' | 'inquiry') => {
+      setListingMetrics((prev) => {
+        const idx = prev.findIndex((m) => m.listingId === listingId);
+        if (idx === -1) {
+          return [
+            ...prev,
+            {
+              listingId,
+              views: eventType === 'view' ? 1 : 0,
+              saves: eventType === 'save' ? 1 : 0,
+              inquiries: eventType === 'inquiry' ? 1 : 0,
+            },
+          ];
+        }
+        return prev.map((m, i) =>
+          i === idx
+            ? {
+                ...m,
+                views: m.views + (eventType === 'view' ? 1 : 0),
+                saves: m.saves + (eventType === 'save' ? 1 : 0),
+                inquiries: m.inquiries + (eventType === 'inquiry' ? 1 : 0),
+              }
+            : m
+        );
+      });
+      if (!currentUser.isDemo && ownerId) {
+        void recordListingAnalyticsEventInDb(listingId, ownerId, eventType);
+      }
+    },
+    [currentUser.isDemo]
+  );
 
   // Onboarding temporary state
   const [pendingIntent, setPendingIntent] = useState<UserIntent>('seeking-room');
   const [pendingBasic, setPendingBasic] = useState<ProfileData | null>(null);
 
+  // ── Handlers ─────────────────────────────────────────────────
+  const handleToggleSave = async (id: string) => {
+    const shouldSave = !savedIds.includes(id);
+    setSavedIds((prev) => (shouldSave ? [...prev, id] : prev.filter((item) => item !== id)));
+
+    if (shouldSave) {
+      const matchedPost = [...userListings, ...liveActiveListings].find((l) => l.id === id);
+      const matchedHost = [...liveCandidates, ...SEED_CANDIDATES].find(
+        (p) => p.id === id && p.intent === 'has-place'
+      );
+      if (matchedPost || matchedHost) {
+        trackListingMetric(
+          id,
+          matchedHost?.id || (matchedPost ? currentUser.id : undefined),
+          'save'
+        );
+      }
+    }
+
+    if (!currentUser.isDemo && sbUser) {
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      if (isUuid) {
+        const { error } = await toggleSavedInDb(sbUser.id, id, shouldSave);
+        if (error) {
+          setSyncBannerError(error);
+          setSavedIds((prev) => (shouldSave ? prev.filter((x) => x !== id) : [...prev, id]));
+        }
+      }
+    }
+  };
+
+  const handleToggleRsvp = async (eventId: string) => {
+    const shouldRsvp = !rsvpEventIds.includes(eventId);
+    setRsvpEventIds((prev) =>
+      shouldRsvp ? [...prev, eventId] : prev.filter((id) => id !== eventId)
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await toggleEventRsvpInDb(eventId, sbUser.id, shouldRsvp);
+      if (error) {
+        setSyncBannerError(error);
+        setRsvpEventIds((prev) =>
+          shouldRsvp ? prev.filter((id) => id !== eventId) : [...prev, eventId]
+        );
+      }
+    }
+  };
+
+  const handleSaveOrPublishListing = async (post: UserListingPost) => {
+    if (!currentUser.isDemo && sbUser) {
+      const { post: savedPost, error } = await upsertListingInDb(sbUser.id, post);
+      if (error || !savedPost) {
+        setSyncBannerError(error || 'Unable to save listing to Supabase.');
+        return;
+      }
+      await syncLiveWorkspace(sbUser.id);
+      setEditingPost(null);
+      return;
+    }
+
+    setUserListings((prev) => {
+      const exists = prev.some((item) => item.id === post.id);
+      if (exists) {
+        return prev.map((item) => (item.id === post.id ? post : item));
+      }
+      return [post, ...prev];
+    });
+    setEditingPost(null);
+  };
+
+  const handleToggleListingStatus = async (id: string) => {
+    const target = userListings.find((item) => item.id === id);
+    if (!target) return;
+    const nextPost: UserListingPost = {
+      ...target,
+      status: target.status === 'active' ? 'draft' : 'active',
+    };
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await upsertListingInDb(sbUser.id, nextPost);
+      if (error) {
+        setSyncBannerError(error);
+        return;
+      }
+      await syncLiveWorkspace(sbUser.id);
+      return;
+    }
+    setUserListings((prev) => prev.map((item) => (item.id === id ? nextPost : item)));
+  };
+
+  const handleDeleteListing = async (id: string) => {
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await deleteListingInDb(id);
+      if (error) {
+        setSyncBannerError(error);
+        return;
+      }
+      await syncLiveWorkspace(sbUser.id);
+      return;
+    }
+    setUserListings((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const handleSendConnectionRequest = async (profile: UserProfile, customMessage?: string) => {
+    const msg =
+      customMessage ||
+      (profile.intent === 'has-place'
+        ? `Hi ${profile.displayName.split(' ')[0]}, I'd love to schedule a room visit!`
+        : `Hi ${profile.displayName.split(' ')[0]}, our lifestyles match well — let's connect!`);
+
+    if (!currentUser.isDemo && sbUser) {
+      const { id, error } = await sendRequestInDb(sbUser.id, profile.id, msg);
+      if (error || !id) {
+        setSyncBannerError(error || 'Unable to send connection request.');
+        return;
+      }
+      await syncLiveWorkspace(sbUser.id);
+      return;
+    }
+
+    setConnectionRequests((prev) => {
+      if (prev.some((r) => r.profile.id === profile.id)) return prev;
+      return [
+        {
+          id: `req-${Date.now()}`,
+          profile,
+          direction: 'sent',
+          status: 'pending',
+          message: msg,
+          createdAt: new Date().toISOString(),
+        },
+        ...prev,
+      ];
+    });
+  };
+
+  const handleCancelOrDeclineRequest = async (requestId: string) => {
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await deleteRequestInDb(requestId);
+      if (error) {
+        setSyncBannerError(error);
+        return;
+      }
+      await syncLiveWorkspace(sbUser.id);
+      return;
+    }
+    setConnectionRequests((prev) => prev.filter((r) => r.id !== requestId));
+  };
+
+  const handleAcceptRequest = async (requestId: string) => {
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await updateRequestStatusInDb(requestId, 'accepted');
+      if (error) {
+        setSyncBannerError(error);
+        return;
+      }
+      const req = connectionRequests.find((r) => r.id === requestId);
+      if (req) {
+        await sendMessageInDb(
+          sbUser.id,
+          req.profile.id,
+          'Thanks for connecting! Let us coordinate a quick call or visit.'
+        );
+      }
+      await syncLiveWorkspace(sbUser.id);
+      return;
+    }
+
+    let acceptedProfile: UserProfile | null = null;
+    setConnectionRequests((prev) =>
+      prev.map((r) => {
+        if (r.id === requestId) {
+          acceptedProfile = r.profile;
+          return { ...r, status: 'accepted' };
+        }
+        return r;
+      })
+    );
+    if (acceptedProfile) {
+      const target = acceptedProfile as UserProfile;
+      setChatThreads((prev) => {
+        if (prev.some((t) => t.profile.id === target.id)) return prev;
+        return [
+          {
+            profile: target,
+            online: true,
+            messages: [
+              {
+                id: `acc-${Date.now()}`,
+                sender: 'them',
+                text: `Thanks for connecting! Let's plan a quick call or apartment visit.`,
+                time: 'Just now',
+              },
+            ],
+          },
+          ...prev,
+        ];
+      });
+    }
+  };
+
+  const handleOpenOrCreateChat = useCallback(
+    (profile: UserProfile, initialPrompt?: string) => {
+      setChatThreads((prev) => {
+        if (prev.some((t) => t.profile.id === profile.id)) return prev;
+        return [
+          {
+            profile,
+            online: true,
+            messages: [
+              {
+                id: `welcome-${Date.now()}`,
+                sender: 'them',
+                text: `Hi ${currentUser.displayName.split(' ')[0]}! Feel free to ask anything about living preferences or schedule a visit.`,
+                time: 'Just now',
+              },
+            ],
+          },
+          ...prev,
+        ];
+      });
+      setInitialChatProfile(profile);
+      setInitialChatPrompt(initialPrompt || null);
+      setSelectedCandidate(null);
+      setMainPage('connections');
+    },
+    [currentUser.displayName]
+  );
+
+  const handleSendMessage = async (profileId: string, text: string, imageUrl?: string) => {
+    const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const outgoing: ChatMessage = {
+      id: `msg-${Date.now()}`,
+      sender: 'me',
+      text,
+      time: now,
+      imageUrl,
+    };
+
+    const hostCandidate = [...liveCandidates, ...SEED_CANDIDATES].find(
+      (p) => p.id === profileId && p.intent === 'has-place'
+    );
+    if (hostCandidate) {
+      trackListingMetric(hostCandidate.id, profileId, 'inquiry');
+    }
+
+    if (!currentUser.isDemo && sbUser) {
+      setChatThreads((prev) =>
+        prev.map((t) =>
+          t.profile.id === profileId ? { ...t, messages: [...t.messages, outgoing] } : t
+        )
+      );
+      const { error } = await sendMessageInDb(sbUser.id, profileId, text, imageUrl);
+      if (error) {
+        setSyncBannerError(error);
+      }
+      return;
+    }
+
+    let targetName = 'Roommate';
+    setChatThreads((prev) =>
+      prev.map((t) => {
+        if (t.profile.id === profileId) {
+          targetName = t.profile.displayName.split(' ')[0];
+          return { ...t, messages: [...t.messages, outgoing] };
+        }
+        return t;
+      })
+    );
+
+    setTimeout(() => {
+      setChatThreads((prev) =>
+        prev.map((t) =>
+          t.profile.id === profileId
+            ? {
+                ...t,
+                messages: [
+                  ...t.messages,
+                  {
+                    id: `reply-${Date.now()}`,
+                    sender: 'them',
+                    text: `Sounds great! Let me know what time works best for you to visit or chat. — ${targetName}`,
+                    time: new Date().toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    }),
+                  },
+                ],
+              }
+            : t
+        )
+      );
+    }, 850);
+  };
+
+  const handleToggleJoinGroup = async (groupId: string) => {
+    const shouldJoin = !joinedGroupIds.includes(groupId);
+    setJoinedGroupIds((prev) =>
+      shouldJoin ? [...prev, groupId] : prev.filter((id) => id !== groupId)
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await toggleJoinGroupInDb(groupId, sbUser.id, shouldJoin);
+      if (error) {
+        setSyncBannerError(error);
+        setJoinedGroupIds((prev) =>
+          shouldJoin ? prev.filter((id) => id !== groupId) : [...prev, groupId]
+        );
+      }
+    }
+  };
+
+  const handleCreateGroup = async (group: LivingGroupItem) => {
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await createLivingGroupInDb(sbUser.id, group);
+      if (error) {
+        setSyncBannerError(error);
+        return;
+      }
+      await syncLiveWorkspace(sbUser.id);
+      return;
+    }
+    setLivingGroups((prev) => [group, ...prev]);
+    setJoinedGroupIds((prev) => [...prev, group.id]);
+  };
+
+  // ── Phase 2 Handlers (Visits, Trust, Safety, Blocking) ───────
+  const handleBlockUser = async (targetProfile: UserProfile) => {
+    setBlockedIds((prev) => (prev.includes(targetProfile.id) ? prev : [...prev, targetProfile.id]));
+    setSelectedCandidate(null);
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await toggleBlockUserInDb(sbUser.id, targetProfile.id, true);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleUnblockUser = async (userId: string) => {
+    setBlockedIds((prev) => prev.filter((id) => id !== userId));
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await toggleBlockUserInDb(sbUser.id, userId, false);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleSubmitReport = async (
+    targetType: SafetyReport['targetType'],
+    targetId: string,
+    targetName: string,
+    reason: string,
+    details: string
+  ) => {
+    const newReport: SafetyReport = {
+      id: `rep-${Date.now()}`,
+      targetType,
+      targetId,
+      targetName,
+      reason,
+      details,
+      status: 'open',
+      createdAt: new Date().toISOString(),
+    };
+    setSafetyReports((prev) => [newReport, ...prev]);
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await submitReportInDb(sbUser.id, {
+        targetType,
+        targetId,
+        targetName,
+        reason,
+        details,
+      });
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleScheduleVisit = async (
+    candidateProfile: UserProfile,
+    data: { visitMode: 'in-person' | 'virtual'; proposedSlot: string; note: string }
+  ) => {
+    const visitDraft: VisitRequest = {
+      id: `visit-${Date.now()}`,
+      listingId: candidateProfile.id,
+      listingTitle: candidateProfile.roomInfo?.locality || `${candidateProfile.displayName}'s Room`,
+      requesterId: currentUser.id,
+      requesterName: currentUser.displayName,
+      ownerId: candidateProfile.id,
+      ownerName: candidateProfile.displayName,
+      visitMode: data.visitMode,
+      proposedSlot: data.proposedSlot,
+      note: data.note,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    };
+    setVisitRequests((prev) => [visitDraft, ...prev]);
+    trackListingMetric(visitDraft.listingId, candidateProfile.id, 'inquiry');
+
+    if (!currentUser.isDemo && sbUser) {
+      const { id, error } = await createVisitInDb(sbUser.id, {
+        listingId: visitDraft.listingId,
+        listingTitle: visitDraft.listingTitle,
+        requesterId: sbUser.id,
+        requesterName: currentUser.displayName,
+        ownerId: candidateProfile.id,
+        ownerName: candidateProfile.displayName,
+        visitMode: data.visitMode,
+        proposedSlot: data.proposedSlot,
+        note: data.note,
+      });
+      if (error) {
+        setSyncBannerError(error);
+      } else if (id) {
+        setVisitRequests((prev) => prev.map((v) => (v.id === visitDraft.id ? { ...v, id } : v)));
+      }
+    }
+  };
+
+  const handleUpdateVisitStatus = async (visitId: string, status: VisitRequest['status']) => {
+    setVisitRequests((prev) => prev.map((v) => (v.id === visitId ? { ...v, status } : v)));
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await updateVisitStatusInDb(visitId, status);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleSubmitVerification = async (
+    entityType: 'profile' | 'listing',
+    targetId: string,
+    targetName: string,
+    data: { verificationType: string; evidenceUrl: string; notes: string }
+  ) => {
+    const newVerif: VerificationRequestItem = {
+      id: `verif-${Date.now()}`,
+      entityType,
+      targetId,
+      targetName,
+      verificationType: data.verificationType,
+      evidenceUrl: data.evidenceUrl,
+      notes: data.notes,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    };
+    setVerificationRequests((prev) => [newVerif, ...prev]);
+
+    if (entityType === 'profile') {
+      setCurrentUser((prev) => ({
+        ...prev,
+        verificationStatus: 'pending',
+        verificationLevel: `${data.verificationType} (Pending Review)`,
+      }));
+    } else {
+      setUserListings((prev) =>
+        prev.map((l) =>
+          l.id === targetId
+            ? {
+                ...l,
+                verificationStatus: 'pending',
+                verificationLevel: `${data.verificationType} (Pending Review)`,
+              }
+            : l
+        )
+      );
+    }
+
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await submitVerificationInDb(sbUser.id, {
+        entityType,
+        targetId,
+        targetName,
+        verificationType: data.verificationType,
+        evidenceUrl: data.evidenceUrl,
+        notes: data.notes,
+      });
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  // ── Phase 3 Handlers (Swipe, Daily Suggestions, Compare) ─────
+  const handleSwipeDecision = async (candidate: CandidateCard, decision: SwipeDecision) => {
+    const targetId = candidate.profile.id;
+
+    if (decision === 'skip') {
+      setSkippedIds((prev) => (prev.includes(targetId) ? prev : [...prev, targetId]));
+      setInterestedIds((prev) => prev.filter((id) => id !== targetId));
+    } else {
+      setInterestedIds((prev) => (prev.includes(targetId) ? prev : [...prev, targetId]));
+      setSkippedIds((prev) => prev.filter((id) => id !== targetId));
+    }
+
+    if (!currentUser.isDemo && sbUser) {
+      const { isMutual, error } = await recordMatchSwipeInDb(sbUser.id, targetId, decision);
+      if (error) {
+        setSyncBannerError(error);
+        return;
+      }
+      if (isMutual) {
+        setMutualMatchProfile(candidate.profile);
+        await syncLiveWorkspace(sbUser.id);
+      }
+      return;
+    }
+
+    // Demo Mode: reciprocal interest comes strictly from incoming pending requests / curated mutuals
+    const demoIncoming = [
+      ...connectionRequests
+        .filter((r) => r.direction === 'received')
+        .map((r) => r.profile.id),
+      ...incomingInterestedIds,
+    ];
+    const result = evaluateSwipeDecision(decision, targetId, demoIncoming);
+
+    if (decision === 'interested') {
+      if (result.isMutual) {
+        setMutualMatchProfile(candidate.profile);
+        setConnectionRequests((prev) => {
+          const exists = prev.some((r) => r.profile.id === targetId);
+          if (exists) {
+            return prev.map((r) =>
+              r.profile.id === targetId ? { ...r, status: 'accepted' } : r
+            );
+          }
+          return [
+            {
+              id: `req-${Date.now()}`,
+              profile: candidate.profile,
+              direction: 'received',
+              status: 'accepted',
+              message: 'Mutual match via Swipe-to-Match!',
+              createdAt: new Date().toISOString(),
+            },
+            ...prev,
+          ];
+        });
+      } else {
+        setConnectionRequests((prev) => {
+          if (prev.some((r) => r.profile.id === targetId)) return prev;
+          return [
+            {
+              id: `req-${Date.now()}`,
+              profile: candidate.profile,
+              direction: 'sent',
+              status: 'pending',
+              message: 'Expressed interest via Swipe-to-Match',
+              createdAt: new Date().toISOString(),
+            },
+            ...prev,
+          ];
+        });
+      }
+    }
+  };
+
+  const handleResetSkippedSwipes = async () => {
+    setSkippedIds([]);
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await clearSkippedSwipesInDb(sbUser.id);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleDismissDailySuggestion = async (targetId: string) => {
+    const todayKey = getTodayDateKey();
+    setDismissedDailyByDate((prev) => {
+      const current = prev[todayKey] || [];
+      if (current.includes(targetId)) return prev;
+      return { ...prev, [todayKey]: [...current, targetId] };
+    });
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await upsertDailySuggestionStateInDb(
+        sbUser.id,
+        todayKey,
+        targetId,
+        'dismissed'
+      );
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleToggleCompare = (profileId: string) => {
+    setCompareIds((prev) => {
+      if (prev.includes(profileId)) return prev.filter((id) => id !== profileId);
+      if (prev.length >= 3) {
+        return [...prev.slice(1), profileId];
+      }
+      return [...prev, profileId];
+    });
+  };
+
+  // ── Phase 4 Handlers (Community Feed, Polls, Events, Reminders, Notifications) ──
+  const handleCreateCommunityPost = async (payload: {
+    postType: CommunityPostType;
+    category: CommunityPostCategory;
+    city: string;
+    title: string;
+    body: string;
+    photoUrl?: string;
+    pollOptions?: string[];
+  }) => {
+    const newPost: CommunityPostItem = {
+      id: `post-${Date.now()}`,
+      authorId: currentUser.id,
+      authorName: currentUser.displayName,
+      authorCity: payload.city,
+      authorAvatar: currentUser.avatarUrl,
+      postType: payload.postType,
+      category: payload.category,
+      city: payload.city,
+      title: payload.title,
+      body: payload.body,
+      photoUrl: payload.photoUrl,
+      likesCount: 0,
+      isLiked: false,
+      isSaved: false,
+      comments: [],
+      poll:
+        payload.postType === 'poll' && payload.pollOptions
+          ? {
+              id: `poll-${Date.now()}`,
+              votedOptionIndex: null,
+              options: payload.pollOptions.map((label) => ({ label, votes: 0 })),
+            }
+          : undefined,
+      createdAt: new Date().toISOString(),
+    };
+    setCommunityPosts((prev) => [newPost, ...prev]);
+
+    if (!currentUser.isDemo && sbUser) {
+      const { id, error } = await createCommunityPostInDb(sbUser.id, payload);
+      if (error) setSyncBannerError(error);
+      else if (id) await syncLiveWorkspace(sbUser.id);
+    }
+  };
+
+  const handleTogglePostLike = async (postId: string) => {
+    const target = communityPosts.find((p) => p.id === postId);
+    if (!target) return;
+    const shouldLike = !target.isLiked;
+    setCommunityPosts((prev) =>
+      prev.map((p) =>
+        p.id === postId
+          ? {
+              ...p,
+              isLiked: shouldLike,
+              likesCount: Math.max(0, p.likesCount + (shouldLike ? 1 : -1)),
+            }
+          : p
+      )
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await togglePostLikeInDb(postId, sbUser.id, shouldLike);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleTogglePostSave = async (postId: string) => {
+    const target = communityPosts.find((p) => p.id === postId);
+    if (!target) return;
+    const shouldSave = !target.isSaved;
+    setCommunityPosts((prev) =>
+      prev.map((p) => (p.id === postId ? { ...p, isSaved: shouldSave } : p))
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await togglePostSaveInDb(postId, sbUser.id, shouldSave);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleAddPostComment = async (postId: string, body: string) => {
+    const newComment = {
+      id: `cmt-${Date.now()}`,
+      authorId: currentUser.id,
+      authorName: currentUser.displayName,
+      authorAvatar: currentUser.avatarUrl,
+      body,
+      createdAt: new Date().toISOString(),
+    };
+    setCommunityPosts((prev) =>
+      prev.map((p) => (p.id === postId ? { ...p, comments: [...p.comments, newComment] } : p))
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await addCommunityCommentInDb(postId, sbUser.id, body);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleVotePoll = async (postId: string, optionIndex: number) => {
+    const target = communityPosts.find((p) => p.id === postId);
+    if (!target?.poll || target.poll.votedOptionIndex !== null) return;
+    setCommunityPosts((prev) =>
+      prev.map((p) => (p.id === postId ? applyPollVote(p, optionIndex) : p))
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await voteCommunityPollInDb(target.poll.id, sbUser.id, optionIndex);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleCreateCommunityEvent = async (
+    payload: Omit<CommunityEvent, 'id' | 'attendeesCount' | 'organizerName' | 'organizerAvatar'>
+  ) => {
+    const created: CommunityEvent = {
+      ...payload,
+      id: `event-${Date.now()}`,
+      attendeesCount: 1,
+      organizerName: currentUser.displayName,
+      organizerAvatar: currentUser.avatarUrl,
+    };
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await createCommunityEventInDb(sbUser.id, payload);
+      if (error) setSyncBannerError(error);
+      else await syncLiveWorkspace(sbUser.id);
+      return;
+    }
+    setCustomEvents((prev) => [created, ...prev]);
+  };
+
+  const handleToggleEventReminder = async (eventId: string) => {
+    const shouldRemind = !reminderEventIds.includes(eventId);
+    setReminderEventIds((prev) =>
+      shouldRemind ? [...prev, eventId] : prev.filter((id) => id !== eventId)
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await toggleEventReminderInDb(eventId, sbUser.id, shouldRemind);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleUpdateNotificationPrefs = async (next: NotificationPreferences) => {
+    setNotificationPrefs(next);
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await saveNotificationPrefsInDb(sbUser.id, next);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  // ── Phase 5 Handlers (Private Living-Together Ecosystem) ─────
+  const handleCreateHousehold = async (data: {
+    name: string;
+    city: string;
+    addressLabel: string;
+    moveInDate?: string;
+  }) => {
+    const newHh: HouseholdSpace = {
+      id: `hh-${Date.now()}`,
+      name: data.name,
+      city: data.city,
+      addressLabel: data.addressLabel,
+      moveInDate: data.moveInDate,
+      createdBy: currentUser.id,
+      members: [
+        {
+          userId: currentUser.id,
+          displayName: `${currentUser.displayName} (You)`,
+          role: 'owner',
+          status: 'active',
+        },
+      ],
+      announcements: [],
+      expenses: [],
+      chores: [],
+      groceries: [],
+      checklists: [],
+      agreement: {
+        rentSchedule: '',
+        billsSplitRule: '',
+        choreExpectations: '',
+        guestPolicy: '',
+        quietHours: '',
+        sharedSpacesRule: '',
+        acknowledgedUserIds: [],
+        updatedAt: new Date().toISOString(),
+      },
+    };
+    setHouseholds((prev) => [newHh, ...prev]);
+
+    if (!currentUser.isDemo && sbUser) {
+      const { id, error } = await createHouseholdInDb(sbUser.id, currentUser.displayName, data);
+      if (error) setSyncBannerError(error);
+      else if (id) await syncLiveWorkspace(sbUser.id);
+    }
+  };
+
+  const handleAddHouseholdMember = async (
+    householdId: string,
+    memberUserId: string,
+    displayName: string
+  ) => {
+    setHouseholds((prev) =>
+      prev.map((hh) => {
+        if (hh.id !== householdId) return hh;
+        if (hh.members.some((m) => m.userId === memberUserId)) return hh;
+        return {
+          ...hh,
+          members: [...hh.members, { userId: memberUserId, displayName, role: 'member', status: 'active' }],
+        };
+      })
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await addHouseholdMemberInDb(householdId, memberUserId, displayName);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleAddHouseholdAnnouncement = async (
+    householdId: string,
+    payload: Omit<HouseholdAnnouncement, 'id' | 'authorId' | 'authorName' | 'createdAt'>
+  ) => {
+    const ann: HouseholdAnnouncement = {
+      ...payload,
+      id: `ann-${Date.now()}`,
+      authorId: currentUser.id,
+      authorName: currentUser.displayName,
+      createdAt: new Date().toISOString(),
+    };
+    setHouseholds((prev) =>
+      prev.map((hh) =>
+        hh.id === householdId ? { ...hh, announcements: [ann, ...hh.announcements] } : hh
+      )
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await createHouseholdAnnouncementInDb(householdId, sbUser.id, payload);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleAddHouseholdExpense = async (
+    householdId: string,
+    expense: Omit<HouseholdExpense, 'id' | 'createdAt'>
+  ) => {
+    const created: HouseholdExpense = {
+      ...expense,
+      id: `exp-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+    };
+    setHouseholds((prev) =>
+      prev.map((hh) =>
+        hh.id === householdId ? { ...hh, expenses: [created, ...hh.expenses] } : hh
+      )
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await createHouseholdExpenseInDb(householdId, sbUser.id, expense);
+      if (error) setSyncBannerError(error);
+      else await syncLiveWorkspace(sbUser.id);
+    }
+  };
+
+  const handleToggleExpenseSplitSettled = async (
+    householdId: string,
+    expenseId: string,
+    memberUserId: string,
+    nextSettled: boolean
+  ) => {
+    setHouseholds((prev) =>
+      prev.map((hh) => {
+        if (hh.id !== householdId) return hh;
+        return {
+          ...hh,
+          expenses: hh.expenses.map((exp) =>
+            exp.id === expenseId
+              ? {
+                  ...exp,
+                  splits: exp.splits.map((sp) =>
+                    sp.memberUserId === memberUserId ? { ...sp, isSettled: nextSettled } : sp
+                  ),
+                }
+              : exp
+          ),
+        };
+      })
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await toggleExpenseSplitSettledInDb(expenseId, memberUserId, nextSettled);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleAddHouseholdChore = async (
+    householdId: string,
+    chore: Omit<HouseholdChore, 'id'>
+  ) => {
+    const item: HouseholdChore = { ...chore, id: `ch-${Date.now()}` };
+    setHouseholds((prev) =>
+      prev.map((hh) => (hh.id === householdId ? { ...hh, chores: [item, ...hh.chores] } : hh))
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await upsertHouseholdChoreInDb(householdId, sbUser.id, chore);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleToggleHouseholdChore = async (
+    householdId: string,
+    choreId: string,
+    nextStatus: 'pending' | 'completed'
+  ) => {
+    setHouseholds((prev) =>
+      prev.map((hh) =>
+        hh.id === householdId
+          ? {
+              ...hh,
+              chores: hh.chores.map((c) => (c.id === choreId ? { ...c, status: nextStatus } : c)),
+            }
+          : hh
+      )
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await toggleHouseholdChoreStatusInDb(choreId, nextStatus);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleAddHouseholdGrocery = async (
+    householdId: string,
+    item: Omit<HouseholdGroceryItem, 'id'>
+  ) => {
+    const created: HouseholdGroceryItem = { ...item, id: `gr-${Date.now()}` };
+    setHouseholds((prev) =>
+      prev.map((hh) =>
+        hh.id === householdId ? { ...hh, groceries: [created, ...hh.groceries] } : hh
+      )
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await addHouseholdGroceryInDb(householdId, sbUser.id, item);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleToggleHouseholdGrocery = async (
+    householdId: string,
+    itemId: string,
+    purchased: boolean
+  ) => {
+    setHouseholds((prev) =>
+      prev.map((hh) =>
+        hh.id === householdId
+          ? {
+              ...hh,
+              groceries: hh.groceries.map((g) => (g.id === itemId ? { ...g, purchased } : g)),
+            }
+          : hh
+      )
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await toggleHouseholdGroceryInDb(itemId, purchased);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleAddHouseholdChecklistItem = async (
+    householdId: string,
+    item: Omit<HouseholdChecklistItem, 'id'>
+  ) => {
+    const created: HouseholdChecklistItem = { ...item, id: `chk-${Date.now()}` };
+    setHouseholds((prev) =>
+      prev.map((hh) =>
+        hh.id === householdId ? { ...hh, checklists: [...hh.checklists, created] } : hh
+      )
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await addHouseholdChecklistItemInDb(householdId, item);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleToggleHouseholdChecklistItem = async (
+    householdId: string,
+    itemId: string,
+    completed: boolean
+  ) => {
+    setHouseholds((prev) =>
+      prev.map((hh) =>
+        hh.id === householdId
+          ? {
+              ...hh,
+              checklists: hh.checklists.map((k) =>
+                k.id === itemId ? { ...k, completed } : k
+              ),
+            }
+          : hh
+      )
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await toggleHouseholdChecklistItemInDb(itemId, completed);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleSaveHouseholdAgreement = async (
+    householdId: string,
+    agreement: RoommateAgreementData
+  ) => {
+    setHouseholds((prev) =>
+      prev.map((hh) => (hh.id === householdId ? { ...hh, agreement } : hh))
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await saveHouseholdAgreementInDb(householdId, agreement);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  // ── Phase 6 Handlers (Ops/Moderation, Feedback, Data Rights, Billing) ─────
+  const handleUpdateModerationReport = async (
+    reportId: string,
+    nextStatus: 'reviewing' | 'resolved' | 'open',
+    reason: string
+  ) => {
+    setSafetyReports((prev) =>
+      prev.map((r) => (r.id === reportId ? { ...r, status: nextStatus } : r))
+    );
+    const logEntry: AdminAuditLogEntry = {
+      id: `audit-${Date.now()}`,
+      actorId: currentUser.id,
+      actorRole: currentUser.isDemo ? 'admin' : actorRole,
+      action: `report_${nextStatus}`,
+      targetType: 'report',
+      targetId: reportId,
+      reason,
+      createdAt: new Date().toISOString(),
+    };
+    setAuditLogs((prev) => [logEntry, ...prev]);
+
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await resolveReportWithAuditInDb(
+        sbUser.id,
+        actorRole,
+        reportId,
+        nextStatus,
+        reason
+      );
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleSubmitFeedback = async (
+    item: Pick<FeedbackSubmissionItem, 'category' | 'description' | 'attachmentUrl'>
+  ) => {
+    const newItem: FeedbackSubmissionItem = {
+      ...item,
+      id: `fb-${Date.now()}`,
+      status: 'open',
+      teamResponse: '',
+      createdAt: new Date().toISOString(),
+    };
+    setFeedbackItems((prev) => [newItem, ...prev]);
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await submitFeedbackInDb(sbUser.id, item);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleUpdateFeedbackStatus = async (
+    id: string,
+    status: FeedbackSubmissionItem['status'],
+    response: string
+  ) => {
+    setFeedbackItems((prev) =>
+      prev.map((f) => (f.id === id ? { ...f, status, teamResponse: response } : f))
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await updateFeedbackStatusInDb(id, status, response);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleExportMyData = async () => {
+    const json = buildUserDataExport({
+      currentUser,
+      userListings,
+      savedIds,
+      subscription,
+    });
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `livsync-data-export-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+
+    const reqEntry: DataRequestItem = {
+      id: `dr-${Date.now()}`,
+      requestType: 'export',
+      notes: 'JSON account data archive downloaded',
+      status: 'completed',
+      createdAt: new Date().toISOString(),
+    };
+    setDataRequests((prev) => [reqEntry, ...prev]);
+    if (!currentUser.isDemo && sbUser) {
+      await submitDataRequestInDb(sbUser.id, 'export', reqEntry.notes);
+    }
+  };
+
+  const handleRequestDataDeletion = async () => {
+    const reqEntry: DataRequestItem = {
+      id: `dr-${Date.now()}`,
+      requestType: 'deletion',
+      notes: currentUser.isDemo ? 'Demo deletion request simulated' : 'Account deleted',
+      status: 'completed',
+      createdAt: new Date().toISOString(),
+    };
+    setDataRequests((prev) => [reqEntry, ...prev]);
+    if (!currentUser.isDemo && sbUser) {
+      await submitDataRequestInDb(sbUser.id, 'deletion', reqEntry.notes);
+    }
+  };
+
+  const handleUpdateSubscription = async (next: SubscriptionRecord) => {
+    setSubscription(next);
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await updateSubscriptionInDb(sbUser.id, next);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const enterDemoMode = () => {
+    setIsUpdatingProfile(false);
+    setCurrentUser({ ...DEMO_USER, isDemo: true });
+    setUserListings(loadStorage<UserListingPost[]>('livsync_user_listings', INITIAL_LISTINGS));
+    setConnectionRequests(
+      loadStorage<UserConnectionRequest[]>('livsync_connection_requests', buildInitialDemoRequests())
+    );
+    setChatThreads(loadStorage<ChatThread[]>('livsync_chat_threads', buildInitialDemoThreads()));
+    setLivingGroups(loadStorage<LivingGroupItem[]>('livsync_living_groups', INITIAL_LIVING_GROUPS));
+    setJoinedGroupIds(loadStorage<string[]>('livsync_joined_groups', []));
+    setSavedIds(loadStorage<string[]>('livsync_saved_ids', []));
+    setRsvpEventIds(loadStorage<string[]>('livsync_rsvp_events', []));
+    setBlockedIds(loadStorage<string[]>('livsync_blocked_ids', []));
+    setVisitRequests(loadStorage<VisitRequest[]>('livsync_visit_requests', []));
+    setSafetyReports(loadStorage<SafetyReport[]>('livsync_reports', []));
+    setVerificationRequests(loadStorage<VerificationRequestItem[]>('livsync_verifications', []));
+    setInterestedIds(loadStorage<string[]>('livsync_swipe_interested', []));
+    setSkippedIds(loadStorage<string[]>('livsync_swipe_skipped', []));
+    setIncomingInterestedIds([]);
+    setDismissedDailyByDate(loadStorage<Record<string, string[]>>('livsync_daily_dismissed', {}));
+    setCompareIds(loadStorage<string[]>('livsync_compare_ids', []));
+    setCommunityPosts(
+      loadStorage<CommunityPostItem[]>('livsync_community_posts', SEED_COMMUNITY_POSTS)
+    );
+    setCustomEvents(loadStorage<CommunityEvent[]>('livsync_custom_events', []));
+    setReminderEventIds(loadStorage<string[]>('livsync_event_reminders', []));
+    setNotificationPrefs(
+      loadStorage<NotificationPreferences>('livsync_notification_prefs', DEFAULT_NOTIFICATION_PREFS)
+    );
+    setHouseholds(loadStorage<HouseholdSpace[]>('livsync_households', SEED_DEMO_HOUSEHOLDS));
+    setActorRole('user');
+    setAuditLogs(loadStorage<AdminAuditLogEntry[]>('livsync_audit_logs', []));
+    setFeedbackItems(loadStorage<FeedbackSubmissionItem[]>('livsync_feedback', []));
+    setDataRequests(loadStorage<DataRequestItem[]>('livsync_data_requests', []));
+    setSubscription(
+      loadStorage<SubscriptionRecord>('livsync_subscription', {
+        planId: 'free',
+        status: 'active',
+        billingCycle: 'monthly',
+        provider: 'none',
+        cancelAtPeriodEnd: false,
+      })
+    );
+    setMutualMatchProfile(null);
+    setIsAuthenticated(true);
+    setMainPage('discover');
+  };
+
+  const pendingReceivedCount = connectionRequests.filter(
+    (r) => r.direction === 'received' && r.status === 'pending'
+  ).length;
+
+  const activeEventsPool = currentUser.isDemo ? [...customEvents, ...SEED_EVENTS] : liveEvents;
+
+  const smartNotifications = buildSmartNotifications({
+    currentUser,
+    prefs: notificationPrefs,
+    readIds: readNotificationIds,
+    connectionRequests,
+    savedIds,
+    reminderEventIds,
+    events: activeEventsPool,
+    liveNotifications,
+  });
+
+  const unreadSmartCount = smartNotifications.filter((n) => !n.isRead).length;
+
   // Native hardware / gesture back button handler
   const handleBackPress = (): boolean => {
+    if (isOpsConsoleOpen) {
+      setIsOpsConsoleOpen(false);
+      return true;
+    }
+    if (isAIAssistantOpen) {
+      setIsAIAssistantOpen(false);
+      return true;
+    }
+    if (isFeedbackOpen) {
+      setIsFeedbackOpen(false);
+      return true;
+    }
+    if (isSubscriptionOpen) {
+      setIsSubscriptionOpen(false);
+      return true;
+    }
+    if (isNotificationCenterOpen) {
+      setIsNotificationCenterOpen(false);
+      return true;
+    }
+    if (isCompareOpen) {
+      setIsCompareOpen(false);
+      return true;
+    }
+    if (selectedEvent) {
+      setSelectedEvent(null);
+      return true;
+    }
+    if (isCreatePostOpen) {
+      setIsCreatePostOpen(false);
+      setEditingPost(null);
+      return true;
+    }
     if (selectedCandidate) {
       setSelectedCandidate(null);
       return true;
@@ -74,10 +1904,22 @@ export default function App() {
         return true;
       }
       if (authPage === 'intent-select') {
+        if (isUpdatingProfile) {
+          setIsUpdatingProfile(false);
+          setIsAuthenticated(true);
+          setMainPage('profile');
+          return true;
+        }
         setAuthPage('register');
         return true;
       }
       if (authPage === 'vibe-quiz') {
+        if (isUpdatingProfile) {
+          setIsUpdatingProfile(false);
+          setIsAuthenticated(true);
+          setMainPage('profile');
+          return true;
+        }
         setAuthPage('profile-setup');
         return true;
       }
@@ -110,15 +1952,11 @@ export default function App() {
       if (authPage === 'welcome') {
         return (
           <WelcomePage
-            onNavigate={(page) => setAuthPage(page)}
-            onExploreDemo={() => {
-              setCurrentUser({
-                ...DEMO_USER,
-                isDemo: true,
-              });
-              setIsAuthenticated(true);
-              setMainPage('discover');
+            onNavigate={(page) => {
+              setIsUpdatingProfile(false);
+              setAuthPage(page);
             }}
+            onExploreDemo={enterDemoMode}
           />
         );
       }
@@ -127,51 +1965,51 @@ export default function App() {
         return (
           <LoginPage
             onNavigate={(page) => setAuthPage(page)}
+            onDemoLogin={enterDemoMode}
             onSuccess={async () => {
               try {
-                const { data: { user: sbUser } } = await supabase.auth.getUser();
-                if (sbUser) {
-                  const { data: prof } = await supabase.from('profiles').select('*').eq('id', sbUser.id).maybeSingle();
-                  setCurrentUser({
-                    id: sbUser.id,
-                    displayName: prof?.display_name || sbUser.email?.split('@')[0] || 'Dhruv',
-                    email: sbUser.email,
-                    isDemo: false,
-                    age: 23,
-                    gender: 'male',
-                    avatarUrl: prof?.avatar_url || '',
-                    city: prof?.city || 'Ahmedabad',
-                    occupation: prof?.occupation || 'Professional',
-                    bio: prof?.bio || '',
-                    intent: 'seeking-room',
-                    createdAt: sbUser.created_at || new Date().toISOString(),
-                    personality: 'ambivert',
-                    energyLevel: 'moderate',
-                    socialStyle: 'balanced',
-                    cleanliness: 4,
-                    sleepSchedule: 'flexible',
-                    foodPreference: 'vegetarian',
-                    workStyle: 'working-professional',
-                    guestPolicy: 'sometimes',
-                    noisePreference: 'moderate',
-                    smoking: false,
-                    drinking: false,
-                    pets: false,
-                    interests: ['Fitness', 'Travel', 'Reading'],
-                    skills: ['Cleanliness Pro'],
-                    budget: 8000,
-                    preferredGender: 'any',
-                    preferredAgeMin: 20,
-                    preferredAgeMax: 30,
-                  });
-                } else {
-                  setCurrentUser((prev) => ({ ...prev, isDemo: false }));
+                const {
+                  data: { user: activeUser },
+                } = await supabase.auth.getUser();
+                if (!activeUser) {
+                  setSyncBannerError('Signed in session was not found.');
+                  return;
                 }
-              } catch (e) {
-                console.warn(e);
+                const [{ data: prof }, { data: pref }] = await Promise.all([
+                  supabase.from('profiles').select('*').eq('id', activeUser.id).maybeSingle(),
+                  supabase
+                    .from('preferences')
+                    .select('*')
+                    .eq('user_id', activeUser.id)
+                    .maybeSingle(),
+                ]);
+
+                if (prof && prof.profile_complete) {
+                  setCurrentUser(
+                    mapDbToUserProfile(prof, pref, {
+                      email: activeUser.email,
+                      isDemo: false,
+                    })
+                  );
+                  setIsAuthenticated(true);
+                  setMainPage('discover');
+                } else {
+                  setPendingBasic({
+                    displayName: prof?.display_name || activeUser.email?.split('@')[0] || '',
+                    age: prof?.age ?? 23,
+                    gender: prof?.gender ?? 'male',
+                    city: prof?.city || 'Ahmedabad',
+                    occupation: prof?.occupation || '',
+                    bio: prof?.bio || '',
+                    avatarUrl: prof?.avatar_url || '',
+                  });
+                  setAuthPage('intent-select');
+                }
+              } catch (err) {
+                setSyncBannerError(
+                  err instanceof Error ? err.message : 'Unable to load your profile.'
+                );
               }
-              setIsAuthenticated(true);
-              setMainPage('discover');
             }}
           />
         );
@@ -182,7 +2020,8 @@ export default function App() {
           <RegisterPage
             onNavigate={(page) => setAuthPage(page)}
             onSuccess={(userData) => {
-              if (userData) {
+              setIsUpdatingProfile(false);
+              if (userData && typeof userData === 'object' && 'name' in userData) {
                 setPendingBasic({
                   displayName: userData.name,
                   age: 23,
@@ -201,9 +2040,20 @@ export default function App() {
       if (authPage === 'intent-select') {
         return (
           <IntentSelectPage
-            onNavigate={(page) => setAuthPage(page)}
+            onNavigate={(page) => {
+              if (isUpdatingProfile && page === 'welcome') {
+                setIsUpdatingProfile(false);
+                setIsAuthenticated(true);
+                setMainPage('profile');
+                return;
+              }
+              setAuthPage(page);
+            }}
             onSelectIntent={(intent) => {
               setPendingIntent(intent);
+              if (isUpdatingProfile) {
+                setCurrentUser((prev) => ({ ...prev, intent }));
+              }
               setAuthPage('profile-setup');
             }}
           />
@@ -214,7 +2064,20 @@ export default function App() {
         return (
           <ProfileSetupPage
             onNavigate={(page) => setAuthPage(page)}
-            initialData={pendingBasic || undefined}
+            initialData={
+              pendingBasic ||
+              (isUpdatingProfile
+                ? {
+                    displayName: currentUser.displayName,
+                    avatarUrl: currentUser.avatarUrl,
+                    age: currentUser.age,
+                    gender: currentUser.gender,
+                    city: currentUser.city,
+                    occupation: currentUser.occupation,
+                    bio: currentUser.bio,
+                  }
+                : undefined)
+            }
             onSaveProfile={(data) => {
               setPendingBasic(data);
               setAuthPage('vibe-quiz');
@@ -226,62 +2089,54 @@ export default function App() {
       if (authPage === 'vibe-quiz') {
         return (
           <VibeQuizPage
-            onNavigate={(page) => setAuthPage(page)}
+            onNavigate={(page) => {
+              if (isUpdatingProfile) {
+                setIsUpdatingProfile(false);
+                setIsAuthenticated(true);
+                setMainPage('profile');
+                return;
+              }
+              setAuthPage(page);
+            }}
             isHasPlace={pendingIntent === 'has-place'}
             onComplete={async (vibeData: VibeData) => {
-              let realId = 'user-' + Date.now();
-              try {
-                const { data: { user: sbUser } } = await supabase.auth.getUser();
-                if (sbUser) {
-                  realId = sbUser.id;
-                  await supabase.from('profiles').upsert({
-                    id: sbUser.id,
-                    display_name: pendingBasic?.displayName || 'User',
-                    avatar_url: pendingBasic?.avatarUrl,
-                    city: pendingBasic?.city || 'Ahmedabad',
-                    occupation: pendingBasic?.occupation || 'Professional',
-                    bio: pendingBasic?.bio || '',
-                    profile_complete: true,
-                    is_visible: true,
-                  });
-                }
-              } catch (e) {
-                console.warn('Supabase profile save error:', e);
-              }
+              const baseUser = isUpdatingProfile ? currentUser : null;
+              const isStillDemo = baseUser ? Boolean(baseUser.isDemo) : !sbUser;
 
               const newUser: UserProfile = {
-                id: realId,
-                isDemo: false, // REAL USER!
-                displayName: pendingBasic?.displayName || 'User',
-                age: pendingBasic?.age || 23,
-                gender: pendingBasic?.gender || 'male',
-                avatarUrl: pendingBasic?.avatarUrl || '',
-                city: pendingBasic?.city || 'Ahmedabad',
-                occupation: pendingBasic?.occupation || 'Professional',
-                bio: pendingBasic?.bio || 'Looking for great flatmates!',
+                id: sbUser?.id || baseUser?.id || 'user-' + Date.now(),
+                isDemo: isStillDemo,
+                displayName: pendingBasic?.displayName || baseUser?.displayName || 'User',
+                email: sbUser?.email || baseUser?.email,
+                age: pendingBasic?.age || baseUser?.age || 23,
+                gender: pendingBasic?.gender || baseUser?.gender || 'male',
+                avatarUrl: pendingBasic?.avatarUrl ?? baseUser?.avatarUrl ?? '',
+                city: pendingBasic?.city || baseUser?.city || 'Ahmedabad',
+                occupation: pendingBasic?.occupation || baseUser?.occupation || 'Professional',
+                bio: pendingBasic?.bio || baseUser?.bio || 'Looking for great flatmates!',
                 intent: pendingIntent,
-                createdAt: new Date().toISOString(),
-                personality: vibeData.personality,
-                energyLevel: vibeData.energyLevel,
-                socialStyle: vibeData.socialStyle,
+                createdAt: baseUser?.createdAt || new Date().toISOString(),
+                personality: vibeData.personality as PersonalityTrait,
+                energyLevel: vibeData.energyLevel as EnergyLevel,
+                socialStyle: vibeData.socialStyle as SocialStyle,
                 cleanliness: vibeData.cleanliness,
-                sleepSchedule: vibeData.sleepSchedule,
-                foodPreference: vibeData.foodPreference,
-                workStyle: vibeData.workStyle,
-                guestPolicy: vibeData.guestPolicy,
-                noisePreference: vibeData.noisePreference,
+                sleepSchedule: vibeData.sleepSchedule as SleepSchedule,
+                foodPreference: vibeData.foodPreference as FoodPreference,
+                workStyle: vibeData.workStyle as WorkStyle,
+                guestPolicy: vibeData.guestPolicy as GuestPolicy,
+                noisePreference: vibeData.noisePreference as NoisePreference,
                 smoking: vibeData.smoking,
                 drinking: vibeData.drinking,
                 pets: vibeData.pets,
-                interests: vibeData.interests,
-                skills: vibeData.skills,
+                interests: vibeData.interests as Interest[],
+                skills: vibeData.skills as Skill[],
                 budget: vibeData.budget || 7000,
                 preferredGender: vibeData.preferredGender,
                 preferredAgeMin: vibeData.preferredAgeMin,
                 preferredAgeMax: vibeData.preferredAgeMax,
                 ...(pendingIntent === 'has-place'
                   ? {
-                      roomInfo: {
+                      roomInfo: baseUser?.roomInfo || {
                         locality: 'Navrangpura, Ahmedabad',
                         rentPerPerson: vibeData.budget || 8000,
                         totalCapacity: 3,
@@ -291,15 +2146,24 @@ export default function App() {
                         photoUrls: [
                           'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800&auto=format&fit=crop',
                         ],
-                        description: 'Spacious, sunny room in a 3BHK flat near commerce six roads.',
+                        description:
+                          'Spacious, sunny room in a 3BHK flat near commerce six roads.',
                       },
                     }
                   : {}),
               };
 
+              if (!isStillDemo && sbUser) {
+                const { error } = await saveUserProfileAndPreferences(sbUser.id, newUser, true);
+                if (error) {
+                  setSyncBannerError(`Profile save failed: ${error}`);
+                }
+              }
+
               setCurrentUser(newUser);
+              setIsUpdatingProfile(false);
               setIsAuthenticated(true);
-              setMainPage('discover');
+              setMainPage(baseUser ? 'profile' : 'discover');
             }}
           />
         );
@@ -308,10 +2172,66 @@ export default function App() {
 
     // ── CANDIDATE PROFILE DETAIL MODAL/VIEW ─────────────────────────────
     if (selectedCandidate) {
+      const existingReq = connectionRequests.find(
+        (r) => r.profile.id === selectedCandidate.profile.id
+      );
+      const connectionStatus: 'none' | 'sent' | 'received' | 'connected' = existingReq
+        ? existingReq.status === 'accepted'
+          ? 'connected'
+          : existingReq.direction === 'sent'
+          ? 'sent'
+          : 'received'
+        : 'none';
+
+      const pool = (currentUser.isDemo ? SEED_CANDIDATES : liveCandidates).filter(
+        (p) => !blockedIds.includes(p.id)
+      );
+      const allCandidateCards: CandidateCard[] = pool.map((profile) => {
+        const { vibeMatch, mutualInterests } = calculateVibeMatch(currentUser, profile);
+        return {
+          profile,
+          vibeMatch,
+          isSaved: savedIds.includes(profile.id),
+          connectionStatus: 'none',
+          mutualInterests,
+        };
+      });
+      const existingVisit =
+        visitRequests.find(
+          (v) =>
+            v.ownerId === selectedCandidate.profile.id || v.listingId === selectedCandidate.profile.id
+        ) || null;
+
       return (
         <div className="w-full">
           <ProfileDetailPage
             candidate={selectedCandidate}
+            currentUser={currentUser}
+            allCandidates={allCandidateCards}
+            isSaved={savedIds.includes(selectedCandidate.profile.id)}
+            connectionStatus={connectionStatus}
+            existingVisit={existingVisit}
+            onToggleSave={handleToggleSave}
+            onConnect={(profile) => handleSendConnectionRequest(profile)}
+            onAcceptRequest={() => {
+              if (existingReq) handleAcceptRequest(existingReq.id);
+            }}
+            onCancelRequest={() => {
+              if (existingReq) handleCancelOrDeclineRequest(existingReq.id);
+            }}
+            onScheduleVisit={(data) => handleScheduleVisit(selectedCandidate.profile, data)}
+            onReport={(reason, details) =>
+              handleSubmitReport(
+                selectedCandidate.profile.intent === 'has-place' ? 'listing' : 'profile',
+                selectedCandidate.profile.id,
+                selectedCandidate.profile.displayName,
+                reason,
+                details
+              )
+            }
+            onBlock={() => handleBlockUser(selectedCandidate.profile)}
+            onSelectSimilar={(nextCandidate) => setSelectedCandidate(nextCandidate)}
+            onMessage={handleOpenOrCreateChat}
             onBack={() => setSelectedCandidate(null)}
           />
         </div>
@@ -321,17 +2241,82 @@ export default function App() {
     // ── MAIN APPLICATION VIEW ───────────────────────────────────────────
     return (
       <div className="w-full flex flex-col">
+        {syncBannerError && (
+          <div className="mx-4 mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between gap-2">
+            <span>{syncBannerError}</span>
+            <button
+              type="button"
+              onClick={() => setSyncBannerError(null)}
+              className="font-bold underline shrink-0"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         {mainPage === 'discover' && (
           <DiscoverPage
             currentUser={currentUser}
-            onViewProfile={(candidate) => setSelectedCandidate(candidate)}
+            savedIds={savedIds}
+            blockedIds={blockedIds}
+            rsvpEventIds={rsvpEventIds}
+            pendingRequestsCount={pendingReceivedCount}
+            readNotificationIds={readNotificationIds}
+            interestedIds={interestedIds}
+            skippedIds={skippedIds}
+            connectedIds={connectionRequests
+              .filter((r) => r.status === 'accepted')
+              .map((r) => r.profile.id)}
+            dismissedDailyIds={dismissedDailyByDate[getTodayDateKey()] || []}
+            compareIds={compareIds}
+            mutualMatchProfile={mutualMatchProfile}
+            liveCandidates={liveCandidates}
+            liveActiveListings={liveActiveListings}
+            liveEvents={activeEventsPool}
+            liveNotifications={liveNotifications}
+            liveLoading={liveLoading}
+            liveError={liveError}
+            unreadNotificationCount={unreadSmartCount}
+            onRetrySync={() => sbUser && syncLiveWorkspace(sbUser.id)}
+            onMarkNotificationsRead={async (ids) => {
+              setReadNotificationIds((prev) => [...new Set([...prev, ...ids])]);
+              if (!currentUser.isDemo) {
+                await markNotificationsReadInDb(ids);
+              }
+            }}
+            onOpenNotifications={() => setIsNotificationCenterOpen(true)}
+            onOpenCommunity={() => setMainPage('groups')}
+            onOpenAIAssistant={() => setIsAIAssistantOpen(true)}
+            onToggleSave={handleToggleSave}
+            onSwipe={handleSwipeDecision}
+            onResetSkipped={handleResetSkippedSwipes}
+            onDismissDailySuggestion={handleDismissDailySuggestion}
+            onToggleCompare={handleToggleCompare}
+            onOpenCompareModal={() => setIsCompareOpen(true)}
+            onDismissMutualBanner={() => setMutualMatchProfile(null)}
+            onMessageMatch={handleOpenOrCreateChat}
+            userListings={userListings}
+            onViewProfile={(candidate) => {
+              setSelectedCandidate(candidate);
+              if (candidate.profile.intent === 'has-place') {
+                trackListingMetric(candidate.profile.id, candidate.profile.id, 'view');
+              }
+            }}
+            onViewEvent={(event) => setSelectedEvent(event)}
+            onOpenProfile={() => setMainPage('profile')}
+            onOpenRequests={() => setMainPage('connections')}
             onToggleDemoMode={() => {
-              setCurrentUser((prev) => ({
-                ...prev,
-                isDemo: !prev.isDemo,
-              }));
+              if (!currentUser.isDemo) {
+                enterDemoMode();
+              } else if (sbUser && sbProfile) {
+                setCurrentUser(
+                  mapDbToUserProfile(sbProfile, sbPrefs, { email: sbUser.email, isDemo: false })
+                );
+                setIsAuthenticated(true);
+              }
             }}
             onNavigateAuth={(page) => {
+              setIsUpdatingProfile(false);
               setIsAuthenticated(false);
               setAuthPage(page);
             }}
@@ -339,22 +2324,146 @@ export default function App() {
         )}
 
         {mainPage === 'saved' && (
-          <SavedPage onGoToDiscover={() => setMainPage('discover')} />
+          <SavedPage
+            currentUser={currentUser}
+            savedIds={savedIds.filter((id) => !blockedIds.includes(id))}
+            compareIds={compareIds}
+            userListings={userListings}
+            liveCandidates={liveCandidates.filter((p) => !blockedIds.includes(p.id))}
+            liveActiveListings={liveActiveListings}
+            liveEvents={activeEventsPool}
+            onToggleSave={handleToggleSave}
+            onToggleCompare={handleToggleCompare}
+            onOpenCompareModal={() => setIsCompareOpen(true)}
+            onViewProfile={(candidate) => setSelectedCandidate(candidate)}
+            onViewEvent={(event) => setSelectedEvent(event)}
+            onGoToDiscover={() => setMainPage('discover')}
+          />
         )}
 
         {mainPage === 'connections' && (
-          <ConnectionsPage onGoToDiscover={() => setMainPage('discover')} />
+          <ConnectionsPage
+            currentUser={currentUser}
+            threads={chatThreads.filter((t) => !blockedIds.includes(t.profile.id))}
+            requests={connectionRequests.filter((r) => !blockedIds.includes(r.profile.id))}
+            initialChatProfile={initialChatProfile}
+            initialChatPrompt={initialChatPrompt}
+            onClearInitialChat={() => setInitialChatProfile(null)}
+            onClearInitialPrompt={() => setInitialChatPrompt(null)}
+            onSendMessage={handleSendMessage}
+            onOpenChat={handleOpenOrCreateChat}
+            onAcceptRequest={handleAcceptRequest}
+            onDeclineOrCancelRequest={handleCancelOrDeclineRequest}
+            onGoToDiscover={() => setMainPage('discover')}
+          />
         )}
 
         {mainPage === 'groups' && (
-          <GroupsPage onGoToDiscover={() => setMainPage('discover')} />
+          <GroupsPage
+            currentUser={currentUser}
+            groups={livingGroups}
+            initialHubTab={groupsInitialTab}
+            joinedGroupIds={joinedGroupIds}
+            communityPosts={communityPosts.filter((p) => !blockedIds.includes(p.authorId))}
+            events={activeEventsPool}
+            rsvpEventIds={rsvpEventIds}
+            reminderEventIds={reminderEventIds}
+            households={households}
+            connectedProfiles={connectionRequests
+              .filter((r) => r.status === 'accepted')
+              .map((r) => r.profile)}
+            onToggleJoinGroup={handleToggleJoinGroup}
+            onCreateGroup={handleCreateGroup}
+            onCreateCommunityPost={handleCreateCommunityPost}
+            onTogglePostLike={handleTogglePostLike}
+            onTogglePostSave={handleTogglePostSave}
+            onAddPostComment={handleAddPostComment}
+            onVotePoll={handleVotePoll}
+            onReportPost={(post, reason) =>
+              handleSubmitReport('community_post', post.id, post.title, reason, post.body.slice(0, 120))
+            }
+            onCreateEvent={handleCreateCommunityEvent}
+            onViewEvent={(ev) => setSelectedEvent(ev)}
+            onToggleEventRsvp={handleToggleRsvp}
+            onToggleEventReminder={handleToggleEventReminder}
+            onCreateHousehold={handleCreateHousehold}
+            onAddHouseholdMember={handleAddHouseholdMember}
+            onAddHouseholdAnnouncement={handleAddHouseholdAnnouncement}
+            onAddHouseholdExpense={handleAddHouseholdExpense}
+            onToggleExpenseSplitSettled={handleToggleExpenseSplitSettled}
+            onAddHouseholdChore={handleAddHouseholdChore}
+            onToggleHouseholdChore={handleToggleHouseholdChore}
+            onAddHouseholdGrocery={handleAddHouseholdGrocery}
+            onToggleHouseholdGrocery={handleToggleHouseholdGrocery}
+            onAddHouseholdChecklistItem={handleAddHouseholdChecklistItem}
+            onToggleHouseholdChecklistItem={handleToggleHouseholdChecklistItem}
+            onSaveHouseholdAgreement={handleSaveHouseholdAgreement}
+            onGoToDiscover={() => setMainPage('discover')}
+          />
         )}
 
         {mainPage === 'profile' && (
           <ProfilePage
             currentUser={currentUser}
+            userListings={userListings}
+            visitRequests={visitRequests}
+            unreadNotificationCount={unreadSmartCount}
+            listingMetrics={listingMetrics}
+            subscription={subscription}
+            actorRole={actorRole}
+            dataRequests={dataRequests}
+            blockedUsers={blockedIds.map((bid) => {
+              const found =
+                [...liveCandidates, ...SEED_CANDIDATES].find((p) => p.id === bid) ||
+                chatThreads.find((t) => t.profile.id === bid)?.profile ||
+                connectionRequests.find((r) => r.profile.id === bid)?.profile;
+              return { id: bid, name: found?.displayName || `Member (${bid.slice(0, 6)})` };
+            })}
+            onToggleListingStatus={handleToggleListingStatus}
+            onEditListing={(post) => {
+              setEditingPost(post);
+              setIsCreatePostOpen(true);
+            }}
+            onDeleteListing={handleDeleteListing}
+            onOpenCreatePost={() => {
+              setEditingPost(null);
+              setIsCreatePostOpen(true);
+            }}
+            onOpenNotifications={() => setIsNotificationCenterOpen(true)}
+            onOpenAIAssistant={() => setIsAIAssistantOpen(true)}
+            onOpenOperationsConsole={() => setIsOpsConsoleOpen(true)}
+            onOpenFeedback={() => setIsFeedbackOpen(true)}
+            onOpenSubscriptions={() => setIsSubscriptionOpen(true)}
+            onExportMyData={handleExportMyData}
+            onRequestDataDeletion={handleRequestDataDeletion}
+            onUpdateVisitStatus={handleUpdateVisitStatus}
+            onSubmitVerification={handleSubmitVerification}
+            onUnblockUser={handleUnblockUser}
             onUpdateUser={(updated) => setCurrentUser(updated)}
+            onOpenMyHome={() => {
+              setGroupsInitialTab('home');
+              setMainPage('groups');
+            }}
+            onNavigatePage={(page) => {
+              if (page === 'groups') setGroupsInitialTab('feed');
+              setMainPage(page);
+            }}
             onNavigateAuth={(page) => {
+              if (page === 'vibe-quiz' || page === 'intent-select') {
+                setIsUpdatingProfile(true);
+                setPendingIntent(currentUser.intent);
+                setPendingBasic({
+                  displayName: currentUser.displayName,
+                  avatarUrl: currentUser.avatarUrl,
+                  age: currentUser.age,
+                  gender: currentUser.gender,
+                  city: currentUser.city,
+                  occupation: currentUser.occupation,
+                  bio: currentUser.bio,
+                });
+              } else {
+                setIsUpdatingProfile(false);
+              }
               setIsAuthenticated(false);
               setAuthPage(page);
             }}
@@ -367,12 +2476,163 @@ export default function App() {
   return (
     <AppLayout
       activePage={mainPage}
-      onPageChange={(page) => setMainPage(page)}
+      onPageChange={(page) => {
+        setSelectedCandidate(null);
+        if (page === 'groups') setGroupsInitialTab('feed');
+        setMainPage(page);
+      }}
+      onOpenCreatePost={() => {
+        setEditingPost(null);
+        setIsCreatePostOpen(true);
+      }}
       onBackPress={handleBackPress}
-      pendingRequestsCount={1}
+      pendingRequestsCount={pendingReceivedCount}
+      savedCount={savedIds.length}
       isAuthenticated={isAuthenticated}
     >
       {renderContent()}
+
+      <CreatePostModal
+        isOpen={isCreatePostOpen}
+        editingPost={editingPost}
+        userId={currentUser.id}
+        isDemo={currentUser.isDemo}
+        defaultCity={currentUser.city}
+        onClose={() => {
+          setIsCreatePostOpen(false);
+          setEditingPost(null);
+        }}
+        onPublish={handleSaveOrPublishListing}
+      />
+
+      <EventDetailModal
+        event={selectedEvent}
+        isSaved={selectedEvent ? savedIds.includes(selectedEvent.id) : false}
+        isRsvped={selectedEvent ? rsvpEventIds.includes(selectedEvent.id) : false}
+        isReminded={selectedEvent ? reminderEventIds.includes(selectedEvent.id) : false}
+        onToggleSave={handleToggleSave}
+        onToggleRsvp={handleToggleRsvp}
+        onToggleReminder={handleToggleEventReminder}
+        onClose={() => setSelectedEvent(null)}
+      />
+
+      <NotificationCenterModal
+        isOpen={isNotificationCenterOpen}
+        notifications={smartNotifications}
+        prefs={notificationPrefs}
+        onClose={() => setIsNotificationCenterOpen(false)}
+        onMarkRead={async (ids) => {
+          setReadNotificationIds((prev) => [...new Set([...prev, ...ids])]);
+          if (!currentUser.isDemo) {
+            await markNotificationsReadInDb(ids);
+          }
+        }}
+        onNavigateNotification={(item) => {
+          if (item.eventId) {
+            const ev = activeEventsPool.find((e) => e.id === item.eventId);
+            if (ev) {
+              setSelectedEvent(ev);
+              return;
+            }
+          }
+          setMainPage(item.linkPage);
+        }}
+        onUpdatePrefs={handleUpdateNotificationPrefs}
+      />
+
+      <CompareRoommatesModal
+        isOpen={isCompareOpen}
+        candidates={compareIds
+          .filter((cid) => !blockedIds.includes(cid))
+          .map((cid) => {
+            const prof =
+              [...liveCandidates, ...SEED_CANDIDATES].find((p) => p.id === cid) ||
+              (() => {
+                const post = [...userListings, ...liveActiveListings].find((l) => l.id === cid);
+                if (!post) return undefined;
+                return {
+                  ...currentUser,
+                  id: post.id,
+                  displayName: post.type === 'room' ? currentUser.displayName : post.title,
+                  city: post.city,
+                  budget: post.price,
+                } as UserProfile;
+              })();
+            if (!prof) return null;
+            const { vibeMatch, mutualInterests } = calculateVibeMatch(currentUser, prof);
+            return {
+              profile: prof,
+              vibeMatch,
+              isSaved: savedIds.includes(prof.id),
+              connectionStatus: 'none' as const,
+              mutualInterests,
+            };
+          })
+          .filter(Boolean) as CandidateCard[]}
+        onClose={() => setIsCompareOpen(false)}
+        onRemoveCandidate={(id) => setCompareIds((prev) => prev.filter((x) => x !== id))}
+        onClearAll={() => {
+          setCompareIds([]);
+          setIsCompareOpen(false);
+        }}
+        onViewProfile={(candidate) => setSelectedCandidate(candidate)}
+      />
+
+      <AIAssistantModal
+        isOpen={isAIAssistantOpen}
+        currentUser={currentUser}
+        savedCount={savedIds.length}
+        pendingRequestsCount={pendingReceivedCount}
+        householdsCount={households.length}
+        onClose={() => setIsAIAssistantOpen(false)}
+        onNavigatePage={(page) => {
+          if (page === 'groups') setGroupsInitialTab('home');
+          setMainPage(page);
+        }}
+      />
+
+      <OperationsConsoleModal
+        isOpen={isOpsConsoleOpen}
+        isDemo={Boolean(currentUser.isDemo)}
+        actorRole={actorRole}
+        analytics={computeAggregatedAnalytics({
+          profilesCount: (currentUser.isDemo ? SEED_CANDIDATES.length : liveCandidates.length) + 1,
+          completedProfilesCount:
+            (currentUser.isDemo ? SEED_CANDIDATES.length : liveCandidates.length) +
+            (calculateProfileCompletion(currentUser).percent >= 70 ? 1 : 0),
+          listingsCount: currentUser.isDemo
+            ? userListings.filter((l) => l.status === 'active').length +
+              SEED_CANDIDATES.filter((c) => c.intent === 'has-place').length
+            : liveActiveListings.length,
+          requests: connectionRequests,
+          posts: communityPosts,
+          events: activeEventsPool,
+          households,
+        })}
+        reports={safetyReports}
+        auditLogs={auditLogs}
+        feedbackItems={feedbackItems}
+        onClose={() => setIsOpsConsoleOpen(false)}
+        onUpdateReportStatus={handleUpdateModerationReport}
+        onUpdateFeedbackStatus={handleUpdateFeedbackStatus}
+      />
+
+      <FeedbackModal
+        isOpen={isFeedbackOpen}
+        userId={currentUser.id}
+        isDemo={Boolean(currentUser.isDemo)}
+        previousSubmissions={feedbackItems}
+        onClose={() => setIsFeedbackOpen(false)}
+        onSubmit={handleSubmitFeedback}
+      />
+
+      <SubscriptionModal
+        isOpen={isSubscriptionOpen}
+        isDemo={Boolean(currentUser.isDemo)}
+        subscription={subscription}
+        onClose={() => setIsSubscriptionOpen(false)}
+        onUpdateSubscription={handleUpdateSubscription}
+      />
     </AppLayout>
   );
 }

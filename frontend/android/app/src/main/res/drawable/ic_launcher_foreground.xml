@@ -5,44 +5,35 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Living Foundation Arch (Person 1 - White) -->
-    <path
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="5"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M 40,64 L 40,51 C 40,43.3 46.3,37 54,37 C 57.5,37 60.7,38.3 63,40.5" />
+    <group
+        android:translateX="5.36"
+        android:translateY="7.26"
+        android:scaleX="0.19"
+        android:scaleY="0.19">
 
-    <!-- Sync Harmony Arch (Person 2 - Sky Cyan) -->
-    <path
-        android:strokeColor="#38BDF8"
-        android:strokeWidth="5"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M 68,44 L 68,57 C 68,64.7 61.7,71 54,71 C 50.5,71 47.3,69.7 45,67.5" />
+        <!-- Outer House Frame with Open Doorway Base -->
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="30"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M 212 368 L 166 368 Q 134 368 134 336 L 134 234 Q 134 212 152 198 L 238 134 Q 256 121 274 134 L 360 198 Q 378 212 378 234 L 378 336 Q 378 368 346 368 L 300 368" />
 
-    <!-- Central Compatibility Core Outer -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M 54,54 m -5,0 a 5,5 0 1,0 10,0 a 5,5 0 1,0 -10,0" />
+        <!-- Left Sync Loop crossing into Right Doorway Pillar -->
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="30"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M 212 368 C 212 316, 174 294, 174 252 C 174 214, 214 198, 240 224 L 274 260 C 292 279, 300 308, 300 368" />
 
-    <!-- Central Compatibility Core Inner -->
-    <path
-        android:fillColor="#0F172A"
-        android:pathData="M 54,54 m -3,0 a 3,3 0 1,0 6,0 a 3,3 0 1,0 -6,0" />
-
-    <path
-        android:fillColor="#38BDF8"
-        android:pathData="M 54,54 m -1.5,0 a 1.5,1.5 0 1,0 3,0 a 1.5,1.5 0 1,0 -3,0" />
-
-    <!-- Person 1 Anchor Node -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M 40,64 m -3,0 a 3,3 0 1,0 6,0 a 3,3 0 1,0 -6,0" />
-
-    <!-- Person 2 Anchor Node -->
-    <path
-        android:fillColor="#38BDF8"
-        android:pathData="M 68,44 m -3,0 a 3,3 0 1,0 6,0 a 3,3 0 1,0 -6,0" />
+        <!-- Right Sync Loop crossing into Left Doorway Pillar -->
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="30"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M 300 368 C 300 316, 338 294, 338 252 C 338 214, 298 198, 272 224 L 238 260 C 220 279, 212 308, 212 368" />
+    </group>
 
 </vector>

@@ -46,7 +46,7 @@ export function WelcomePage({ onNavigate, onExploreDemo }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-between py-6 px-4 sm:px-6 relative overflow-hidden">
+    <div className="min-h-screen bg-[#F4F7FA] flex flex-col justify-between py-6 px-4 sm:px-6 relative overflow-hidden">
       {/* Top Header / Skip */}
       <div className="flex items-center justify-between max-w-md mx-auto w-full pt-2">
         <Logo size="sm" />
@@ -61,15 +61,15 @@ export function WelcomePage({ onNavigate, onExploreDemo }: Props) {
 
       {/* Main Slide Card Area */}
       <div className="max-w-md mx-auto w-full my-auto py-8">
-        <div className="bg-white border border-slate-200/80 rounded-3xl p-8 shadow-xs flex flex-col items-center text-center">
+        <div className="bg-white border border-slate-200/80 rounded-3xl p-8 shadow-[0_2px_16px_rgba(15,23,42,0.04)] flex flex-col items-center text-center">
           {/* Badge */}
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-semibold mb-6">
-            <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-100 text-blue-600 text-xs font-semibold mb-6">
+            <CheckCircle2 className="w-3.5 h-3.5 text-blue-600" />
             <span>{current.tag}</span>
           </div>
 
           {/* Icon Circle */}
-          <div className="w-20 h-20 rounded-2xl bg-slate-100 flex items-center justify-center text-indigo-600 mb-6 shadow-xs border border-slate-200/60">
+          <div className="w-20 h-20 rounded-2xl bg-blue-50/70 flex items-center justify-center text-[#1D7AFC] mb-6 shadow-xs border border-blue-100">
             <IconComponent className="w-9 h-9" strokeWidth={1.8} />
           </div>
 
@@ -77,7 +77,7 @@ export function WelcomePage({ onNavigate, onExploreDemo }: Props) {
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-snug">
             {current.title}
             <br />
-            <span className="text-indigo-600 font-extrabold">{current.subtitle}</span>
+            <span className="text-[#1D7AFC] font-extrabold">{current.subtitle}</span>
           </h1>
 
           <p className="mt-3 text-sm text-slate-600 leading-relaxed max-w-xs">
@@ -91,7 +91,7 @@ export function WelcomePage({ onNavigate, onExploreDemo }: Props) {
                 key={i}
                 onClick={() => setSlide(i)}
                 className={`h-2 rounded-full transition-all duration-200 ${
-                  i === slide ? 'w-6 bg-indigo-600' : 'w-2 bg-slate-200 hover:bg-slate-300'
+                  i === slide ? 'w-6 bg-[#1D7AFC]' : 'w-2 bg-slate-200 hover:bg-slate-300'
                 }`}
                 aria-label={`Slide ${i + 1}`}
               />
@@ -105,7 +105,7 @@ export function WelcomePage({ onNavigate, onExploreDemo }: Props) {
         {/* Next / Get Started */}
         <button
           onClick={handleNext}
-          className="w-full py-3.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-xs transition-all active:scale-98 flex items-center justify-center gap-2"
+          className="w-full py-3.5 px-6 rounded-xl bg-[#1D7AFC] hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition-all active:scale-98 flex items-center justify-center gap-2"
         >
           <span>{slide < SLIDES.length - 1 ? 'Next' : 'Get Started'}</span>
           <ChevronRight className="w-4 h-4" />
@@ -115,7 +115,7 @@ export function WelcomePage({ onNavigate, onExploreDemo }: Props) {
         {onExploreDemo && (
           <button
             onClick={onExploreDemo}
-            className="w-full py-3 px-6 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-semibold text-xs transition-all shadow-xs"
+            className="w-full py-3 px-6 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-xs transition-all shadow-xs"
           >
             Explore Demo Profiles
           </button>
@@ -126,7 +126,7 @@ export function WelcomePage({ onNavigate, onExploreDemo }: Props) {
           Already have an account?{' '}
           <button
             onClick={() => onNavigate('login')}
-            className="text-indigo-600 font-semibold hover:underline"
+            className="text-blue-600 font-semibold hover:underline"
           >
             Sign in
           </button>

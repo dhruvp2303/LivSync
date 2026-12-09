@@ -36,7 +36,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               ${isPassword ? 'pr-11' : ''}
               ${error
                 ? 'border-red-500 focus:ring-2 focus:ring-red-100'
-                : 'border-slate-200 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+                : 'border-slate-200 focus:border-blue-600 focus:ring-2 focus:ring-blue-100'
               }
               ${className}`}
             {...props}
@@ -44,7 +44,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           {isPassword && (
             <button
               type="button"
-              className="absolute right-3.5 text-slate-400 hover:text-indigo-600 transition-colors"
+              className="absolute right-3.5 text-slate-400 hover:text-blue-600 transition-colors"
               onClick={() => setShowPass((v) => !v)}
               tabIndex={-1}
             >

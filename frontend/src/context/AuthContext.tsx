@@ -10,14 +10,30 @@ interface AuthContextValue {
   preferences: Preferences | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
-  signUp: (email: string, password: string, name: string) => Promise<{ error: string | null }>;
+  signUp: (
+    email: string,
+    password: string,
+    name: string
+  ) => Promise<{ error: string | null; isExistingLogin?: boolean; needsEmailConfirmation?: boolean }>;
   signOut: () => Promise<void>;
-  deleteCurrentAccount: () => Promise<void>;
+  deleteCurrentAccount: () => Promise<{ error: string | null }>;
   refreshProfile: () => Promise<void>;
   refreshPreferences: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+function formatAuthNetworkError(err: unknown, fallback: string): string {
+  const msg = err instanceof Error ? err.message : String(err || '');
+  if (
+    msg.toLowerCase().includes('failed to fetch') ||
+    msg.toLowerCase().includes('network') ||
+    msg.toLowerCase().includes('fetch')
+  ) {
+    return 'Unable to reach Supabase authentication server. Please verify your internet connection and VITE_SUPABASE_URL.';
+  }
+  return msg || fallback;
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -27,41 +43,59 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const fetchProfile = async (uid: string) => {
-    const { data } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle();
-    setProfile(data);
+    try {
+      const { data } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle();
+      setProfile(data);
+    } catch (e) {
+      console.warn('fetchProfile error:', e);
+    }
   };
 
   const fetchPreferences = async (uid: string) => {
-    const { data } = await supabase.from('preferences').select('*').eq('user_id', uid).maybeSingle();
-    setPreferences(data);
+    try {
+      const { data } = await supabase
+        .from('preferences')
+        .select('*')
+        .eq('user_id', uid)
+        .maybeSingle();
+      setPreferences(data);
+    } catch (e) {
+      console.warn('fetchPreferences error:', e);
+    }
   };
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session: s } }) => {
-      setSession(s);
-      setUser(s?.user ?? null);
-      if (s?.user) {
-        (async () => {
-          await Promise.all([fetchProfile(s.user.id), fetchPreferences(s.user.id)]);
-          setLoading(false);
-        })();
-      } else {
-        setLoading(false);
-      }
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, s) => {
-      (async () => {
+    supabase.auth
+      .getSession()
+      .then(({ data: { session: s } }) => {
         setSession(s);
         setUser(s?.user ?? null);
         if (s?.user) {
-          await Promise.all([fetchProfile(s.user.id), fetchPreferences(s.user.id)]);
+          Promise.all([fetchProfile(s.user.id), fetchPreferences(s.user.id)]).finally(() =>
+            setLoading(false)
+          );
         } else {
-          setProfile(null);
-          setPreferences(null);
+          setLoading(false);
         }
+      })
+      .catch(() => {
         setLoading(false);
-      })();
+      });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, s) => {
+      setSession(s);
+      setUser(s?.user ?? null);
+      if (s?.user) {
+        Promise.all([fetchProfile(s.user.id), fetchPreferences(s.user.id)]).finally(() =>
+          setLoading(false)
+        );
+      } else {
+        setProfile(null);
+        setPreferences(null);
+        setLoading(false);
+      }
     });
 
     return () => subscription.unsubscribe();
@@ -72,9 +106,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) return { error: error.message };
       return { error: null };
-    } catch (e: any) {
-      console.warn('Supabase signIn offline or error:', e);
-      return { error: null };
+    } catch (err) {
+      return { error: formatAuthNetworkError(err, 'Unable to sign in.') };
     }
   };
 
@@ -82,23 +115,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     email: string,
     password: string,
     name: string
-  ): Promise<{ error: string | null; isExistingLogin?: boolean }> => {
+  ): Promise<{ error: string | null; isExistingLogin?: boolean; needsEmailConfirmation?: boolean }> => {
     try {
-      const { data, error } = await supabase.auth.signUp({ email, password });
-      
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { display_name: name } },
+      });
+
       if (error) {
-        // If email already exists, attempt to authenticate with the password the user provided
         if (
           error.message.toLowerCase().includes('already registered') ||
           error.message.toLowerCase().includes('already exists')
         ) {
-          const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-            email,
-            password,
-          });
+          const { data: signInData, error: signInError } =
+            await supabase.auth.signInWithPassword({ email, password });
 
           if (!signInError && signInData?.user) {
-            // Logged in! Update display name if provided
             if (name) {
               await supabase.from('profiles').upsert({
                 id: signInData.user.id,
@@ -109,62 +142,109 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             }
             return { error: null, isExistingLogin: true };
           }
-          return { error: 'An account with this email already exists. Please log in or use your existing password.' };
+          return {
+            error:
+              'An account with this email already exists. Please log in with your password.',
+          };
         }
         return { error: error.message };
       }
 
-      if (data?.user) {
-        try {
-          await supabase.from('profiles').upsert({
-            id: data.user.id,
-            display_name: name,
-            profile_complete: false,
-            is_visible: true,
-          });
-          await fetchProfile(data.user.id);
-        } catch (pe) {
-          console.warn('Profile insert warning:', pe);
-        }
+      if (data?.user && !data.session) {
+        return { error: null, needsEmailConfirmation: true };
+      }
+
+      if (data?.user && data.session) {
+        await supabase.from('profiles').upsert({
+          id: data.user.id,
+          display_name: name,
+          profile_complete: false,
+          is_visible: true,
+        });
+        await fetchProfile(data.user.id);
       }
       return { error: null };
-    } catch (e: any) {
-      console.warn('Supabase signUp offline or error:', e);
-      return { error: null };
+    } catch (err) {
+      return { error: formatAuthNetworkError(err, 'Unable to create account.') };
     }
   };
 
-  const deleteCurrentAccount = async () => {
+  const clearClientStorage = () => {
+    const keysToRemove = [
+      'livsync_current_user',
+      'livsync_saved_ids',
+      'livsync_rsvp_events',
+      'livsync_user_listings',
+      'livsync_connection_requests',
+      'livsync_chat_threads',
+      'livsync_living_groups',
+      'livsync_joined_groups',
+      'livsync_profile_visible',
+      'livsync_blocked_ids',
+      'livsync_visit_requests',
+      'livsync_reports',
+      'livsync_verifications',
+      'livsync_swipe_interested',
+      'livsync_swipe_skipped',
+      'livsync_daily_dismissed',
+      'livsync_compare_ids',
+      'livsync_community_posts',
+      'livsync_custom_events',
+      'livsync_event_reminders',
+      'livsync_notification_prefs',
+      'livsync_households',
+      'livsync_feedback',
+      'livsync_data_requests',
+      'livsync_subscription',
+    ];
+    keysToRemove.forEach((k) => localStorage.removeItem(k));
+    sessionStorage.clear();
+  };
+
+  const deleteCurrentAccount = async (): Promise<{ error: string | null }> => {
     try {
       if (user) {
+        await supabase.from('notification_preferences').delete().eq('user_id', user.id);
+        await supabase.from('subscriptions').delete().eq('user_id', user.id);
+        await supabase.from('feedback_submissions').delete().eq('user_id', user.id);
+        await supabase.from('data_requests').delete().eq('user_id', user.id);
+        await supabase.from('notifications').delete().eq('user_id', user.id);
+        await supabase.from('event_rsvps').delete().eq('user_id', user.id);
+        await supabase.from('living_group_members').delete().eq('user_id', user.id);
+        await supabase.from('saved_profiles').delete().eq('user_id', user.id);
+        await supabase
+          .from('roommate_requests')
+          .delete()
+          .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`);
+        await supabase.from('listings').delete().eq('user_id', user.id);
         await supabase.from('preferences').delete().eq('user_id', user.id);
-        await supabase.from('roommate_requests').delete().or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`);
-        await supabase.from('living_spaces').delete().eq('owner_id', user.id);
         await supabase.from('profiles').delete().eq('id', user.id);
       }
       await supabase.auth.signOut();
-      localStorage.clear();
-      sessionStorage.clear();
+      clearClientStorage();
       setUser(null);
       setSession(null);
       setProfile(null);
       setPreferences(null);
-    } catch (e) {
-      console.warn('Delete account warning:', e);
+      return { error: null };
+    } catch (err) {
+      return {
+        error: formatAuthNetworkError(err, 'Failed to delete account data completely.'),
+      };
     }
   };
 
   const signOut = async () => {
     try {
       await supabase.auth.signOut();
-      localStorage.clear();
-      sessionStorage.clear();
+    } catch (e) {
+      console.warn('SignOut error:', e);
+    } finally {
+      clearClientStorage();
       setUser(null);
       setSession(null);
       setProfile(null);
       setPreferences(null);
-    } catch (e) {
-      console.warn('SignOut error:', e);
     }
   };
 
@@ -206,10 +286,10 @@ export function useAuth(): AuthContextValue {
       profile: null,
       preferences: null,
       loading: false,
-      signIn: async () => ({ error: null }),
-      signUp: async () => ({ error: null }),
+      signIn: async () => ({ error: 'AuthProvider not initialized.' }),
+      signUp: async () => ({ error: 'AuthProvider not initialized.' }),
       signOut: async () => {},
-      deleteCurrentAccount: async () => {},
+      deleteCurrentAccount: async () => ({ error: null }),
       refreshProfile: async () => {},
       refreshPreferences: async () => {},
     };

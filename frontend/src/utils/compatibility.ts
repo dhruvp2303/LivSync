@@ -209,6 +209,16 @@ export function calculateCompatibility(
     }
   }
 
+  const score = availableWeight > 0 ? Math.round(weightedSum / availableWeight) : 0;
+  const label =
+    score >= 85
+      ? 'Excellent Match'
+      : score >= 70
+      ? 'High Compatibility'
+      : score >= 55
+      ? 'Good Match'
+      : 'Potential Match';
+
   return {
     score,
     label,

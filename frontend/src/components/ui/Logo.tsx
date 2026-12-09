@@ -18,8 +18,8 @@ const sizeMap = {
 };
 
 /**
- * Pure SVG Icon Mark for LivSync
- * Two harmonized, interlocking living arches + glowing sync nexus.
+ * Pure SVG Brand Mark for LivSync
+ * Rounded house silhouette enclosing an interlocking heart-doorway sync emblem.
  */
 export const LogoIcon: React.FC<{ size?: number; className?: string }> = ({
   size = 40,
@@ -35,29 +35,24 @@ export const LogoIcon: React.FC<{ size?: number; className?: string }> = ({
       className={`shrink-0 select-none ${className}`}
     >
       <defs>
-        <linearGradient id="lsBgGradComp" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#4338CA" />
-          <stop offset="50%" stopColor="#4F46E5" />
-          <stop offset="100%" stopColor="#7C3AED" />
-        </linearGradient>
-
-        <linearGradient id="lsAccentGradComp" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#38BDF8" />
-          <stop offset="100%" stopColor="#818CF8" />
+        <linearGradient id="lsBgGradComp" x1="0%" y1="100%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#1D56FC" />
+          <stop offset="52%" stopColor="#1D7AFC" />
+          <stop offset="100%" stopColor="#12B5F5" />
         </linearGradient>
 
         <linearGradient id="lsGlassGradComp" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.22" />
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.18" />
           <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
         </linearGradient>
       </defs>
 
-      {/* Squircle Base with smooth rounded corner */}
-      <rect width="512" height="512" rx="128" fill="url(#lsBgGradComp)" />
+      {/* Squircle Base */}
+      <rect width="512" height="512" rx="124" fill="url(#lsBgGradComp)" />
 
-      {/* Gloss Highlight */}
+      {/* Subtle Top Gloss */}
       <path
-        d="M 0 128 C 0 57.3 57.3 0 128 0 L 384 0 C 454.7 0 512 57.3 512 128 L 512 240 C 360 200 152 200 0 240 Z"
+        d="M 0 124 C 0 55.5 55.5 0 124 0 L 388 0 C 456.5 0 512 55.5 512 124 L 512 220 C 360 185 152 185 0 220 Z"
         fill="url(#lsGlassGradComp)"
       />
 
@@ -67,71 +62,24 @@ export const LogoIcon: React.FC<{ size?: number; className?: string }> = ({
         y="2"
         width="508"
         height="508"
-        rx="126"
+        rx="122"
         fill="none"
         stroke="#FFFFFF"
-        strokeOpacity="0.2"
+        strokeOpacity="0.18"
         strokeWidth="4"
       />
 
-      {/* Harmonized Living & Sync Symbol */}
-      <g>
-        {/* Pulse Resonance Rings */}
-        <circle
-          cx="256"
-          cy="256"
-          r="148"
-          fill="none"
-          stroke="#FFFFFF"
-          strokeWidth="6"
-          strokeDasharray="24 16"
-          opacity="0.22"
-        />
-        <circle
-          cx="256"
-          cy="256"
-          r="105"
-          fill="none"
-          stroke="url(#lsAccentGradComp)"
-          strokeWidth="4"
-          opacity="0.32"
-        />
-
-        {/* Left Living Home Pillar / Arch (Person 1 - Liv) */}
-        <path
-          d="M 160 336 L 160 248 C 160 195 203 152 256 152 C 280 152 302 161 318 176"
-          fill="none"
-          stroke="#FFFFFF"
-          strokeWidth="36"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-
-        {/* Right Sync Loop Pillar / Arch (Person 2 - Sync) */}
-        <path
-          d="M 352 176 L 352 264 C 352 317 309 360 256 360 C 232 360 210 351 194 336"
-          fill="none"
-          stroke="url(#lsAccentGradComp)"
-          strokeWidth="36"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-
-        {/* Central Compatibility Core */}
-        <circle
-          cx="256"
-          cy="256"
-          r="32"
-          fill="#0F172A"
-          stroke="#FFFFFF"
-          strokeWidth="8"
-        />
-        <circle cx="256" cy="256" r="16" fill="#38BDF8" />
-        <circle cx="256" cy="256" r="7" fill="#FFFFFF" />
-
-        {/* Upper & Lower Sync Nodes */}
-        <circle cx="160" cy="336" r="18" fill="#FFFFFF" />
-        <circle cx="352" cy="176" r="18" fill="#38BDF8" />
+      {/* LivSync House + Interlocking Sync Heart Emblem */}
+      <g
+        fill="none"
+        stroke="#FFFFFF"
+        strokeWidth="30"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M 212 368 L 166 368 Q 134 368 134 336 L 134 234 Q 134 212 152 198 L 238 134 Q 256 121 274 134 L 360 198 Q 378 212 378 234 L 378 336 Q 378 368 346 368 L 300 368" />
+        <path d="M 212 368 C 212 316, 174 294, 174 252 C 174 214, 214 198, 240 224 L 274 260 C 292 279, 300 308, 300 368" />
+        <path d="M 300 368 C 300 316, 338 294, 338 252 C 338 214, 298 198, 272 224 L 238 260 C 220 279, 212 308, 212 368" />
       </g>
     </svg>
   );
@@ -163,7 +111,7 @@ export const Logo: React.FC<LogoProps> = ({
   return (
     <div
       onClick={onClick}
-      className={`inline-flex items-center gap-3 select-none ${
+      className={`inline-flex items-center gap-2.5 select-none ${
         onClick ? 'cursor-pointer' : ''
       } ${className}`}
     >
@@ -176,7 +124,10 @@ export const Logo: React.FC<LogoProps> = ({
           <span
             className={`font-black tracking-tight text-slate-900 ${config.font} ${textClassName}`}
           >
-            Liv<span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">Sync</span>
+            Liv
+            <span className="bg-gradient-to-r from-[#1D7AFC] to-[#0EA5E9] bg-clip-text text-transparent">
+              Sync
+            </span>
           </span>
           {subtitleText && (
             <span

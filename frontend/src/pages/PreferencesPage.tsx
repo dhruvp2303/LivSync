@@ -3,7 +3,7 @@ import { Clock, ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
-import type { FoodPreference, Routine, GuestPolicy, NoiseLevel } from '@/types';
+import type { FoodPreference, Routine, NoiseLevel } from '@/types';
 import type { AuthPage } from '@/types/navigation';
 
 interface Props {
@@ -53,7 +53,7 @@ export function PreferencesPage({ onNavigate, onSuccess }: Props) {
   const [wakeTime, setWakeTime] = useState('07:00 AM');
   const [cleanliness, setCleanliness] = useState(3);
   const [routine, setRoutine] = useState<Routine>('student');
-  const [guests, setGuests] = useState<GuestPolicy>('occasionally');
+  const [guests, setGuests] = useState<'never' | 'occasionally' | 'often'>('occasionally');
   const [smoking, setSmoking] = useState(false);
   const [pets, setPets] = useState(false);
   const [noise, setNoise] = useState<NoiseLevel>('moderate');
@@ -219,7 +219,7 @@ export function PreferencesPage({ onNavigate, onSuccess }: Props) {
           <div>
             <SectionLabel>Guests</SectionLabel>
             <div className="flex gap-2">
-              {(['never', 'occasionally', 'often'] as GuestPolicy[]).map((g) => (
+              {(['never', 'occasionally', 'often'] as const).map((g) => (
                 <Chip
                   key={g}
                   label={g.charAt(0).toUpperCase() + g.slice(1)}

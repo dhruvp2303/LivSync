@@ -8,7 +8,6 @@ import {
   Smartphone,
   CheckCircle2,
   Lock,
-  Users,
   Check,
   Copy
 } from 'lucide-react';

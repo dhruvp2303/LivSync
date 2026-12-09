@@ -170,7 +170,7 @@ function OptionGrid<T extends string>({
   );
 }
 
-export function VibeQuizPage({ onNavigate, onComplete, isHasPlace }: Props) {
+export function VibeQuizPage({ onNavigate, onComplete }: Props) {
   const [step, setStep] = useState(0);
   const [data, setData] = useState<VibeData>({
     personality: 'ambivert',
@@ -508,7 +508,7 @@ export function VibeQuizPage({ onNavigate, onComplete, isHasPlace }: Props) {
 
             <div className="flex flex-wrap gap-2 pt-1">
               {/* Show any added custom interests first */}
-              {data.interests.filter(i => !INTEREST_OPTIONS.includes(i as any)).map(customInt => (
+              {data.interests.filter(i => !(INTEREST_OPTIONS as readonly string[]).includes(i)).map(customInt => (
                 <button
                   key={customInt}
                   type="button"
@@ -584,7 +584,7 @@ export function VibeQuizPage({ onNavigate, onComplete, isHasPlace }: Props) {
 
             <div className="flex flex-wrap gap-2 pt-1">
               {/* Show custom skills first */}
-              {data.skills.filter(s => !SKILL_OPTIONS.includes(s as any)).map(customSk => (
+              {data.skills.filter(s => !(SKILL_OPTIONS as readonly string[]).includes(s)).map(customSk => (
                 <button
                   key={customSk}
                   type="button"

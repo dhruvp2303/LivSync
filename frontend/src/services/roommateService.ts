@@ -112,8 +112,33 @@ export const roommateService = {
 
     // Add seed candidates first (excluding self if match)
     for (const seed of SEED_CANDIDATES) {
-      if (seed.profile.id !== currentUserId) {
-        pool.set(seed.profile.id, { profile: seed.profile, preferences: seed.preferences });
+      if (seed.id !== currentUserId) {
+        pool.set(seed.id, {
+          profile: {
+            id: seed.id,
+            display_name: seed.displayName,
+            avatar_url: seed.avatarUrl,
+            city: seed.city,
+            occupation: seed.occupation,
+            bio: seed.bio,
+            profile_complete: true,
+            is_visible: true,
+          },
+          preferences: {
+            user_id: seed.id,
+            budget: seed.budget,
+            city: seed.city,
+            food_preference: seed.foodPreference,
+            sleep_time: seed.sleepSchedule === 'early-bird' ? '10:30 PM' : '12:00 AM',
+            wake_time: seed.sleepSchedule === 'early-bird' ? '06:30 AM' : '08:30 AM',
+            cleanliness: seed.cleanliness,
+            routine: seed.workStyle === 'student' ? 'student' : 'professional',
+            guests: seed.guestPolicy,
+            smoking: seed.smoking,
+            pets: seed.pets,
+            noise_level: seed.noisePreference === 'silent' ? 'quiet' : seed.noisePreference,
+          },
+        });
       }
     }
 

@@ -11,7 +11,7 @@ interface Props {
 }
 
 export function RegisterPage({ onNavigate, onSuccess }: Props) {
-  const { signUp, signIn } = useAuth();
+  const { signUp } = useAuth();
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -21,6 +21,7 @@ export function RegisterPage({ onNavigate, onSuccess }: Props) {
   const [agreed, setAgreed] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [infoNotice, setInfoNotice] = useState('');
 
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
@@ -44,16 +45,23 @@ export function RegisterPage({ onNavigate, onSuccess }: Props) {
       return;
     }
     setError('');
+    setInfoNotice('');
     setLoading(true);
     const result = await signUp(form.email, form.password, form.name);
     setLoading(false);
     if (result.error) {
-      // If email exists, check if user typed their password
-      if (result.error.toLowerCase().includes('already registered') || result.error.toLowerCase().includes('already exists')) {
+      if (
+        result.error.toLowerCase().includes('already registered') ||
+        result.error.toLowerCase().includes('already exists')
+      ) {
         setError('An account with this email already exists.');
       } else {
         setError(result.error);
       }
+    } else if (result.needsEmailConfirmation) {
+      setInfoNotice(
+        `Confirmation email sent to ${form.email}. Please verify your email and then sign in to complete setup.`
+      );
     } else {
       onSuccess({ name: form.name, email: form.email });
     }
@@ -126,7 +134,7 @@ export function RegisterPage({ onNavigate, onSuccess }: Props) {
               />
               <div
                 className={`w-4 h-4 rounded border flex items-center justify-center transition-colors
-                  ${agreed ? 'bg-indigo-600 border-indigo-600' : 'border-slate-300 bg-white'}`}
+                  ${agreed ? 'bg-[#1D7AFC] border-[#1D7AFC]' : 'border-slate-300 bg-white'}`}
               >
                 {agreed && (
                   <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
@@ -143,10 +151,23 @@ export function RegisterPage({ onNavigate, onSuccess }: Props) {
             </div>
             <p className="text-xs text-slate-500 leading-relaxed">
               I agree to the{' '}
-              <span className="text-indigo-600 font-semibold">Terms &amp; Conditions</span> and{' '}
-              <span className="text-indigo-600 font-semibold">Privacy Policy</span>
+              <span className="text-blue-600 font-semibold">Terms &amp; Conditions</span> and{' '}
+              <span className="text-blue-600 font-semibold">Privacy Policy</span>
             </p>
           </label>
+
+          {infoNotice && (
+            <div className="bg-blue-50 border border-blue-200 rounded-xl p-3.5 text-xs text-blue-800 font-medium space-y-2">
+              <p>{infoNotice}</p>
+              <button
+                type="button"
+                onClick={() => onNavigate('login')}
+                className="px-3 py-1.5 rounded-lg bg-[#1D7AFC] text-white font-bold text-xs"
+              >
+                Go to Log In
+              </button>
+            </div>
+          )}
 
           {error && (
             <div className="bg-red-50 border border-red-200 rounded-xl p-3.5 space-y-2.5">
@@ -156,7 +177,7 @@ export function RegisterPage({ onNavigate, onSuccess }: Props) {
                   <button
                     type="button"
                     onClick={() => onNavigate('login')}
-                    className="flex-1 py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-xs text-center"
+                    className="flex-1 py-2 px-3 rounded-lg bg-[#1D7AFC] hover:bg-blue-700 text-white text-xs font-bold transition shadow-xs text-center"
                   >
                     Log In to Existing Account
                   </button>
@@ -175,7 +196,7 @@ export function RegisterPage({ onNavigate, onSuccess }: Props) {
           <button
             onClick={handleRegister}
             disabled={loading}
-            className="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2 mt-1"
+            className="w-full py-3.5 rounded-xl bg-[#1D7AFC] hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2 mt-1"
           >
             <span>{loading ? 'Creating Account...' : 'Continue to Profile Setup'}</span>
             <ArrowRight size={16} />
@@ -183,10 +204,10 @@ export function RegisterPage({ onNavigate, onSuccess }: Props) {
 
           {/* Instant Continue / Skip to Setup */}
           <button
-            onClick={onSuccess}
+            onClick={() => onSuccess()}
             className="w-full py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs text-slate-700 font-semibold transition flex items-center justify-center gap-1.5"
           >
-            <Sparkles size={14} className="text-indigo-600" />
+            <Sparkles size={14} className="text-blue-600" />
             <span>Continue as Guest</span>
           </button>
         </div>
@@ -195,7 +216,7 @@ export function RegisterPage({ onNavigate, onSuccess }: Props) {
           Already have an account?{' '}
           <button
             onClick={() => onNavigate('login')}
-            className="text-indigo-600 font-bold hover:underline"
+            className="text-blue-600 font-bold hover:underline"
           >
             Log In
           </button>

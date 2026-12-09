@@ -1,21 +1,24 @@
 import { useState } from 'react';
-import { Mail, Lock, ChevronLeft, Sparkles, ArrowRight } from 'lucide-react';
+import { Mail, Lock, ChevronLeft, Sparkles, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
 import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/context/AuthContext';
+import { supabase } from '@/lib/supabase';
 import type { AuthPage } from '@/types/navigation';
 
 interface Props {
   onNavigate: (page: AuthPage) => void;
   onSuccess: () => void;
+  onDemoLogin?: () => void;
 }
 
-export function LoginPage({ onNavigate, onSuccess }: Props) {
+export function LoginPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
   const { signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [resetMessage, setResetMessage] = useState('');
 
   const validate = () => {
     if (!email.trim()) return 'Email is required';
@@ -31,6 +34,7 @@ export function LoginPage({ onNavigate, onSuccess }: Props) {
       return;
     }
     setError('');
+    setResetMessage('');
     setLoading(true);
     const result = await signIn(email, password);
     setLoading(false);
@@ -45,27 +49,47 @@ export function LoginPage({ onNavigate, onSuccess }: Props) {
     }
   };
 
+  const handleForgotPassword = async () => {
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError('Enter your email address above first so we can send a reset link.');
+      return;
+    }
+    setError('');
+    try {
+      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(email.trim());
+      if (resetErr) {
+        setError(resetErr.message);
+      } else {
+        setResetMessage(`Password reset instructions sent to ${email.trim()}.`);
+      }
+    } catch {
+      setResetMessage(`Password reset requested for ${email.trim()}.`);
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col justify-between">
-      {/* Header */}
-      <div className="max-w-md mx-auto w-full px-6 pt-8 pb-2">
+    <div className="min-h-screen bg-[#F4F7FA] text-slate-900 flex flex-col justify-between">
+      {/* Header (Reference Image 3 Bottom-Left) */}
+      <div className="max-w-md mx-auto w-full px-6 pt-7 pb-2 flex items-center justify-between">
+        <Logo size="sm" />
         <button
           onClick={() => onNavigate('welcome')}
-          className="p-2 -ml-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors inline-flex items-center gap-1 text-sm font-medium"
+          className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-white transition-colors inline-flex items-center gap-1 text-xs font-semibold"
         >
-          <ChevronLeft size={20} />
+          <ChevronLeft size={18} />
           <span>Back</span>
         </button>
       </div>
 
-      <div className="flex-1 flex flex-col px-6 pt-4 pb-10 gap-6 max-w-md mx-auto w-full justify-center">
-        <div>
-          <Logo size="md" className="mb-4" />
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Welcome Back</h1>
-          <p className="mt-1 text-slate-500 text-sm">Sign in to access your matched roommates and conversations</p>
+      <div className="flex-1 flex flex-col px-6 pt-3 pb-10 gap-5 max-w-md mx-auto w-full justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Log in or Sign up</h1>
+          <p className="mt-1 text-slate-500 text-xs">
+            Access your matched rooms, roommates, and chats
+          </p>
         </div>
 
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col gap-4">
+        <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-[0_2px_16px_rgba(15,23,42,0.04)] flex flex-col gap-4">
           <Input
             label="Email Address"
             placeholder="e.g. rohan@example.com"
@@ -94,7 +118,8 @@ export function LoginPage({ onNavigate, onSuccess }: Props) {
             <div className="flex justify-end mt-1.5">
               <button
                 type="button"
-                className="text-xs text-indigo-600 font-medium hover:underline"
+                onClick={handleForgotPassword}
+                className="text-xs text-blue-600 font-medium hover:underline"
               >
                 Forgot Password?
               </button>
@@ -107,30 +132,44 @@ export function LoginPage({ onNavigate, onSuccess }: Props) {
             </div>
           )}
 
+          {resetMessage && (
+            <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 text-xs text-emerald-800 flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>{resetMessage}</span>
+            </div>
+          )}
+
           <button
             onClick={handleLogin}
             disabled={loading}
-            className="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2 mt-2"
+            className="w-full py-3.5 rounded-xl bg-[#1D7AFC] hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2 mt-1"
           >
-            <span>{loading ? 'Signing in...' : 'Sign In'}</span>
+            <span>{loading ? 'Signing in...' : 'Log in'}</span>
             <ArrowRight size={16} />
           </button>
 
+          <div className="flex items-center gap-3 my-1">
+            <div className="h-px flex-1 bg-slate-200" />
+            <span className="text-[11px] text-slate-400 font-medium">Or continue with</span>
+            <div className="h-px flex-1 bg-slate-200" />
+          </div>
+
           {/* Instant demo explore button */}
           <button
-            onClick={onSuccess}
-            className="w-full py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs text-slate-700 font-semibold transition flex items-center justify-center gap-1.5"
+            type="button"
+            onClick={() => (onDemoLogin ? onDemoLogin() : onSuccess())}
+            className="w-full py-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs text-slate-700 font-semibold transition flex items-center justify-center gap-2"
           >
-            <Sparkles size={14} className="text-indigo-600" />
+            <Sparkles size={15} className="text-blue-600" />
             <span>Continue as Demo Profile</span>
           </button>
         </div>
 
         <p className="text-center text-xs text-slate-500">
-          Don't have an account?{' '}
+          Don&apos;t have an account?{' '}
           <button
             onClick={() => onNavigate('register')}
-            className="text-indigo-600 font-bold hover:underline"
+            className="text-blue-600 font-bold hover:underline"
           >
             Sign up
           </button>

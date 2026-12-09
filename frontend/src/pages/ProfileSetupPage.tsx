@@ -1,7 +1,9 @@
 import { useState, useRef } from 'react';
-import { ArrowLeft, ArrowRight, User, Briefcase, MapPin, Calendar, Camera, Upload, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, User, Briefcase, Calendar, Camera, Trash2 } from 'lucide-react';
 import type { AuthPage } from '@/types/navigation';
 import { Avatar } from '@/components/ui/Avatar';
+import { useAuth } from '@/context/AuthContext';
+import { uploadMediaImage } from '@/services/storageService';
 
 interface Props {
   onNavigate: (page: AuthPage) => void;
@@ -22,7 +24,10 @@ export interface ProfileData {
 const CITIES = ['Ahmedabad', 'Mumbai', 'Bengaluru', 'Pune', 'Delhi', 'Hyderabad', 'Chennai', 'Kolkata', 'Jaipur', 'Lucknow'];
 
 export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Props) {
+  const { user } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState('');
   const [form, setForm] = useState<ProfileData>({
     displayName: initialData?.displayName || '',
     avatarUrl: initialData?.avatarUrl || '',
@@ -46,16 +51,21 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
     setForm(prev => ({ ...prev, [key]: value }));
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          update('avatarUrl', reader.result);
-        }
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    setPhotoError('');
+    setUploadingPhoto(true);
+    const { url, error } = await uploadMediaImage(file, {
+      userId: user?.id || 'guest',
+      folder: 'avatars',
+      isDemo: !user,
+    });
+    setUploadingPhoto(false);
+    if (error) {
+      setPhotoError(error);
+    } else if (url) {
+      update('avatarUrl', url);
     }
   };
 
@@ -101,7 +111,7 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 onChange={handleFileChange}
                 className="hidden"
               />
@@ -148,12 +158,16 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
                 <div className="space-y-1.5">
                   <button
                     type="button"
+                    disabled={uploadingPhoto}
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-xs"
+                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#1D7AFC] hover:bg-blue-700 text-white text-xs font-bold transition shadow-xs disabled:opacity-60"
                   >
                     <Camera className="w-3.5 h-3.5" />
-                    <span>Add your profile picture</span>
+                    <span>{uploadingPhoto ? 'Uploading...' : 'Add your profile picture'}</span>
                   </button>
+                  {photoError && (
+                    <p className="text-[11px] text-rose-600 font-medium">{photoError}</p>
+                  )}
                   <p className="text-[11px] text-slate-500">
                     We display the first letter of your name ({form.displayName.trim() ? form.displayName.trim().charAt(0).toUpperCase() : 'your initial'}) by default, or you can add your custom photo.
                   </p>

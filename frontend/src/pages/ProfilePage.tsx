@@ -1,44 +1,140 @@
-import { useState } from 'react';
-import { 
-  Sparkles, 
-  MapPin, 
-  Briefcase, 
-  Home, 
-  Search, 
-  RotateCcw, 
-  LogOut, 
-  ChevronRight, 
-  Zap, 
-  Moon, 
-  Utensils, 
-  CreditCard, 
-  Award, 
-  Compass, 
-  Check, 
-  ShieldCheck, 
-  Edit3, 
-  Save, 
+import { useState, useRef } from 'react';
+import {
+  Sparkles,
+  MapPin,
+  Briefcase,
+  Home,
+  Search,
+  RotateCcw,
+  LogOut,
+  ChevronRight,
+  ChevronLeft,
+  Zap,
+  Moon,
+  Utensils,
+  CreditCard,
+  Award,
+  Compass,
+  Check,
+  ShieldCheck,
+  Edit3,
+  Save,
   Star,
   Camera,
-  Trash2
+  Trash2,
+  PlusSquare,
+  ListChecks,
+  Bell,
+  Heart,
+  Users,
+  Calendar,
+  Lock,
+  Eye,
+  Ban,
+  Sliders,
+  X,
+  Bot,
+  BarChart2,
+  Download,
+  MessageSquarePlus,
+  Shield,
 } from 'lucide-react';
-import { useRef } from 'react';
-import type { UserProfile } from '@/types';
+import type {
+  DataRequestItem,
+  DealbreakerSettings,
+  ListingPerformanceMetric,
+  PlatformRole,
+  PrivacySettings,
+  SubscriptionRecord,
+  UserProfile,
+  UserListingPost,
+  VisitRequest,
+} from '@/types';
 import { Avatar } from '@/components/ui/Avatar';
-import type { AuthPage } from '@/types/navigation';
+import { VerificationModal } from '@/components/modals/VerificationModal';
+import type { AuthPage, Page } from '@/types/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
+import { uploadMediaImage } from '@/services/storageService';
+import { saveUserProfileAndPreferences } from '@/services/liveDataService';
+import { calculateProfileCompletion } from '@/utils/communityPhase4';
 
 interface Props {
   currentUser: UserProfile;
+  userListings?: UserListingPost[];
+  visitRequests?: VisitRequest[];
+  blockedUsers?: { id: string; name: string }[];
+  unreadNotificationCount?: number;
+  listingMetrics?: ListingPerformanceMetric[];
+  subscription?: SubscriptionRecord;
+  actorRole?: PlatformRole;
+  dataRequests?: DataRequestItem[];
+  onToggleListingStatus?: (id: string) => void;
+  onEditListing?: (post: UserListingPost) => void;
+  onDeleteListing?: (id: string) => void;
+  onOpenCreatePost?: () => void;
+  onOpenNotifications?: () => void;
+  onOpenAIAssistant?: () => void;
+  onOpenOperationsConsole?: () => void;
+  onOpenFeedback?: () => void;
+  onOpenSubscriptions?: () => void;
+  onExportMyData?: () => void;
+  onRequestDataDeletion?: () => void;
+  onUpdateVisitStatus?: (visitId: string, status: VisitRequest['status']) => void;
+  onSubmitVerification?: (
+    entityType: 'profile' | 'listing',
+    targetId: string,
+    targetName: string,
+    data: { verificationType: string; evidenceUrl: string; notes: string }
+  ) => void;
+  onUnblockUser?: (userId: string) => void;
   onUpdateUser: (updated: UserProfile) => void;
   onNavigateAuth: (page: AuthPage) => void;
-  onSwitchUser?: () => void;
+  onNavigatePage?: (page: Page) => void;
+  onOpenMyHome?: () => void;
 }
 
-export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props) {
+export function ProfilePage({
+  currentUser,
+  userListings = [],
+  visitRequests = [],
+  blockedUsers = [],
+  unreadNotificationCount = 0,
+  listingMetrics = [],
+  subscription,
+  actorRole = 'user',
+  dataRequests = [],
+  onToggleListingStatus,
+  onEditListing,
+  onDeleteListing,
+  onOpenCreatePost,
+  onOpenNotifications,
+  onOpenAIAssistant,
+  onOpenOperationsConsole,
+  onOpenFeedback,
+  onOpenSubscriptions,
+  onExportMyData,
+  onRequestDataDeletion,
+  onUpdateVisitStatus,
+  onSubmitVerification,
+  onUnblockUser,
+  onUpdateUser,
+  onNavigateAuth,
+  onNavigatePage,
+  onOpenMyHome,
+}: Props) {
   const { deleteCurrentAccount, signOut } = useAuth();
+  const [subView, setSubView] = useState<'menu' | 'detail' | 'listings' | 'trust' | 'visits'>('menu');
+  const [listingsTab, setListingsTab] = useState<'active' | 'draft'>('active');
   const [editing, setEditing] = useState(false);
+  const [verifyTarget, setVerifyTarget] = useState<{
+    entityType: 'profile' | 'listing';
+    targetId: string;
+    targetName: string;
+    status: UserProfile['verificationStatus'];
+    level?: string;
+  } | null>(null);
+  const [showPrivacyPreview, setShowPrivacyPreview] = useState(false);
   const [form, setForm] = useState({
     displayName: currentUser.displayName,
     city: currentUser.city,
@@ -46,50 +142,114 @@ export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props
     bio: currentUser.bio,
     budget: currentUser.budget,
   });
-  const [isPublic, setIsPublic] = useState(true);
+  const [isPublic, setIsPublic] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('livsync_profile_visible');
+      return saved ? JSON.parse(saved) : true;
+    } catch {
+      return true;
+    }
+  });
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
-  const handleSave = () => {
-    onUpdateUser({
+  const activeListings = userListings.filter((l) => l.status === 'active');
+  const draftListings = userListings.filter((l) => l.status === 'draft');
+
+  const handleToggleVisibility = async () => {
+    const next = !isPublic;
+    setIsPublic(next);
+    setSaveError('');
+    try {
+      localStorage.setItem('livsync_profile_visible', JSON.stringify(next));
+      if (!currentUser.isDemo) {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { error } = await supabase
+            .from('profiles')
+            .update({ is_visible: next })
+            .eq('id', user.id);
+          if (error) {
+            setSaveError(error.message);
+            setIsPublic(!next);
+          }
+        }
+      }
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Unable to update visibility.');
+      setIsPublic(!next);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!form.displayName.trim()) {
+      setSaveError('Display name is required.');
+      return;
+    }
+    setSaveError('');
+    setSaving(true);
+    const updatedUser = {
       ...currentUser,
-      displayName: form.displayName,
-      city: form.city,
-      occupation: form.occupation,
-      bio: form.bio,
-      budget: Number(form.budget),
-    });
+      displayName: form.displayName.trim(),
+      city: form.city.trim(),
+      occupation: form.occupation.trim(),
+      bio: form.bio.trim(),
+      budget: Number(form.budget) || currentUser.budget,
+    };
+
+    if (!currentUser.isDemo) {
+      const { error } = await saveUserProfileAndPreferences(
+        currentUser.id,
+        updatedUser,
+        isPublic
+      );
+      if (error) {
+        setSaving(false);
+        setSaveError(error);
+        return;
+      }
+    }
+
+    onUpdateUser(updatedUser);
+    setSaving(false);
     setEditing(false);
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 2500);
   };
 
-  const photoInputRef = useRef<HTMLInputElement>(null);
-
-  const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = async () => {
-        if (typeof reader.result === 'string') {
-          const newAvatar = reader.result;
-          onUpdateUser({
-            ...currentUser,
-            avatarUrl: newAvatar,
-          });
-          try {
-            const { data: { user } } = await supabase.auth.getUser();
-            if (user) {
-              await supabase.from('profiles').update({ avatar_url: newAvatar }).eq('id', user.id);
-            }
-          } catch (err) {
-            console.warn(err);
-          }
-          setSavedSuccess(true);
-          setTimeout(() => setSavedSuccess(false), 2500);
-        }
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    setSaveError('');
+    setSaving(true);
+    const { url, error } = await uploadMediaImage(file, {
+      userId: currentUser.id,
+      folder: 'avatars',
+      isDemo: currentUser.isDemo,
+    });
+    if (error || !url) {
+      setSaving(false);
+      setSaveError(error || 'Failed to upload image.');
+      return;
     }
+    const updated = { ...currentUser, avatarUrl: url };
+    if (!currentUser.isDemo) {
+      const { error: dbErr } = await supabase
+        .from('profiles')
+        .update({ avatar_url: url })
+        .eq('id', currentUser.id);
+      if (dbErr) {
+        setSaving(false);
+        setSaveError(dbErr.message);
+        return;
+      }
+    }
+    onUpdateUser(updated);
+    setSaving(false);
+    setSavedSuccess(true);
+    setTimeout(() => setSavedSuccess(false), 2500);
   };
 
   const handleRemoveAvatar = async () => {
@@ -109,30 +269,1081 @@ export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props
     setTimeout(() => setSavedSuccess(false), 2500);
   };
 
-  return (
-    <div className="min-h-screen bg-slate-50 pb-28 text-slate-900">
-      {/* Hero Banner */}
-      <div className="relative h-44 bg-gradient-to-r from-indigo-500 via-violet-500 to-sky-400 flex items-end px-5 pb-4 shadow-sm">
-        <div className="absolute top-6 right-5 flex gap-2">
+  // ── MY LISTINGS VIEW (Reference Image 3 Top-Right) ──
+  if (subView === 'listings') {
+    const shown = listingsTab === 'active' ? activeListings : draftListings;
+    return (
+      <div className="min-h-screen bg-[#F4F7FA] pb-28 text-slate-900">
+        <div className="px-4 sm:px-6 pt-5 pb-3 bg-white border-b border-slate-200/80">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setSubView('menu')}
+                className="p-1.5 -ml-1.5 rounded-xl text-slate-600 hover:bg-slate-100"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <h1 className="text-lg font-extrabold text-slate-900">My listings</h1>
+            </div>
+            {onOpenCreatePost && (
+              <button
+                type="button"
+                onClick={onOpenCreatePost}
+                className="px-3 py-1.5 rounded-xl bg-[#1D7AFC] text-white text-xs font-bold"
+              >
+                + New
+              </button>
+            )}
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setListingsTab('active')}
+              className={`py-2 rounded-xl text-xs font-bold border transition ${
+                listingsTab === 'active'
+                  ? 'bg-blue-50 border-blue-500 text-blue-600'
+                  : 'bg-white border-slate-200 text-slate-500'
+              }`}
+            >
+              Active ({activeListings.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setListingsTab('draft')}
+              className={`py-2 rounded-xl text-xs font-bold border transition ${
+                listingsTab === 'draft'
+                  ? 'bg-blue-50 border-blue-500 text-blue-600'
+                  : 'bg-white border-slate-200 text-slate-500'
+              }`}
+            >
+              Draft ({draftListings.length})
+            </button>
+          </div>
+        </div>
+
+        <div className="px-4 sm:px-6 mt-4 space-y-3.5">
+          {shown.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-10 text-center space-y-3">
+              <Home className="w-8 h-8 text-slate-300 mx-auto" />
+              <p className="text-sm font-bold text-slate-800">
+                No {listingsTab} listings yet
+              </p>
+              <p className="text-xs text-slate-500">
+                Tap &ldquo;+ New&rdquo; or use the center + button to share a room, roommate post, or event.
+              </p>
+            </div>
+          ) : (
+            shown.map((item) => (
+              <div
+                key={item.id}
+                className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs"
+              >
+                <div className="relative h-44 bg-slate-100">
+                  <img
+                    src={item.photoUrl}
+                    alt={item.title}
+                    className="w-full h-full object-cover"
+                  />
+                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/95 text-[11px] font-bold text-blue-600 capitalize">
+                    {item.type}
+                  </span>
+                  <div className="absolute top-3 right-3 flex gap-1.5">
+                    {onEditListing && (
+                      <button
+                        type="button"
+                        onClick={() => onEditListing(item)}
+                        className="px-2.5 py-1 rounded-full bg-white/95 text-[11px] font-bold text-slate-800 shadow hover:bg-blue-50 hover:text-blue-600"
+                      >
+                        Edit
+                      </button>
+                    )}
+                    {onToggleListingStatus && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleListingStatus(item.id)}
+                        className="px-2.5 py-1 rounded-full bg-white/95 text-[11px] font-bold text-slate-800 shadow hover:bg-blue-50 hover:text-blue-600"
+                      >
+                        {item.status === 'active' ? 'Move to draft' : 'Publish'}
+                      </button>
+                    )}
+                    {onDeleteListing && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteListing(item.id)}
+                        className="w-7 h-7 rounded-full bg-white/95 text-rose-600 flex items-center justify-center shadow hover:bg-rose-50"
+                        title="Delete listing"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
+                    {item.verificationStatus === 'approved' ? (
+                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full shrink-0">
+                        Verified
+                      </span>
+                    ) : item.verificationStatus === 'pending' ? (
+                      <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full shrink-0">
+                        Pending
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setVerifyTarget({
+                            entityType: 'listing',
+                            targetId: item.id,
+                            targetName: item.title,
+                            status: item.verificationStatus || 'unverified',
+                            level: item.verificationLevel,
+                          })
+                        }
+                        className="text-[10px] font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded-full shrink-0"
+                      >
+                        Verify Listing
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
+                    <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                    <span>
+                      {item.locality}, {item.city}
+                    </span>
+                  </p>
+                  <p className="text-xs text-slate-400 mt-1 line-clamp-1">{item.description}</p>
+                  <p className="text-xs font-extrabold text-blue-600 mt-2">
+                    {item.price === 0 ? 'Free' : `₹${item.price.toLocaleString()} /month`}
+                  </p>
+
+                  {/* Listing Performance Analytics (Feature 61) */}
+                  {(() => {
+                    const m = listingMetrics.find((x) => x.listingId === item.id) || {
+                      listingId: item.id,
+                      views: currentUser.isDemo ? 42 : 0,
+                      saves: currentUser.isDemo ? 9 : 0,
+                      inquiries: currentUser.isDemo ? 3 : 0,
+                    };
+                    return (
+                      <div className="mt-3 pt-2.5 border-t border-slate-100 grid grid-cols-3 gap-2 text-center text-[11px]">
+                        <div className="p-1.5 rounded-lg bg-slate-50">
+                          <p className="font-extrabold text-slate-900">{m.views}</p>
+                          <p className="text-[10px] text-slate-500">Views</p>
+                        </div>
+                        <div className="p-1.5 rounded-lg bg-slate-50">
+                          <p className="font-extrabold text-slate-900">{m.saves}</p>
+                          <p className="text-[10px] text-slate-500">Saves</p>
+                        </div>
+                        <div className="p-1.5 rounded-lg bg-slate-50">
+                          <p className="font-extrabold text-blue-600">{m.inquiries}</p>
+                          <p className="text-[10px] text-slate-500">Inquiries</p>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {verifyTarget && (
+          <VerificationModal
+            isOpen={true}
+            entityType={verifyTarget.entityType}
+            targetName={verifyTarget.targetName}
+            currentStatus={verifyTarget.status || 'unverified'}
+            currentLevel={verifyTarget.level}
+            userId={currentUser.id}
+            isDemo={currentUser.isDemo}
+            onClose={() => setVerifyTarget(null)}
+            onSubmit={(data) =>
+              onSubmitVerification?.(
+                verifyTarget.entityType,
+                verifyTarget.targetId,
+                verifyTarget.targetName,
+                data
+              )
+            }
+          />
+        )}
+      </div>
+    );
+  }
+
+  // ── TRUST, PRIVACY, VERIFICATION & DEALBREAKERS VIEW ──
+  if (subView === 'trust') {
+    const privacy: PrivacySettings = currentUser.privacySettings || {
+      showExactAge: true,
+      showOccupation: true,
+      showBudget: true,
+      hideExactAddress: true,
+    };
+    const dealbreakers: DealbreakerSettings = currentUser.dealbreakers || {
+      strictNonSmoking: false,
+      strictNoPets: false,
+      strictBudgetCeiling: false,
+      strictGenderMatch: false,
+      strictMoveInWindow: false,
+    };
+
+    const updatePrivacy = async (key: keyof PrivacySettings) => {
+      const next = { ...privacy, [key]: !privacy[key] };
+      const updated = { ...currentUser, privacySettings: next };
+      onUpdateUser(updated);
+      if (!currentUser.isDemo) {
+        await supabase
+          .from('profiles')
+          .update({ privacy_settings: next })
+          .eq('id', currentUser.id);
+      }
+    };
+
+    const updateDealbreaker = async (key: keyof DealbreakerSettings) => {
+      const next = { ...dealbreakers, [key]: !dealbreakers[key] };
+      const updated = { ...currentUser, dealbreakers: next };
+      onUpdateUser(updated);
+      if (!currentUser.isDemo) {
+        await supabase
+          .from('preferences')
+          .update({ dealbreakers: next })
+          .eq('user_id', currentUser.id);
+      }
+    };
+
+    return (
+      <div className="min-h-screen bg-[#F4F7FA] pb-28 text-slate-900">
+        <div className="px-4 sm:px-6 pt-5 pb-3 bg-white border-b border-slate-200/80 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setSubView('menu')}
+              className="p-1.5 -ml-1.5 rounded-xl text-slate-600 hover:bg-slate-100"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <h1 className="text-lg font-extrabold text-slate-900">Trust, Privacy &amp; Filters</h1>
+          </div>
           <button
-            onClick={() => onNavigateAuth('vibe-quiz')}
-            className="px-3.5 py-1.5 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white text-xs font-semibold border border-white/30 flex items-center gap-1.5 transition-all shadow-sm"
+            type="button"
+            onClick={() => setShowPrivacyPreview(true)}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue-50 text-blue-600 text-xs font-bold"
           >
-            <Sparkles className="w-3.5 h-3.5 text-white" />
-            <span>Retake Quiz</span>
+            <Eye className="w-3.5 h-3.5" />
+            <span>Preview</span>
           </button>
         </div>
+
+        <div className="px-4 sm:px-6 mt-4 space-y-5">
+          {/* Profile Verification */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-blue-600" />
+                <h2 className="text-sm font-bold text-slate-900">Profile Verification</h2>
+              </div>
+              <span
+                className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full capitalize ${
+                  currentUser.verificationStatus === 'approved'
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : currentUser.verificationStatus === 'pending'
+                    ? 'bg-amber-50 text-amber-700'
+                    : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {currentUser.verificationStatus || 'unverified'}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500">
+              Verify your contact or ID to display an explicit verification badge on Discover.
+            </p>
+            <button
+              type="button"
+              onClick={() =>
+                setVerifyTarget({
+                  entityType: 'profile',
+                  targetId: currentUser.id,
+                  targetName: currentUser.displayName,
+                  status: currentUser.verificationStatus || 'unverified',
+                  level: currentUser.verificationLevel,
+                })
+              }
+              className="w-full py-2.5 rounded-xl bg-[#1D7AFC] hover:bg-blue-700 text-white text-xs font-bold transition"
+            >
+              {currentUser.verificationStatus === 'pending'
+                ? 'Update Verification Submission'
+                : 'Verify Profile'}
+            </button>
+          </div>
+
+          {/* Privacy Controls */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <Lock className="w-4 h-4 text-blue-600" />
+              <h2 className="text-sm font-bold text-slate-900">Privacy Controls</h2>
+            </div>
+            {(
+              [
+                ['showExactAge', 'Show my exact age on Discover cards'],
+                ['showOccupation', 'Show my occupation publicly'],
+                ['showBudget', 'Show my target monthly budget'],
+                ['hideExactAddress', 'Hide exact street address until visit confirmed'],
+              ] as const
+            ).map(([key, label]) => (
+              <div key={key} className="flex items-center justify-between py-1">
+                <span className="text-xs text-slate-700 font-medium">{label}</span>
+                <button
+                  type="button"
+                  onClick={() => updatePrivacy(key)}
+                  className={`w-10 h-5 rounded-full transition-colors relative shrink-0 ${
+                    privacy[key] ? 'bg-[#1D7AFC]' : 'bg-slate-200'
+                  }`}
+                >
+                  <div
+                    className={`w-4 h-4 rounded-full bg-white transition-transform absolute top-0.5 ${
+                      privacy[key] ? 'translate-x-5' : 'translate-x-0.5'
+                    }`}
+                  />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          {/* Move-in Date & Dealbreakers */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <Sliders className="w-4 h-4 text-blue-600" />
+              <h2 className="text-sm font-bold text-slate-900">
+                Move-In Timing &amp; Match Dealbreakers
+              </h2>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
+                  Target Move-in Date
+                </label>
+                <input
+                  type="date"
+                  value={currentUser.moveInDate || ''}
+                  onChange={(e) => onUpdateUser({ ...currentUser, moveInDate: e.target.value })}
+                  className="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs outline-none"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
+                  Stay Duration (mo)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={36}
+                  value={currentUser.stayDurationMonths ?? 6}
+                  onChange={(e) =>
+                    onUpdateUser({ ...currentUser, stayDurationMonths: Number(e.target.value) })
+                  }
+                  className="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs outline-none"
+                />
+              </div>
+            </div>
+            {(
+              [
+                ['strictNonSmoking', 'Dealbreaker: Strict non-smoker only'],
+                ['strictNoPets', 'Dealbreaker: No pets allowed'],
+                ['strictBudgetCeiling', 'Dealbreaker: Never exceed my monthly budget'],
+                ['strictGenderMatch', 'Dealbreaker: Match preferred gender strictly'],
+                ['strictMoveInWindow', 'Dealbreaker: Move-in within 30 days of my date'],
+              ] as const
+            ).map(([key, label]) => (
+              <div key={key} className="flex items-center justify-between py-1">
+                <span className="text-xs text-slate-700 font-medium">{label}</span>
+                <button
+                  type="button"
+                  onClick={() => updateDealbreaker(key)}
+                  className={`w-10 h-5 rounded-full transition-colors relative shrink-0 ${
+                    dealbreakers[key] ? 'bg-[#1D7AFC]' : 'bg-slate-200'
+                  }`}
+                >
+                  <div
+                    className={`w-4 h-4 rounded-full bg-white transition-transform absolute top-0.5 ${
+                      dealbreakers[key] ? 'translate-x-5' : 'translate-x-0.5'
+                    }`}
+                  />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          {/* Blocked Users */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-2.5">
+            <div className="flex items-center gap-2">
+              <Ban className="w-4 h-4 text-rose-600" />
+              <h2 className="text-sm font-bold text-slate-900">
+                Blocked Users ({blockedUsers.length})
+              </h2>
+            </div>
+            {blockedUsers.length === 0 ? (
+              <p className="text-xs text-slate-400">You have not blocked anyone.</p>
+            ) : (
+              blockedUsers.map((b) => (
+                <div
+                  key={b.id}
+                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs"
+                >
+                  <span className="font-semibold text-slate-800">{b.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => onUnblockUser?.(b.id)}
+                    className="text-blue-600 font-bold hover:underline"
+                  >
+                    Unblock
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+
+            {/* Account & Data Management (Feature 63) */}
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-3">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">Account &amp; Data Management</h2>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Manage your data consent preferences, export your authorized history, or request
+                  account deletion.
+                </p>
+              </div>
+              <div className="space-y-2 py-2 border-y border-slate-100">
+                <label className="flex items-center justify-between gap-3 cursor-pointer">
+                  <span className="text-xs font-medium text-slate-700">
+                    Compatibility matching data consent
+                  </span>
+                  <input
+                    type="checkbox"
+                    defaultChecked={
+                      typeof window === 'undefined' ||
+                      localStorage.getItem('livsync_consent_matching') !== 'false'
+                    }
+                    onChange={(e) =>
+                      localStorage.setItem('livsync_consent_matching', String(e.target.checked))
+                    }
+                    className="w-4 h-4 accent-blue-600 rounded"
+                  />
+                </label>
+                <label className="flex items-center justify-between gap-3 cursor-pointer">
+                  <span className="text-xs font-medium text-slate-700">
+                    Optional product analytics consent
+                  </span>
+                  <input
+                    type="checkbox"
+                    defaultChecked={
+                      typeof window !== 'undefined' &&
+                      localStorage.getItem('livsync_consent_analytics') === 'true'
+                    }
+                    onChange={(e) =>
+                      localStorage.setItem('livsync_consent_analytics', String(e.target.checked))
+                    }
+                    className="w-4 h-4 accent-blue-600 rounded"
+                  />
+                </label>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-2">
+              <button
+                type="button"
+                onClick={() => onExportMyData?.()}
+                className="flex-1 py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold flex items-center justify-center gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Export My Data (JSON)</span>
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  onRequestDataDeletion?.();
+                  if (!currentUser.isDemo) {
+                    const { error } = await deleteCurrentAccount();
+                    if (!error) onNavigateAuth('welcome');
+                    else setSaveError(error);
+                  }
+                }}
+                className="flex-1 py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold flex items-center justify-center gap-1.5"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>{currentUser.isDemo ? 'Log Deletion Request' : 'Delete Account & Data'}</span>
+              </button>
+            </div>
+
+            {dataRequests.length > 0 && (
+              <div className="pt-2 border-t border-slate-100 space-y-1 text-[11px]">
+                <p className="font-bold text-slate-500">Recent Data Requests:</p>
+                {dataRequests.slice(0, 3).map((dr) => (
+                  <div key={dr.id} className="flex items-center justify-between text-slate-600">
+                    <span className="capitalize">
+                      {dr.requestType.replace('_', ' ')} — {dr.notes}
+                    </span>
+                    <span className="font-bold text-emerald-700 uppercase">{dr.status}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Privacy Preview Modal */}
+        {showPrivacyPreview && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+            <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                  Public Card Preview
+                </span>
+                <button type="button" onClick={() => setShowPrivacyPreview(false)}>
+                  <X className="w-4 h-4 text-slate-500" />
+                </button>
+              </div>
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <div className="flex items-center gap-3">
+                  <Avatar
+                    src={currentUser.avatarUrl || undefined}
+                    name={currentUser.displayName}
+                    size="md"
+                    className="rounded-full"
+                  />
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">
+                      {privacy.showExactAge
+                        ? `${currentUser.displayName}, ${currentUser.age}`
+                        : currentUser.displayName}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {privacy.showOccupation
+                        ? `${currentUser.city} • ${currentUser.occupation}`
+                        : currentUser.city}
+                    </p>
+                  </div>
+                </div>
+                <p className="text-xs font-bold text-blue-600">
+                  {privacy.showBudget
+                    ? `Budget: ₹${currentUser.budget.toLocaleString()}/mo`
+                    : 'Budget hidden'}
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  {privacy.hideExactAddress
+                    ? 'Exact street address hidden until visit confirmation'
+                    : 'Address visible'}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {verifyTarget && (
+          <VerificationModal
+            isOpen={true}
+            entityType={verifyTarget.entityType}
+            targetName={verifyTarget.targetName}
+            currentStatus={verifyTarget.status || 'unverified'}
+            currentLevel={verifyTarget.level}
+            userId={currentUser.id}
+            isDemo={currentUser.isDemo}
+            onClose={() => setVerifyTarget(null)}
+            onSubmit={(data) =>
+              onSubmitVerification?.(
+                verifyTarget.entityType,
+                verifyTarget.targetId,
+                verifyTarget.targetName,
+                data
+              )
+            }
+          />
+        )}
+      </div>
+    );
+  }
+
+  // ── ROOM VISITS MANAGEMENT VIEW ──
+  if (subView === 'visits') {
+    return (
+      <div className="min-h-screen bg-[#F4F7FA] pb-28 text-slate-900">
+        <div className="px-4 sm:px-6 pt-5 pb-3 bg-white border-b border-slate-200/80 flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setSubView('menu')}
+            className="p-1.5 -ml-1.5 rounded-xl text-slate-600 hover:bg-slate-100"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <h1 className="text-lg font-extrabold text-slate-900">Scheduled Room Visits</h1>
+        </div>
+
+        <div className="px-4 sm:px-6 mt-4 space-y-3">
+          {visitRequests.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-10 text-center space-y-2">
+              <Calendar className="w-8 h-8 text-slate-300 mx-auto" />
+              <p className="text-sm font-bold text-slate-800">No scheduled room visits yet</p>
+              <p className="text-xs text-slate-500">
+                Open any Room listing and tap &ldquo;Schedule Visit&rdquo; to book an in-person or virtual tour.
+              </p>
+            </div>
+          ) : (
+            visitRequests.map((v) => {
+              const isOwner = v.ownerId === currentUser.id;
+              return (
+                <div
+                  key={v.id}
+                  className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-2.5 shadow-2xs"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900">{v.listingTitle}</h3>
+                      <p className="text-xs text-slate-500">
+                        {isOwner ? `Requested by ${v.requesterName}` : `Host: ${v.ownerName}`} •{' '}
+                        <span className="capitalize">{v.visitMode}</span>
+                      </p>
+                    </div>
+                    <span
+                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                        v.status === 'confirmed'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : v.status === 'rejected' || v.status === 'cancelled'
+                          ? 'bg-rose-50 text-rose-600'
+                          : 'bg-amber-50 text-amber-700'
+                      }`}
+                    >
+                      {v.status}
+                    </span>
+                  </div>
+                  <p className="text-xs font-semibold text-blue-600">{v.proposedSlot}</p>
+                  {v.note && <p className="text-xs text-slate-500">&ldquo;{v.note}&rdquo;</p>}
+
+                  {v.status === 'pending' && (
+                    <div className="flex gap-2 pt-1">
+                      {isOwner ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => onUpdateVisitStatus?.(v.id, 'confirmed')}
+                            className="flex-1 py-2 rounded-xl bg-[#1D7AFC] text-white text-xs font-bold"
+                          >
+                            Confirm Visit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onUpdateVisitStatus?.(v.id, 'rejected')}
+                            className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600"
+                          >
+                            Decline
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onUpdateVisitStatus?.(v.id, 'cancelled')}
+                          className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-rose-600"
+                        >
+                          Cancel Request
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ── PROFILE MENU VIEW (Reference Image 3 Top-Center-Right) ──
+  if (subView === 'menu') {
+    return (
+      <div className="min-h-screen bg-[#F4F7FA] pb-28 text-slate-900">
+        <div className="px-4 sm:px-6 pt-6 space-y-5">
+          {/* Top User Card */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] flex items-center gap-4">
+            <Avatar
+              src={currentUser.avatarUrl || undefined}
+              name={currentUser.displayName}
+              size="xl"
+              className="rounded-full shrink-0"
+            />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1.5">
+                <h1 className="text-base sm:text-lg font-extrabold text-slate-900 truncate">
+                  {currentUser.displayName}
+                </h1>
+                <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
+              </div>
+              <p className="text-xs text-slate-500 truncate">
+                {currentUser.email || `${currentUser.city} • ${currentUser.occupation}`}
+              </p>
+              <button
+                type="button"
+                onClick={() => setSubView('detail')}
+                className="mt-2.5 px-4 py-1.5 rounded-lg border border-blue-200 bg-blue-50/40 hover:bg-blue-50 text-blue-600 text-xs font-bold transition"
+              >
+                View profile
+              </button>
+            </div>
+          </div>
+
+          {/* Profile Completion Progress (Feature 45) */}
+          {(() => {
+            const progress = calculateProfileCompletion(currentUser);
+            const jumpToAction = () => {
+              if (!progress.nextRecommended) return;
+              const target = progress.nextRecommended.actionTarget;
+              if (target === 'edit-profile') {
+                setSubView('detail');
+                setEditing(true);
+              } else if (target === 'trust-dealbreakers') setSubView('trust');
+              else if (target === 'vibe-quiz') onNavigateAuth('vibe-quiz');
+              else onOpenCreatePost?.();
+            };
+
+            return (
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-xs font-extrabold text-slate-900">
+                      Profile Completion ({progress.percent}%)
+                    </h2>
+                    <p className="text-[11px] text-slate-500">
+                      {progress.completedCount} of {progress.totalCount} optional &amp; lifestyle sections filled
+                    </p>
+                  </div>
+                  <span className="text-[11px] font-extrabold text-blue-600">
+                    {progress.percent === 100 ? 'Complete ✓' : 'Optional'}
+                  </span>
+                </div>
+
+                <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <div
+                    className="h-full bg-[#1D7AFC] rounded-full transition-all duration-300"
+                    style={{ width: `${progress.percent}%` }}
+                  />
+                </div>
+
+                {progress.nextRecommended && (
+                  <div className="flex items-center justify-between gap-3 pt-0.5">
+                    <p className="text-[11px] text-slate-600 leading-snug">
+                      <strong>Next tip:</strong> {progress.nextRecommended.label} —{' '}
+                      {progress.nextRecommended.benefit}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={jumpToAction}
+                      className="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold shrink-0"
+                    >
+                      Open
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* Menu List */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_12px_rgba(15,23,42,0.03)] divide-y divide-slate-100 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => onNavigatePage?.('discover')}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+            >
+              <div className="flex items-center gap-3">
+                <Search className="w-4 h-4 text-slate-500" />
+                <span className="text-sm font-medium text-slate-800">Switch to search page</span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenCreatePost?.()}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+            >
+              <div className="flex items-center gap-3">
+                <PlusSquare className="w-4 h-4 text-slate-500" />
+                <span className="text-sm font-medium text-slate-800">Add your post</span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSubView('listings')}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+            >
+              <div className="flex items-center gap-3">
+                <ListChecks className="w-4 h-4 text-slate-500" />
+                <span className="text-sm font-medium text-slate-800">My listings</span>
+              </div>
+              <div className="flex items-center gap-2">
+                {userListings.length > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 text-[11px] font-bold">
+                    {userListings.length}
+                  </span>
+                )}
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSubView('visits')}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+            >
+              <div className="flex items-center gap-3">
+                <Calendar className="w-4 h-4 text-slate-500" />
+                <span className="text-sm font-medium text-slate-800">Scheduled room visits</span>
+              </div>
+              <div className="flex items-center gap-2">
+                {visitRequests.length > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 text-[11px] font-bold">
+                    {visitRequests.length}
+                  </span>
+                )}
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSubView('trust')}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+            >
+              <div className="flex items-center gap-3">
+                <Lock className="w-4 h-4 text-slate-500" />
+                <span className="text-sm font-medium text-slate-800">
+                  Trust, Verification &amp; Privacy
+                </span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenNotifications?.()}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+            >
+              <div className="flex items-center gap-3">
+                <Bell className="w-4 h-4 text-slate-500" />
+                <span className="text-sm font-medium text-slate-800">
+                  Smart Notification Center
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                {unreadNotificationCount > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-bold">
+                    {unreadNotificationCount}
+                  </span>
+                )}
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => (onOpenMyHome ? onOpenMyHome() : onNavigatePage?.('groups'))}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+            >
+              <div className="flex items-center gap-3">
+                <Home className="w-4 h-4 text-blue-600" />
+                <span className="text-sm font-medium text-slate-800">
+                  My Home (Expenses, Chores &amp; Agreement)
+                </span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigatePage?.('groups')}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+            >
+              <div className="flex items-center gap-3">
+                <Users className="w-4 h-4 text-slate-500" />
+                <span className="text-sm font-medium text-slate-800">
+                  Community Feed, Polls &amp; Groups
+                </span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigatePage?.('saved')}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+            >
+              <div className="flex items-center gap-3">
+                <Heart className="w-4 h-4 text-slate-500" />
+                <span className="text-sm font-medium text-slate-800">Favourite</span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigateAuth('vibe-quiz')}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+            >
+              <div className="flex items-center gap-3">
+                <Sparkles className="w-4 h-4 text-slate-500" />
+                <span className="text-sm font-medium text-slate-800">Vibe Quiz &amp; Preferences</span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigateAuth('intent-select')}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+            >
+              <div className="flex items-center gap-3">
+                <Bell className="w-4 h-4 text-slate-500" />
+                <span className="text-sm font-medium text-slate-800">Switch Living Intent</span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400" />
+            </button>
+
+            {/* Visibility Toggle Row */}
+            <div className="px-4 py-3.5 flex items-center justify-between">
+              <span className="text-sm font-medium text-slate-800">
+                Allow others to see your profile
+              </span>
+              <button
+                type="button"
+                onClick={handleToggleVisibility}
+                className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${
+                  isPublic ? 'bg-[#1D7AFC]' : 'bg-slate-200'
+                }`}
+              >
+                <div
+                  className={`w-5 h-5 rounded-full bg-white transition-transform absolute top-0.5 shadow-sm ${
+                    isPublic ? 'translate-x-5' : 'translate-x-0.5'
+                  }`}
+                />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onOpenAIAssistant?.()}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+            >
+              <div className="flex items-center gap-3">
+                <Bot className="w-4 h-4 text-blue-600" />
+                <span className="text-sm font-medium text-slate-800">LivSync AI Assistant</span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenSubscriptions?.()}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+            >
+              <div className="flex items-center gap-3">
+                <CreditCard className="w-4 h-4 text-slate-500" />
+                <span className="text-sm font-medium text-slate-800">Plans &amp; Subscription</span>
+              </div>
+              <div className="flex items-center gap-2">
+                {subscription && (
+                  <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold uppercase">
+                    {subscription.planId.replace('_', ' ')}
+                  </span>
+                )}
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenFeedback?.()}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+            >
+              <div className="flex items-center gap-3">
+                <MessageSquarePlus className="w-4 h-4 text-slate-500" />
+                <span className="text-sm font-medium text-slate-800">Feedback &amp; Suggestions</span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400" />
+            </button>
+
+            {(currentUser.isDemo || actorRole === 'admin' || actorRole === 'moderator') && (
+              <button
+                type="button"
+                onClick={() => onOpenOperationsConsole?.()}
+                className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+              >
+                <div className="flex items-center gap-3">
+                  <Shield className="w-4 h-4 text-slate-500" />
+                  <span className="text-sm font-medium text-slate-800">
+                    Admin, Moderation &amp; Analytics
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <BarChart2 className="w-3.5 h-3.5 text-blue-600" />
+                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                </div>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={async () => {
+                await signOut();
+                onNavigateAuth('welcome');
+              }}
+              className="w-full px-4 py-3.5 flex items-center gap-3 hover:bg-slate-50 transition text-left text-slate-700"
+            >
+              <LogOut className="w-4 h-4 text-slate-500" />
+              <span className="text-sm font-medium">Log out</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── FULL PROFILE & EDIT VIEW ──
+  return (
+    <div className="min-h-screen bg-[#F4F7FA] pb-28 text-slate-900">
+      {/* Hero Banner */}
+      <div className="relative h-40 bg-gradient-to-r from-[#1D7AFC] via-blue-600 to-sky-500 flex items-start justify-between px-5 pt-5 shadow-sm">
+        <button
+          type="button"
+          onClick={() => setSubView('menu')}
+          className="px-3 py-1.5 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white text-xs font-semibold border border-white/30 flex items-center gap-1 transition"
+        >
+          <ChevronLeft className="w-4 h-4" />
+          <span>Menu</span>
+        </button>
+
+        <button
+          onClick={() => onNavigateAuth('vibe-quiz')}
+          className="px-3.5 py-1.5 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white text-xs font-semibold border border-white/30 flex items-center gap-1.5 transition-all shadow-sm"
+        >
+          <Sparkles className="w-3.5 h-3.5 text-white" />
+          <span>Retake Quiz</span>
+        </button>
       </div>
 
       {/* User Info Header */}
-      <div className="px-5 -mt-14 relative z-10 max-w-4xl mx-auto">
+      <div className="px-5 -mt-12 relative z-10 max-w-4xl mx-auto">
         <div className="flex items-end justify-between">
           <div className="flex items-end gap-3">
-            <div className="relative group cursor-pointer" onClick={() => photoInputRef.current?.click()} title="Click to upload/change profile picture">
+            <div
+              className="relative group cursor-pointer"
+              onClick={() => photoInputRef.current?.click()}
+              title="Click to upload/change profile picture"
+            >
               <input
                 ref={photoInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 onChange={handleAvatarFileChange}
                 className="hidden"
               />
@@ -142,10 +1353,7 @@ export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props
                 size="3xl"
                 className="rounded-3xl border-4 border-white shadow-lg"
               />
-              <div className="absolute inset-0 bg-black/25 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
-                <Camera className="w-6 h-6" />
-              </div>
-              <span className="absolute bottom-1 right-1 w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center border-2 border-white shadow-sm">
+              <span className="absolute bottom-1 right-1 w-7 h-7 rounded-lg bg-[#1D7AFC] text-white flex items-center justify-center border-2 border-white shadow-sm">
                 <Camera className="w-3.5 h-3.5" />
               </span>
             </div>
@@ -154,10 +1362,10 @@ export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props
               <button
                 type="button"
                 onClick={() => photoInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold transition shadow-2xs w-fit"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold transition w-fit"
               >
                 <Camera className="w-3 h-3" />
-                <span>{currentUser.avatarUrl ? 'Change Profile Picture' : 'Add Profile Picture'}</span>
+                <span>{currentUser.avatarUrl ? 'Change Photo' : 'Add Photo'}</span>
               </button>
               {currentUser.avatarUrl && (
                 <button
@@ -166,29 +1374,36 @@ export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props
                   className="inline-flex items-center gap-1 px-2.5 py-0.5 text-slate-500 hover:text-rose-600 text-[11px] font-medium transition w-fit"
                 >
                   <Trash2 className="w-3 h-3" />
-                  <span>Use Initial Letter</span>
+                  <span>Use Initial</span>
                 </button>
               )}
             </div>
           </div>
 
           <button
+            disabled={saving}
             onClick={() => (editing ? handleSave() : setEditing(true))}
-            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl bg-[#1D7AFC] hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
           >
             {editing ? (
               <>
                 <Save className="w-3.5 h-3.5" />
-                <span>Save Changes</span>
+                <span>{saving ? 'Saving...' : 'Save'}</span>
               </>
             ) : (
               <>
                 <Edit3 className="w-3.5 h-3.5" />
-                <span>Edit Profile</span>
+                <span>Edit</span>
               </>
             )}
           </button>
         </div>
+
+        {saveError && (
+          <div className="mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium text-center shadow-sm">
+            {saveError}
+          </div>
+        )}
 
         {savedSuccess && (
           <div className="mt-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium text-center shadow-sm">
@@ -198,7 +1413,9 @@ export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props
 
         <div className="mt-4">
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">{currentUser.displayName}</h1>
+            <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+              {currentUser.displayName}
+            </h1>
             <span className="text-slate-500 text-lg font-medium">, {currentUser.age}</span>
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">
               <ShieldCheck className="w-3 h-3" /> Verified
@@ -206,15 +1423,15 @@ export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props
           </div>
 
           <div className="flex flex-wrap items-center gap-2 mt-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-bold">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-100 text-blue-700 text-xs font-bold">
               {currentUser.intent === 'has-place' ? (
                 <>
-                  <Home className="w-3.5 h-3.5 text-indigo-600" />
+                  <Home className="w-3.5 h-3.5 text-blue-600" />
                   <span>Has a Place</span>
                 </>
               ) : (
                 <>
-                  <Search className="w-3.5 h-3.5 text-indigo-600" />
+                  <Search className="w-3.5 h-3.5 text-blue-600" />
                   <span>Seeking a Room</span>
                 </>
               )}
@@ -237,7 +1454,7 @@ export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props
                   type="text"
                   value={form.displayName}
                   onChange={(e) => setForm({ ...form, displayName: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-600"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-600"
                 />
               </div>
               <div>
@@ -246,7 +1463,7 @@ export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props
                   type="text"
                   value={form.city}
                   onChange={(e) => setForm({ ...form, city: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-600"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-600"
                 />
               </div>
               <div>
@@ -255,7 +1472,7 @@ export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props
                   type="text"
                   value={form.occupation}
                   onChange={(e) => setForm({ ...form, occupation: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-600"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-600"
                 />
               </div>
               <div>
@@ -264,7 +1481,7 @@ export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props
                   rows={3}
                   value={form.bio}
                   onChange={(e) => setForm({ ...form, bio: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-600"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-600"
                 />
               </div>
               <div>
@@ -273,12 +1490,12 @@ export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props
                   type="number"
                   value={form.budget}
                   onChange={(e) => setForm({ ...form, budget: Number(e.target.value) })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-600"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-600"
                 />
               </div>
             </div>
           ) : (
-            <p className="mt-3 text-slate-600 text-sm leading-relaxed max-w-2xl bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+            <p className="mt-3 text-slate-600 text-sm leading-relaxed max-w-2xl bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
               {currentUser.bio || 'No bio added yet.'}
             </p>
           )}
@@ -291,8 +1508,8 @@ export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props
           Your Lifestyle Profile
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:border-slate-300 transition-all">
-            <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600 mb-2">
+          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
+            <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 mb-2">
               <Sparkles className="w-4 h-4" />
             </div>
             <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Personality</div>
@@ -301,7 +1518,7 @@ export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:border-slate-300 transition-all">
+          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
             <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center text-amber-600 mb-2">
               <Zap className="w-4 h-4" />
             </div>
@@ -311,7 +1528,7 @@ export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:border-slate-300 transition-all">
+          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
             <div className="w-8 h-8 rounded-lg bg-sky-50 flex items-center justify-center text-sky-600 mb-2">
               <Moon className="w-4 h-4" />
             </div>
@@ -321,7 +1538,7 @@ export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:border-slate-300 transition-all">
+          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
             <div className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600 mb-2">
               <Star className="w-4 h-4" />
             </div>
@@ -334,7 +1551,7 @@ export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:border-slate-300 transition-all">
+          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
             <div className="w-8 h-8 rounded-lg bg-rose-50 flex items-center justify-center text-rose-600 mb-2">
               <Utensils className="w-4 h-4" />
             </div>
@@ -344,34 +1561,34 @@ export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:border-slate-300 transition-all">
+          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
             <div className="w-8 h-8 rounded-lg bg-teal-50 flex items-center justify-center text-teal-600 mb-2">
               <CreditCard className="w-4 h-4" />
             </div>
             <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Monthly Budget</div>
-            <div className="text-sm font-bold text-indigo-600 mt-0.5">
+            <div className="text-sm font-bold text-blue-600 mt-0.5">
               ₹{currentUser.budget.toLocaleString()}/mo
             </div>
           </div>
         </div>
       </div>
 
-      {/* Skills & Superpowers */}
+      {/* Skills & Interests */}
       <div className="px-5 mt-6 max-w-4xl mx-auto">
         <div className="flex items-center gap-2 mb-3">
-          <Award className="w-4 h-4 text-indigo-600" />
+          <Award className="w-4 h-4 text-blue-600" />
           <h2 className="text-xs font-bold tracking-wider uppercase text-slate-500">
             Household Contributions
           </h2>
         </div>
         <div className="flex flex-wrap gap-2">
-          {currentUser.skills && currentUser.skills.length > 0 ? (
+          {currentUser.skills?.length ? (
             currentUser.skills.map((skill) => (
               <span
                 key={skill}
-                className="px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs font-semibold flex items-center gap-1.5 shadow-sm"
+                className="px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs font-semibold flex items-center gap-1.5 shadow-2xs"
               >
-                <Check className="w-3.5 h-3.5 text-indigo-600" />
+                <Check className="w-3.5 h-3.5 text-blue-600" />
                 <span>{skill}</span>
               </span>
             ))
@@ -381,20 +1598,19 @@ export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props
         </div>
       </div>
 
-      {/* Interests */}
       <div className="px-5 mt-6 max-w-4xl mx-auto">
         <div className="flex items-center gap-2 mb-3">
-          <Compass className="w-4 h-4 text-indigo-600" />
+          <Compass className="w-4 h-4 text-blue-600" />
           <h2 className="text-xs font-bold tracking-wider uppercase text-slate-500">
-            Passions & Interests
+            Passions &amp; Interests
           </h2>
         </div>
         <div className="flex flex-wrap gap-2">
-          {currentUser.interests && currentUser.interests.length > 0 ? (
+          {currentUser.interests?.length ? (
             currentUser.interests.map((interest) => (
               <span
                 key={interest}
-                className="px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-sm"
+                className="px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-2xs"
               >
                 {interest}
               </span>
@@ -405,79 +1621,9 @@ export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props
         </div>
       </div>
 
-      {/* Room Details if user has-place */}
-      {currentUser.intent === 'has-place' && currentUser.roomInfo && (
-        <div className="px-5 mt-6 max-w-4xl mx-auto">
-          <div className="flex items-center gap-2 mb-3">
-            <Home className="w-4 h-4 text-indigo-600" />
-            <h2 className="text-xs font-bold tracking-wider uppercase text-slate-500">
-              Your Listed Space
-            </h2>
-          </div>
-          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-base text-slate-900">{currentUser.roomInfo.locality}</h3>
-                <p className="text-xs text-slate-500 capitalize">{currentUser.roomInfo.furnishing.replace('-', ' ')}</p>
-              </div>
-              <div className="text-right">
-                <span className="text-base font-extrabold text-indigo-600">₹{currentUser.roomInfo.rentPerPerson}</span>
-                <span className="text-[11px] text-slate-400 block">/ person</span>
-              </div>
-            </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              {currentUser.roomInfo.description}
-            </p>
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {currentUser.roomInfo.amenities.map(a => (
-                <span key={a} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 text-[11px] font-medium text-slate-700">
-                  <Check className="w-3 h-3 text-indigo-600" />
-                  <span>{a}</span>
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Settings & Privacy */}
+      {/* Danger / Account Actions */}
       <div className="px-5 mt-8 max-w-4xl mx-auto">
-        <h2 className="text-xs font-bold tracking-wider uppercase text-slate-500 mb-3">
-          Preferences & Account
-        </h2>
-        <div className="rounded-2xl bg-white border border-slate-200 shadow-sm divide-y divide-slate-100 overflow-hidden">
-          <div className="p-4 flex items-center justify-between">
-            <div>
-              <div className="text-sm font-semibold text-slate-900">Profile Visibility</div>
-              <div className="text-xs text-slate-500">Show your profile in the Discover feed</div>
-            </div>
-            <button
-              onClick={() => setIsPublic(!isPublic)}
-              className={`w-11 h-6 rounded-full transition-colors relative ${
-                isPublic ? 'bg-indigo-600' : 'bg-slate-200'
-              }`}
-            >
-              <div
-                className={`w-5 h-5 rounded-full bg-white transition-transform absolute top-0.5 shadow-sm ${
-                  isPublic ? 'translate-x-5' : 'translate-x-0.5'
-                }`}
-              />
-            </button>
-          </div>
-
-          <button
-            onClick={() => onNavigateAuth('intent-select')}
-            className="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50 transition-colors"
-          >
-            <div>
-              <div className="text-sm font-semibold text-slate-900">Switch Intent</div>
-              <div className="text-xs text-slate-500">
-                Change between "Looking for room" & "Have a room"
-              </div>
-            </div>
-            <ChevronRight className="w-4 h-4 text-slate-400" />
-          </button>
-
+        <div className="rounded-2xl bg-white border border-slate-200 shadow-xs divide-y divide-slate-100 overflow-hidden">
           <button
             onClick={async () => {
               try {
@@ -490,26 +1636,10 @@ export function ProfilePage({ currentUser, onUpdateUser, onNavigateAuth }: Props
             className="w-full p-4 flex items-center justify-between text-left hover:bg-red-50/50 transition-colors text-red-600"
           >
             <div>
-              <div className="text-sm font-semibold text-red-600">Delete Account & Clear All Data</div>
-              <div className="text-xs text-red-500/80">
-                Permanently delete account from database and reset application
-              </div>
+              <div className="text-sm font-semibold text-red-600">Delete Account &amp; Clear Data</div>
+              <div className="text-xs text-red-500/80">Permanently delete account and reset app</div>
             </div>
             <RotateCcw className="w-4 h-4 text-red-500" />
-          </button>
-
-          <button
-            onClick={async () => {
-              await signOut();
-              onNavigateAuth('welcome');
-            }}
-            className="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50 transition-colors"
-          >
-            <div>
-              <div className="text-sm font-semibold text-slate-900">Sign Out</div>
-              <div className="text-xs text-slate-500">Return to welcome screen</div>
-            </div>
-            <LogOut className="w-4 h-4 text-slate-400" />
           </button>
         </div>
       </div>

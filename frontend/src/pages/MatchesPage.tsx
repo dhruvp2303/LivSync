@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Sparkles, MessageCircle, MapPin, Briefcase, Calendar, CheckCircle2, ChevronRight, Compass } from 'lucide-react';
+import { Sparkles, MessageCircle, MapPin, Briefcase, CheckCircle2, ChevronRight, Compass } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { roommateService } from '@/services/roommateService';
-import { CompatibilityBadge, Tag } from '@/components/ui/Badge';
+import { CompatibilityBadge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import type { CandidateProfile } from '@/types';
 
@@ -86,7 +86,7 @@ export function MatchesPage({ onViewProfile, onGoToDiscover }: MatchesPageProps)
 
             {matches.map((c) => {
               const photo = c.profile.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(c.profile.display_name)}&background=5B5BFF&color=fff&size=300`;
-              const similarities = c.compatibility.factors.filter((f) => f.match === 'similar');
+              const similarities = c.compatibility.factors.filter((f: { match: string }) => f.match === 'similar');
 
               return (
                 <div
@@ -139,7 +139,7 @@ export function MatchesPage({ onViewProfile, onGoToDiscover }: MatchesPageProps)
                           Shared Habits &amp; Alignment
                         </p>
                         <div className="flex flex-wrap gap-1.5">
-                          {similarities.slice(0, 3).map((f) => (
+                          {similarities.slice(0, 3).map((f: { name: string }) => (
                             <span
                               key={f.name}
                               className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200/50 text-[11px] font-medium px-2.5 py-0.5 rounded-full"

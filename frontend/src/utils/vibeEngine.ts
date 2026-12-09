@@ -3,25 +3,28 @@ import type {
   VibeMatch,
   VibeMatchFactor,
   Interest,
+  ComparisonRow,
 } from '@/types';
 
 /**
- * LivSync Vibe Matching Engine
- * ────────────────────────────
+ * LivSync Vibe Matching Engine (Phase 2 Enhanced)
+ * ───────────────────────────────────────────────
  * Scores similarity and complementarity across lifestyle, personality,
- * interests, budget, skills, and household basics.
+ * interests, budget, skills, household basics, and move-in timing,
+ * while enforcing explicit user dealbreakers and generating transparent
+ * Smart Match reasons + side-by-side comparison rows.
  */
 
 const WEIGHTS = {
   lifestyle: 0.25,
-  personality: 0.20,
-  interests: 0.20,
-  budget: 0.15,
-  complementary: 0.10,
-  basics: 0.10,
+  personality: 0.18,
+  interests: 0.18,
+  budget: 0.14,
+  complementary: 0.1,
+  basics: 0.08,
+  availability: 0.07,
 };
 
-// ── Lifestyle Score ──────────────────────────────────────────
 function scoreLifestyle(a: UserProfile, b: UserProfile): VibeMatchFactor {
   let score = 0;
   let total = 0;
@@ -60,7 +63,6 @@ function scoreLifestyle(a: UserProfile, b: UserProfile): VibeMatchFactor {
   };
 }
 
-// ── Personality Score ────────────────────────────────────────
 function scorePersonality(a: UserProfile, b: UserProfile): VibeMatchFactor {
   let score = 0;
 
@@ -90,7 +92,6 @@ function scorePersonality(a: UserProfile, b: UserProfile): VibeMatchFactor {
   };
 }
 
-// ── Interests Score ──────────────────────────────────────────
 function scoreInterests(
   a: UserProfile,
   b: UserProfile
@@ -120,10 +121,11 @@ function scoreInterests(
   };
 }
 
-// ── Budget Score ─────────────────────────────────────────────
 function scoreBudget(a: UserProfile, b: UserProfile): VibeMatchFactor {
-  const diff = Math.abs(a.budget - b.budget);
-  const avg = (a.budget + b.budget) / 2 || 1;
+  const targetA = a.budget;
+  const targetB = b.roomInfo?.rentPerPerson ?? b.budget;
+  const diff = Math.abs(targetA - targetB);
+  const avg = (targetA + targetB) / 2 || 1;
   const pctDiff = diff / avg;
 
   let score: number;
@@ -147,7 +149,6 @@ function scoreBudget(a: UserProfile, b: UserProfile): VibeMatchFactor {
   };
 }
 
-// ── Complementary Skills ─────────────────────────────────────
 function scoreComplementary(
   a: UserProfile,
   b: UserProfile
@@ -200,7 +201,6 @@ function scoreComplementary(
   };
 }
 
-// ── Living Basics ────────────────────────────────────────────
 function scoreBasics(a: UserProfile, b: UserProfile): VibeMatchFactor {
   let score = 0;
 
@@ -231,7 +231,173 @@ function scoreBasics(a: UserProfile, b: UserProfile): VibeMatchFactor {
   };
 }
 
-// ── Main Matching Function ───────────────────────────────────
+function scoreAvailability(a: UserProfile, b: UserProfile): {
+  factor: VibeMatchFactor;
+  summary: string;
+  daysDiff: number | null;
+} {
+  const aMove = a.moveInDate;
+  const bMove = b.roomInfo?.availableFromDate || b.moveInDate;
+  const aDur = a.stayDurationMonths ?? 6;
+  const bDur = b.roomInfo?.minStayMonths ?? b.stayDurationMonths ?? 6;
+
+  let score = 85;
+  let daysDiff: number | null = null;
+  let summary = 'Flexible move-in timing';
+
+  if (aMove && bMove) {
+    const msDiff = Math.abs(new Date(aMove).getTime() - new Date(bMove).getTime());
+    if (!Number.isNaN(msDiff)) {
+      daysDiff = Math.round(msDiff / (1000 * 60 * 60 * 24));
+      if (daysDiff <= 7) {
+        score = 100;
+        summary = 'Move-in dates align within 1 week';
+      } else if (daysDiff <= 21) {
+        score = 82;
+        summary = `Move-in dates within ${daysDiff} days`;
+      } else if (daysDiff <= 45) {
+        score = 58;
+        summary = `${daysDiff}-day gap in target move-in`;
+      } else {
+        score = 32;
+        summary = `${daysDiff}-day timing gap`;
+      }
+    }
+  } else if (b.roomInfo?.availableFrom === 'Immediate') {
+    score = 92;
+    summary = 'Immediate availability';
+  }
+
+  // Penalize if minimum stay exceeds user's intended stay duration
+  if (aDur < bDur) {
+    score = Math.max(20, score - 25);
+    summary = `Minimum ${bDur}-month stay vs. your ${aDur}-month plan`;
+  }
+
+  return {
+    daysDiff,
+    summary,
+    factor: {
+      name: 'Move-In Timing',
+      score,
+      icon: 'calendar',
+      description: summary,
+      type: score >= 65 ? 'similar' : 'different',
+    },
+  };
+}
+
+function detectDealbreakers(a: UserProfile, b: UserProfile, daysDiff: number | null): string[] {
+  const conflicts: string[] = [];
+  const rules = a.dealbreakers;
+
+  if (rules?.strictNonSmoking && b.smoking) {
+    conflicts.push('Smoking conflict (your dealbreaker: strict non-smoking)');
+  }
+  if (rules?.strictNoPets && b.pets) {
+    conflicts.push('Pet policy conflict (your dealbreaker: no pets)');
+  }
+  const targetPrice = b.roomInfo?.rentPerPerson ?? b.budget;
+  if (rules?.strictBudgetCeiling && targetPrice > a.budget) {
+    conflicts.push(
+      `Exceeds your ₹${a.budget.toLocaleString()}/mo budget ceiling (₹${targetPrice.toLocaleString()}/mo)`
+    );
+  }
+  if (
+    rules?.strictGenderMatch &&
+    a.preferredGender !== 'any' &&
+    b.gender !== a.preferredGender
+  ) {
+    conflicts.push(`Gender preference mismatch (prefers ${a.preferredGender})`);
+  }
+  if (rules?.strictMoveInWindow && daysDiff !== null && daysDiff > 30) {
+    conflicts.push(`Move-in timing mismatch (${daysDiff} days apart)`);
+  }
+  return conflicts;
+}
+
+function buildSideBySideComparison(a: UserProfile, b: UserProfile): ComparisonRow[] {
+  const fmt = (val: string) => val.replace(/-/g, ' ');
+  const priceB = b.roomInfo?.rentPerPerson ?? b.budget;
+  const budgetDiffPct = Math.abs(a.budget - priceB) / (a.budget || 1);
+
+  return [
+    {
+      label: 'Sleep Schedule',
+      yours: fmt(a.sleepSchedule),
+      theirs: fmt(b.sleepSchedule),
+      status:
+        a.sleepSchedule === b.sleepSchedule
+          ? 'match'
+          : a.sleepSchedule === 'flexible' || b.sleepSchedule === 'flexible'
+          ? 'close'
+          : 'conflict',
+    },
+    {
+      label: 'Cleanliness',
+      yours: `${a.cleanliness}/5`,
+      theirs: `${b.cleanliness}/5`,
+      status:
+        Math.abs(a.cleanliness - b.cleanliness) <= 1
+          ? 'match'
+          : Math.abs(a.cleanliness - b.cleanliness) === 2
+          ? 'close'
+          : 'conflict',
+    },
+    {
+      label: 'Noise Level',
+      yours: fmt(a.noisePreference),
+      theirs: fmt(b.noisePreference),
+      status:
+        a.noisePreference === b.noisePreference
+          ? 'match'
+          : a.noisePreference === 'moderate' || b.noisePreference === 'moderate'
+          ? 'close'
+          : 'conflict',
+    },
+    {
+      label: 'Guests',
+      yours: fmt(a.guestPolicy),
+      theirs: fmt(b.guestPolicy),
+      status:
+        a.guestPolicy === b.guestPolicy
+          ? 'match'
+          : a.guestPolicy === 'sometimes' || b.guestPolicy === 'sometimes'
+          ? 'close'
+          : 'conflict',
+    },
+    {
+      label: 'Food Habit',
+      yours: fmt(a.foodPreference),
+      theirs: fmt(b.foodPreference),
+      status:
+        a.foodPreference === b.foodPreference
+          ? 'match'
+          : a.foodPreference === 'no-preference' || b.foodPreference === 'no-preference'
+          ? 'close'
+          : 'conflict',
+    },
+    {
+      label: 'Monthly Budget / Rent',
+      yours: `₹${a.budget.toLocaleString()}`,
+      theirs: `₹${priceB.toLocaleString()}`,
+      status: budgetDiffPct <= 0.15 ? 'match' : budgetDiffPct <= 0.35 ? 'close' : 'conflict',
+    },
+    {
+      label: 'Smoking & Pets',
+      yours: `${a.smoking ? 'Smokes' : 'Non-smoker'} • ${a.pets ? 'Pets OK' : 'No pets'}`,
+      theirs: `${b.smoking ? 'Smokes' : 'Non-smoker'} • ${b.pets ? 'Pets OK' : 'No pets'}`,
+      status: a.smoking === b.smoking && a.pets === b.pets ? 'match' : a.smoking !== b.smoking ? 'conflict' : 'close',
+    },
+    {
+      label: 'Move-In Timing',
+      yours: a.moveInDate || 'Flexible',
+      theirs: b.roomInfo?.availableFromDate || b.roomInfo?.availableFrom || b.moveInDate || 'Flexible',
+      status: 'close',
+    },
+  ];
+}
+
 export function calculateVibeMatch(
   currentUser: UserProfile,
   candidate: UserProfile
@@ -242,21 +408,50 @@ export function calculateVibeMatch(
   const budget = scoreBudget(currentUser, candidate);
   const { factor: complementary, strengths } = scoreComplementary(currentUser, candidate);
   const basics = scoreBasics(currentUser, candidate);
+  const availability = scoreAvailability(currentUser, candidate);
 
-  const factors = [lifestyle, personality, interests, budget, complementary, basics];
+  const factors = [
+    lifestyle,
+    personality,
+    interests,
+    budget,
+    complementary,
+    basics,
+    availability.factor,
+  ];
 
-  const overallScore = Math.round(
+  let overallScore = Math.round(
     lifestyle.score * WEIGHTS.lifestyle +
       personality.score * WEIGHTS.personality +
       interests.score * WEIGHTS.interests +
       budget.score * WEIGHTS.budget +
       complementary.score * WEIGHTS.complementary +
-      basics.score * WEIGHTS.basics
+      basics.score * WEIGHTS.basics +
+      availability.factor.score * WEIGHTS.availability
   );
 
-  const differences = factors.filter((f) => f.type === 'different').map((f) => f.description);
+  const dealbreakerConflicts = detectDealbreakers(currentUser, candidate, availability.daysDiff);
+  // Dealbreakers must not be masked by a high compatibility score
+  if (dealbreakerConflicts.length > 0) {
+    overallScore = Math.min(overallScore, Math.max(25, 52 - dealbreakerConflicts.length * 10));
+  }
 
+  const differences = factors.filter((f) => f.type === 'different').map((f) => f.description);
   const similarities = factors.filter((f) => f.type === 'similar').map((f) => f.description);
+
+  const recommendationReasons: string[] = [];
+  if (currentUser.city && candidate.city.toLowerCase() === currentUser.city.toLowerCase()) {
+    recommendationReasons.push(`Located in ${candidate.city}`);
+  }
+  if (lifestyle.score >= 80) recommendationReasons.push('Aligned daily & sleep rhythm');
+  if (budget.score >= 85) recommendationReasons.push('Matches your monthly budget');
+  if (mutual.length >= 2) {
+    recommendationReasons.push(`${mutual.length} shared interests (${mutual.slice(0, 2).join(', ')})`);
+  }
+  if (availability.factor.score >= 85) recommendationReasons.push(availability.summary);
+  if (recommendationReasons.length === 0) {
+    recommendationReasons.push(similarities[0] || 'Balanced living compatibility');
+  }
 
   const label: VibeMatch['label'] =
     overallScore >= 85
@@ -276,6 +471,11 @@ export function calculateVibeMatch(
       strengths: similarities,
       complementary: strengths,
       differences,
+      dealbreakerConflicts,
+      recommendationReasons,
+      sideBySideComparison: buildSideBySideComparison(currentUser, candidate),
+      availabilityMatchScore: availability.factor.score,
+      availabilitySummary: availability.summary,
     },
   };
 }

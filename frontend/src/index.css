@@ -11,7 +11,7 @@
 
 body {
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: #F8FAFC;
+  background-color: #F4F7FA;
   color: #0F172A;
   overflow-x: hidden;
   margin: 0;
@@ -22,7 +22,7 @@ body {
 
 html {
   scroll-behavior: smooth;
-  background-color: #F8FAFC;
+  background-color: #F4F7FA;
 }
 
 /* Safe area insets for notched phones */
@@ -82,8 +82,17 @@ input[type='range']::-webkit-slider-thumb {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #4F46E5;
+  background: #1D7AFC;
   cursor: pointer;
   border: 2px solid white;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 1px 4px rgba(29, 122, 252, 0.25);
+}
+
+/* Hide scrollbars cleanly for horizontal pill rows */
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
