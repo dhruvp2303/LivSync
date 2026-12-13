@@ -71,7 +71,7 @@ export function LoginPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
     <div className="min-h-screen bg-[#F4F7FA] text-slate-900 flex flex-col justify-between">
       {/* Header (Reference Image 3 Bottom-Left) */}
       <div className="max-w-md mx-auto w-full px-6 pt-7 pb-2 flex items-center justify-between">
-        <Logo size="sm" />
+        <Logo size="md" />
         <button
           onClick={() => onNavigate('welcome')}
           className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-white transition-colors inline-flex items-center gap-1 text-xs font-semibold"

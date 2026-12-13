@@ -1,39 +1,30 @@
 import os
 from PIL import Image, ImageDraw
 
-MASTER_ARTWORK_PATH = (
-    r"C:\Users\Dhruv\.gemini\antigravity\brain\2fa2b04c-66ac-43da-8525-9c0f0903b544"
-    r"\livsync_app_icon_v2_1796795122121.jpg"
+MASTER_ARTWORK_PATH = os.path.join(
+    r"c:\Users\Dhruv\OneDrive\Desktop\LivSync",
+    "frontend",
+    "public",
+    "livsync-logo.png",
 )
 
 
 def create_fallback_square_icon(size=1024):
-    """Fallback cobalt-to-sky gradient square if artwork file is absent."""
-    img = Image.new("RGBA", (size, size))
-    c1 = (29, 86, 252)   # #1D56FC
-    c2 = (18, 181, 245)  # #12B5F5
-    pixels = img.load()
-    for y in range(size):
-        ty = 1.0 - (y / (size - 1))
-        for x in range(size):
-            tx = x / (size - 1)
-            t = max(0.0, min(1.0, (tx + ty) * 0.5))
-            pixels[x, y] = (
-                int(c1[0] * (1 - t) + c2[0] * t),
-                int(c1[1] * (1 - t) + c2[1] * t),
-                int(c1[2] * (1 - t) + c2[2] * t),
-                255,
-            )
-    return img
+    """Fallback warm cream architectural square if artwork file is absent."""
+    return Image.new("RGBA", (size, size), (254, 251, 245, 255))
 
 
 def load_master_square(size=1024):
-    """Load studio-grade LivSync artwork at high resolution."""
+    """Load studio-grade LivSync artwork centered on a warm cream #FEFBF5 square."""
     if os.path.exists(MASTER_ARTWORK_PATH):
         art = Image.open(MASTER_ARTWORK_PATH).convert("RGBA")
-        if art.size != (size, size):
-            art = art.resize((size, size), Image.Resampling.LANCZOS)
-        return art
+        # Crop tightly around the full architectural mark + wordmark if landscape
+        canvas = Image.new("RGBA", (size, size), (254, 251, 245, 255))
+        scale = min((size * 0.86) / art.width, (size * 0.86) / art.height)
+        nw, nh = int(art.width * scale), int(art.height * scale)
+        resized = art.resize((nw, nh), Image.Resampling.LANCZOS)
+        canvas.paste(resized, ((size - nw) // 2, (size - nh) // 2), resized)
+        return canvas
     return create_fallback_square_icon(size)
 
 
@@ -61,39 +52,23 @@ def create_round_icon(square_img):
 
 
 def extract_white_foreground(square_img, size=432):
-    """Extract clean white emblem onto transparent canvas for adaptive icon foreground."""
-    src = square_img.resize((size, size), Image.Resampling.LANCZOS)
-    # Inset slightly (68% safe zone) for Android adaptive icon masking
+    """Center emblem within the 68% safe zone on transparent canvas for adaptive icon foreground."""
     safe = int(size * 0.68)
-    inner = src.resize((safe, safe), Image.Resampling.LANCZOS)
-    inner_px = inner.load()
-
-    fg_inner = Image.new("RGBA", (safe, safe), (0, 0, 0, 0))
-    fg_px = fg_inner.load()
-
-    for y in range(safe):
-        for x in range(safe):
-            r, g, b, _ = inner_px[x, y]
-            # Background is blue (low R); emblem is pure white (high R & G & B)
-            # Use red channel separation for crisp antialiased alpha
-            if r > 120 and g > 170:
-                alpha = int(max(0, min(255, (r - 120) * (255 / 115))))
-                fg_px[x, y] = (255, 255, 255, alpha)
-
+    inner = square_img.resize((safe, safe), Image.Resampling.LANCZOS)
     canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     offset = (size - safe) // 2
-    canvas.paste(fg_inner, (offset, offset), fg_inner)
+    canvas.paste(inner, (offset, offset), inner)
     return canvas
 
 
 def create_splash(width, height, squircle_icon):
-    """Generate clean light splash screen with centered LivSync squircle icon."""
-    splash = Image.new("RGBA", (width, height), (244, 247, 250, 255))  # #F4F7FA
-    icon_dim = max(110, int(min(width, height) * 0.25))
+    """Generate clean warm-cream #FEFBF5 splash screen with centered LivSync icon."""
+    splash = Image.new("RGBA", (width, height), (254, 251, 245, 255))  # #FEFBF5
+    icon_dim = max(120, int(min(width, height) * 0.28))
     icon_resized = squircle_icon.resize((icon_dim, icon_dim), Image.Resampling.LANCZOS)
 
     cx = width // 2
-    cy = (height // 2) - int(icon_dim * 0.06)
+    cy = (height // 2) - int(icon_dim * 0.04)
     splash.paste(icon_resized, (cx - icon_dim // 2, cy - icon_dim // 2), icon_resized)
     return splash
 

@@ -1,48 +1,75 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
-  <defs>
-    <linearGradient id="lsBgGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#1D56FC" />
-      <stop offset="52%" stop-color="#1D7AFC" />
-      <stop offset="100%" stop-color="#12B5F5" />
-    </linearGradient>
-
-    <filter id="lsSoftShadow" x="-15%" y="-15%" width="130%" height="135%">
-      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0B2E7A" flood-opacity="0.28" />
-    </filter>
-  </defs>
-
-  <!-- Squircle Base -->
-  <rect width="512" height="512" rx="124" fill="url(#lsBgGrad)" />
-
-  <!-- Subtle Rim Highlight -->
+  <!-- Warm Cream Architectural Canvas -->
+  <rect width="512" height="512" rx="116" fill="#FEFBF5" />
   <rect
-    x="2"
-    y="2"
-    width="508"
-    height="508"
-    rx="122"
+    x="4"
+    y="4"
+    width="504"
+    height="504"
+    rx="112"
     fill="none"
-    stroke="#FFFFFF"
-    stroke-opacity="0.16"
-    stroke-width="4"
+    stroke="#E8DFCE"
+    stroke-width="6"
   />
 
-  <!-- LivSync House + Interlocking Sync Heart Emblem -->
+  <!-- Color Accent Blocks -->
+  <circle cx="224" cy="161" r="60" fill="#F6CB92" />
+  <rect x="111" y="293" width="195" height="139" fill="#DFE667" />
+  <rect x="319" y="202" width="126" height="91" fill="#8BEFF8" />
+
+  <!-- Architectural House Outline & Furniture -->
   <g
     fill="none"
-    stroke="#FFFFFF"
-    stroke-width="30"
+    stroke="#614526"
+    stroke-width="8.5"
     stroke-linecap="round"
     stroke-linejoin="round"
-    filter="url(#lsSoftShadow)"
   >
-    <!-- Outer House Frame with Open Doorway Base -->
-    <path d="M 212 368 L 166 368 Q 134 368 134 336 L 134 234 Q 134 212 152 198 L 238 134 Q 256 121 274 134 L 360 198 Q 378 212 378 234 L 378 336 Q 378 368 346 368 L 300 368" />
+    <!-- Floor Baseline -->
+    <line x1="90" y1="432" x2="448" y2="432" />
+    <!-- Left Vertical Column -->
+    <line x1="111" y1="432" x2="111" y2="155" />
+    <!-- Overlapping Sloped Roofline -->
+    <line x1="64" y1="297" x2="366" y2="111" />
+    <!-- Center-Right Peak Divider -->
+    <line x1="287" y1="432" x2="287" y2="92" />
+    <!-- Right Roof Slope & Exterior Wall -->
+    <polyline points="287,92 423,180 423,432" />
 
-    <!-- Left Sync Loop crossing into Right Doorway Pillar -->
-    <path d="M 212 368 C 212 316, 174 294, 174 252 C 174 214, 214 198, 240 224 L 274 260 C 292 279, 300 308, 300 368" />
+    <!-- Cozy Armchair -->
+    <path
+      d="M 157 368 C 157 316, 255 316, 255 368"
+      fill="#DFE667"
+    />
+    <path
+      d="M 171 366 C 171 334, 241 334, 241 366"
+      fill="#DFE667"
+    />
+    <rect x="169" y="378" width="74" height="22" rx="8" fill="#DFE667" />
+    <rect x="145" y="362" width="24" height="50" rx="11" fill="#DFE667" />
+    <rect x="243" y="362" width="24" height="50" rx="11" fill="#DFE667" />
+    <rect x="152" y="400" width="108" height="16" rx="4" fill="#DFE667" />
+    <rect x="166" y="416" width="11" height="16" fill="#614526" />
+    <rect x="235" y="416" width="11" height="16" fill="#614526" />
 
-    <!-- Right Sync Loop crossing into Left Doorway Pillar -->
-    <path d="M 300 368 C 300 316, 338 294, 338 252 C 338 214, 298 198, 272 224 L 238 260 C 220 279, 212 308, 212 368" />
+    <!-- 3-Drawer Nightstand -->
+    <rect x="319" y="316" width="82" height="116" fill="#FEFBF5" />
+    <line x1="312" y1="316" x2="408" y2="316" />
+    <rect x="329" y="328" width="62" height="25" fill="#FEFBF5" stroke-width="6" />
+    <rect x="329" y="361" width="62" height="25" fill="#FEFBF5" stroke-width="6" />
+    <rect x="329" y="394" width="62" height="25" fill="#FEFBF5" stroke-width="6" />
+    <circle cx="360" cy="340" r="2.8" fill="#614526" stroke="none" />
+    <circle cx="360" cy="373" r="2.8" fill="#614526" stroke="none" />
+    <circle cx="360" cy="406" r="2.8" fill="#614526" stroke="none" />
+
+    <!-- Potted 3-Leaf Plant -->
+    <path d="M 353 278 C 328 264, 323 242, 330 226 C 344 234, 353 254, 353 278 Z" fill="#FEFBF5" stroke-width="6.5" />
+    <path d="M 367 278 C 392 264, 397 242, 390 226 C 376 234, 367 254, 367 278 Z" fill="#FEFBF5" stroke-width="6.5" />
+    <path d="M 360 278 C 343 251, 348 225, 360 212 C 372 225, 377 251, 360 278 Z" fill="#FEFBF5" stroke-width="6.5" />
+    <line x1="360" y1="278" x2="360" y2="230" stroke-width="5" />
+    <line x1="351" y1="276" x2="335" y2="242" stroke-width="4.5" />
+    <line x1="369" y1="276" x2="385" y2="242" stroke-width="4.5" />
+    <polygon points="337,278 383,278 375,316 345,316" fill="#FEFBF5" stroke-width="7" />
+    <line x1="333" y1="278" x2="387" y2="278" stroke-width="7.5" />
   </g>
 </svg>

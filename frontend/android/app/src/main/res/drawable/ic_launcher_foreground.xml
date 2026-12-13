@@ -6,34 +6,205 @@
     android:viewportHeight="108">
 
     <group
-        android:translateX="5.36"
-        android:translateY="7.26"
-        android:scaleX="0.19"
-        android:scaleY="0.19">
+        android:translateX="16.8"
+        android:translateY="16.8"
+        android:scaleX="0.145"
+        android:scaleY="0.145">
 
-        <!-- Outer House Frame with Open Doorway Base -->
+        <!-- Color Accent Blocks -->
         <path
-            android:strokeColor="#FFFFFF"
-            android:strokeWidth="30"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round"
-            android:pathData="M 212 368 L 166 368 Q 134 368 134 336 L 134 234 Q 134 212 152 198 L 238 134 Q 256 121 274 134 L 360 198 Q 378 212 378 234 L 378 336 Q 378 368 346 368 L 300 368" />
+            android:fillColor="#F6CB92"
+            android:pathData="M164,161 A60,60 0 1,0 284,161 A60,60 0 1,0 164,161 Z" />
+        <path
+            android:fillColor="#DFE667"
+            android:pathData="M111,293 H306 V432 H111 Z" />
+        <path
+            android:fillColor="#8BEFF8"
+            android:pathData="M319,202 H445 V293 H319 Z" />
 
-        <!-- Left Sync Loop crossing into Right Doorway Pillar -->
+        <!-- Architectural House Outline -->
         <path
-            android:strokeColor="#FFFFFF"
-            android:strokeWidth="30"
+            android:pathData="M90,432 H448"
+            android:strokeColor="#614526"
+            android:strokeWidth="8.5"
             android:strokeLineCap="round"
-            android:strokeLineJoin="round"
-            android:pathData="M 212 368 C 212 316, 174 294, 174 252 C 174 214, 214 198, 240 224 L 274 260 C 292 279, 300 308, 300 368" />
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M111,432 V155"
+            android:strokeColor="#614526"
+            android:strokeWidth="8.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M64,297 L366,111"
+            android:strokeColor="#614526"
+            android:strokeWidth="8.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M287,432 V92"
+            android:strokeColor="#614526"
+            android:strokeWidth="8.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M287,92 L423,180 L423,432"
+            android:strokeColor="#614526"
+            android:strokeWidth="8.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
 
-        <!-- Right Sync Loop crossing into Left Doorway Pillar -->
+        <!-- Cozy Armchair -->
         <path
-            android:strokeColor="#FFFFFF"
-            android:strokeWidth="30"
+            android:fillColor="#DFE667"
+            android:pathData="M157,368 C157,316 255,316 255,368"
+            android:strokeColor="#614526"
+            android:strokeWidth="8.5"
             android:strokeLineCap="round"
-            android:strokeLineJoin="round"
-            android:pathData="M 300 368 C 300 316, 338 294, 338 252 C 338 214, 298 198, 272 224 L 238 260 C 220 279, 212 308, 212 368" />
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#DFE667"
+            android:pathData="M171,366 C171,334 241,334 241,366"
+            android:strokeColor="#614526"
+            android:strokeWidth="8.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#DFE667"
+            android:pathData="M177,378 H235 A8,8 0 0,1 243,386 V392 A8,8 0 0,1 235,400 H177 A8,8 0 0,1 169,392 V386 A8,8 0 0,1 177,378 Z"
+            android:strokeColor="#614526"
+            android:strokeWidth="8.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#DFE667"
+            android:pathData="M156,362 H158 A11,11 0 0,1 169,373 V401 A11,11 0 0,1 158,412 H156 A11,11 0 0,1 145,401 V373 A11,11 0 0,1 156,362 Z"
+            android:strokeColor="#614526"
+            android:strokeWidth="8.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#DFE667"
+            android:pathData="M254,362 H256 A11,11 0 0,1 267,373 V401 A11,11 0 0,1 256,412 H254 A11,11 0 0,1 243,401 V373 A11,11 0 0,1 254,362 Z"
+            android:strokeColor="#614526"
+            android:strokeWidth="8.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#DFE667"
+            android:pathData="M156,400 H256 A4,4 0 0,1 260,404 V412 A4,4 0 0,1 256,416 H156 A4,4 0 0,1 152,412 V404 A4,4 0 0,1 156,400 Z"
+            android:strokeColor="#614526"
+            android:strokeWidth="8.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#614526"
+            android:pathData="M166,416 H177 V432 H166 Z"
+            android:strokeColor="#614526"
+            android:strokeWidth="8.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#614526"
+            android:pathData="M235,416 H246 V432 H235 Z"
+            android:strokeColor="#614526"
+            android:strokeWidth="8.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+
+        <!-- 3-Drawer Nightstand -->
+        <path
+            android:fillColor="#FEFBF5"
+            android:pathData="M319,316 H401 V432 H319 Z"
+            android:strokeColor="#614526"
+            android:strokeWidth="8.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M312,316 H408"
+            android:strokeColor="#614526"
+            android:strokeWidth="8.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#FEFBF5"
+            android:pathData="M329,328 H391 V353 H329 Z"
+            android:strokeColor="#614526"
+            android:strokeWidth="6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#FEFBF5"
+            android:pathData="M329,361 H391 V386 H329 Z"
+            android:strokeColor="#614526"
+            android:strokeWidth="6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#FEFBF5"
+            android:pathData="M329,394 H391 V419 H329 Z"
+            android:strokeColor="#614526"
+            android:strokeWidth="6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#614526"
+            android:pathData="M357.2,340 A2.8,2.8 0 1,0 362.8,340 A2.8,2.8 0 1,0 357.2,340 Z" />
+        <path
+            android:fillColor="#614526"
+            android:pathData="M357.2,373 A2.8,2.8 0 1,0 362.8,373 A2.8,2.8 0 1,0 357.2,373 Z" />
+        <path
+            android:fillColor="#614526"
+            android:pathData="M357.2,406 A2.8,2.8 0 1,0 362.8,406 A2.8,2.8 0 1,0 357.2,406 Z" />
+
+        <!-- Potted 3-Leaf Plant -->
+        <path
+            android:fillColor="#FEFBF5"
+            android:pathData="M353,278 C328,264 323,242 330,226 C344,234 353,254 353,278 Z"
+            android:strokeColor="#614526"
+            android:strokeWidth="6.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#FEFBF5"
+            android:pathData="M367,278 C392,264 397,242 390,226 C376,234 367,254 367,278 Z"
+            android:strokeColor="#614526"
+            android:strokeWidth="6.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#FEFBF5"
+            android:pathData="M360,278 C343,251 348,225 360,212 C372,225 377,251 360,278 Z"
+            android:strokeColor="#614526"
+            android:strokeWidth="6.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M360,278 L360,230"
+            android:strokeColor="#614526"
+            android:strokeWidth="5"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M351,276 L335,242"
+            android:strokeColor="#614526"
+            android:strokeWidth="4.5"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M369,276 L385,242"
+            android:strokeColor="#614526"
+            android:strokeWidth="4.5"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="#FEFBF5"
+            android:pathData="M337,278 L383,278 L375,316 L345,316 Z"
+            android:strokeColor="#614526"
+            android:strokeWidth="7"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M333,278 L387,278"
+            android:strokeColor="#614526"
+            android:strokeWidth="7.5"
+            android:strokeLineCap="round" />
     </group>
-
 </vector>

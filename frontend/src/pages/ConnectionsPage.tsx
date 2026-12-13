@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import type { ChatThread, UserConnectionRequest, UserProfile } from '@/types';
 import { Avatar } from '@/components/ui/Avatar';
+import { LogoIcon } from '@/components/ui/Logo';
 import { uploadMediaImage } from '@/services/storageService';
 import { generateConversationIcebreakers } from '@/utils/communityPhase4';
 
@@ -350,12 +351,17 @@ export function ConnectionsPage({
   return (
     <div className="min-h-screen bg-[#F4F7FA] pb-24 text-slate-900">
       <div className="px-4 sm:px-6 pt-6 pb-3">
-        <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-          Messages &amp; Requests
-        </h1>
-        <p className="text-slate-500 text-xs mt-0.5">
-          Chat with compatible roommates and manage your match requests
-        </p>
+        <div className="flex items-center gap-2.5">
+          <LogoIcon size={36} />
+          <div>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+              Messages &amp; Requests
+            </h1>
+            <p className="text-slate-500 text-xs mt-0.5">
+              Chat with compatible roommates and manage your match requests
+            </p>
+          </div>
+        </div>
 
         {/* Top Segmented Control */}
         <div className="mt-4 grid grid-cols-2 gap-1.5 p-1 bg-slate-200/70 rounded-xl max-w-xs">

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ArrowRight, Bot, Send, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Send, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { LogoIcon } from '@/components/ui/Logo';
 import type { UserProfile } from '@/types';
 import type { Page } from '@/types/navigation';
 import { answerAssistantQuery, type AssistantReply } from '@/utils/aiPhase6';
@@ -73,10 +74,8 @@ export function AIAssistantModal({
     <div className="fixed inset-0 z-[95] bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
       <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl max-h-[88vh] flex flex-col overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-              <Bot className="w-4 h-4" />
-            </div>
+          <div className="flex items-center gap-2.5">
+            <LogoIcon size={36} />
             <div>
               <h2 className="text-sm font-extrabold text-slate-900">LivSync AI Assistant</h2>
               <p className="text-[10px] text-slate-500 flex items-center gap-1">

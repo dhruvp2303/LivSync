@@ -51,6 +51,7 @@ import type {
   VisitRequest,
 } from '@/types';
 import { Avatar } from '@/components/ui/Avatar';
+import { Logo } from '@/components/ui/Logo';
 import { VerificationModal } from '@/components/modals/VerificationModal';
 import type { AuthPage, Page } from '@/types/navigation';
 import { useAuth } from '@/context/AuthContext';
@@ -961,7 +962,15 @@ export function ProfilePage({
   if (subView === 'menu') {
     return (
       <div className="min-h-screen bg-[#F4F7FA] pb-28 text-slate-900">
-        <div className="px-4 sm:px-6 pt-6 space-y-5">
+        <div className="px-4 sm:px-6 pt-5 space-y-5">
+          {/* Profile Brand Strip */}
+          <div className="flex items-center justify-between">
+            <Logo size="xs" />
+            <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white border border-slate-200/80 text-slate-600">
+              {currentUser.intent === 'has-place' ? 'Room Host' : 'Looking for Room'}
+            </span>
+          </div>
+
           {/* Top User Card */}
           <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] flex items-center gap-4">
             <Avatar

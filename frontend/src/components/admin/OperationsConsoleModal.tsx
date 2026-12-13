@@ -3,11 +3,11 @@ import {
   Activity,
   BarChart2,
   Lock,
-  Shield,
   ShieldAlert,
   Users,
   X,
 } from 'lucide-react';
+import { LogoIcon } from '@/components/ui/Logo';
 import type {
   AdminAuditLogEntry,
   AggregatedPlatformAnalytics,
@@ -68,19 +68,21 @@ export function OperationsConsoleModal({
     <div className="fixed inset-0 z-[96] bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
       <div className="w-full max-w-3xl bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-              <Shield className="w-4 h-4 text-blue-600" />
-              <span>Admin, Moderation &amp; Analytics Console</span>
-            </h2>
-            <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
-              <Lock className="w-3 h-3 text-emerald-600" />
-              <span>
-                {isDemo
-                  ? 'Demo Sandbox Preview — Live accounts enforce admin/moderator roles via SQL user_roles RLS'
-                  : `Signed in role: ${actorRole.toUpperCase()} (Server-enforced via user_roles)`}
-              </span>
-            </p>
+          <div className="flex items-center gap-3">
+            <LogoIcon size={38} />
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900">
+                Admin, Moderation &amp; Analytics Console
+              </h2>
+              <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+                <Lock className="w-3 h-3 text-emerald-600" />
+                <span>
+                  {isDemo
+                    ? 'Demo Sandbox Preview — Live accounts enforce admin/moderator roles via SQL user_roles RLS'
+                    : `Signed in role: ${actorRole.toUpperCase()} (Server-enforced via user_roles)`}
+                </span>
+              </p>
+            </div>
           </div>
           <button
             type="button"

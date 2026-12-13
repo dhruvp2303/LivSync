@@ -4,8 +4,8 @@
   "description": "Find a roommate who matches the way you live. Compatibility before commitment.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F4F7FA",
-  "theme_color": "#1D7AFC",
+  "background_color": "#FEFBF5",
+  "theme_color": "#614526",
   "orientation": "portrait",
   "icons": [
     {

@@ -146,6 +146,8 @@ export function CreatePostModal({
     setPostType(type);
     setStep(1);
     setValidationError('');
+    setDescription('');
+    setAiDraftPreview(null);
     setPhotoUrl(PRESET_PHOTOS[type]);
     if (type === 'room') {
       setTitle('Sunny private room in modern flat');
@@ -259,7 +261,7 @@ export function CreatePostModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs">
+    <div className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs">
       {!postType ? (
         <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-7 shadow-2xl border border-slate-200/80 animate-fade-in">
           <div className="w-10 h-1 rounded-full bg-slate-200 mx-auto mb-4 sm:hidden" />
@@ -696,43 +698,57 @@ export function CreatePostModal({
                   </div>
                 )}
 
-                <div className="grid grid-cols-3 gap-2">
+                {postType === 'event' ? (
                   <div>
-                    <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
-                      Available From
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-1.5">
+                      Event Date
                     </label>
                     <input
                       type="date"
                       value={availableFromDate}
                       onChange={(e) => setAvailableFromDate(e.target.value)}
-                      className="w-full px-2 py-2 rounded-xl border border-slate-200 text-xs outline-none"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none"
                     />
                   </div>
-                  <div>
-                    <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
-                      Occupied Until
-                    </label>
-                    <input
-                      type="date"
-                      value={occupiedUntilDate}
-                      onChange={(e) => setOccupiedUntilDate(e.target.value)}
-                      className="w-full px-2 py-2 rounded-xl border border-slate-200 text-xs outline-none"
-                    />
+                ) : (
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
+                        Available From
+                      </label>
+                      <input
+                        type="date"
+                        value={availableFromDate}
+                        onChange={(e) => setAvailableFromDate(e.target.value)}
+                        className="w-full px-2 py-2 rounded-xl border border-slate-200 text-xs outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
+                        Occupied Until
+                      </label>
+                      <input
+                        type="date"
+                        value={occupiedUntilDate}
+                        onChange={(e) => setOccupiedUntilDate(e.target.value)}
+                        className="w-full px-2 py-2 rounded-xl border border-slate-200 text-xs outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
+                        Min Stay (mo)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={36}
+                        value={minStayMonths}
+                        onChange={(e) => setMinStayMonths(Number(e.target.value))}
+                        className="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs outline-none"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
-                      Min Stay (mo)
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={36}
-                      value={minStayMonths}
-                      onChange={(e) => setMinStayMonths(Number(e.target.value))}
-                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs outline-none"
-                    />
-                  </div>
-                </div>
+                )}
               </>
             )}
 

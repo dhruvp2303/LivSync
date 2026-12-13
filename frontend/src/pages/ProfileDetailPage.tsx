@@ -93,7 +93,7 @@ export function ProfileDetailPage({
   const [showDiscussionPlanner, setShowDiscussionPlanner] = useState(false);
 
   const aiInsights = useMemo(
-    () => (currentUser ? generateCompatibilityInsights(currentUser, candidate) : null),
+    () => (currentUser ? generateCompatibilityInsights(candidate) : null),
     [currentUser, candidate]
   );
 

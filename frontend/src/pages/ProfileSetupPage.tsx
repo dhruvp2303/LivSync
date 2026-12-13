@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { ArrowLeft, ArrowRight, User, Briefcase, Calendar, Camera, Trash2 } from 'lucide-react';
 import type { AuthPage } from '@/types/navigation';
 import { Avatar } from '@/components/ui/Avatar';
+import { Logo } from '@/components/ui/Logo';
 import { useAuth } from '@/context/AuthContext';
 import { uploadMediaImage } from '@/services/storageService';
 
@@ -73,13 +74,16 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
     <div className="min-h-screen bg-slate-50 flex flex-col justify-between text-slate-900">
       {/* Header */}
       <div className="px-6 pt-10 pb-4 max-w-xl mx-auto w-full">
-        <button
-          onClick={() => onNavigate('intent-select')}
-          className="text-slate-500 text-sm mb-4 flex items-center gap-2 hover:text-slate-900 transition-colors font-medium"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back</span>
-        </button>
+        <div className="flex items-center justify-between mb-4">
+          <Logo size="sm" />
+          <button
+            onClick={() => onNavigate('intent-select')}
+            className="text-slate-500 text-sm flex items-center gap-2 hover:text-slate-900 transition-colors font-medium"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back</span>
+          </button>
+        </div>
 
         <div className="flex items-center gap-2 mb-3">
           <div className="flex gap-1.5">

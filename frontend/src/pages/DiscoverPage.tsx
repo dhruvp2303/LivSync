@@ -1178,7 +1178,7 @@ export function DiscoverPage({
             />
 
             {showMapSheet && filteredCandidates.length > 0 && (
-              <div className="absolute inset-x-0 bottom-0 bg-white rounded-t-3xl shadow-[0_-8px_30px_rgba(15,23,42,0.12)] border-t border-slate-200/80 max-h-[50%] flex flex-col z-[450] animate-fade-in">
+              <div className="absolute inset-x-0 bottom-0 bg-white rounded-t-3xl shadow-[0_-8px_30px_rgba(15,23,42,0.12)] border-t border-slate-200/80 max-h-[45%] flex flex-col z-[450] animate-fade-in">
                 <div className="px-4 pt-3 pb-2 flex items-center justify-between border-b border-slate-100">
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
                     Recommended {tab === 'roommate' ? 'Roommates' : 'Rooms'} ({filteredCandidates.length})
@@ -1274,7 +1274,7 @@ export function DiscoverPage({
             {!showMapSheet && activeMapCandidate && (
               <button
                 onClick={() => setShowMapSheet(true)}
-                className="absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-white text-slate-800 text-xs font-bold shadow-lg border border-slate-200 z-[450]"
+                className="absolute top-3 left-14 px-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur-md text-slate-800 text-xs font-bold shadow-md border border-slate-200 z-[450] hover:bg-white transition"
               >
                 Show {filteredCandidates.length} results
               </button>

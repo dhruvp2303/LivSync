@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  Building2,
   Lightbulb,
   Plus,
   Check,
@@ -29,6 +28,7 @@ import type {
   UserProfile,
 } from '@/types';
 import { Avatar } from '@/components/ui/Avatar';
+import { LogoIcon } from '@/components/ui/Logo';
 import { CommunityFeedTab } from '@/components/community/CommunityFeedTab';
 import { CreateEventModal } from '@/components/modals/CreateEventModal';
 import { HouseholdHub } from '@/components/household/HouseholdHub';
@@ -200,9 +200,7 @@ export function GroupsPage({
     <div className="min-h-screen bg-[#F4F7FA] pb-24 text-slate-900">
       <div className="px-5 pt-6 max-w-4xl mx-auto">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
-            <Building2 className="w-4 h-4" />
-          </div>
+          <LogoIcon size={38} />
           <div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
               Community &amp; Groups

@@ -46,10 +46,10 @@ export function WelcomePage({ onNavigate, onExploreDemo }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F7FA] flex flex-col justify-between py-6 px-4 sm:px-6 relative overflow-hidden">
+    <div className="min-h-screen bg-[#F4F7FA] flex flex-col justify-between py-4 px-4 sm:py-6 sm:px-6 relative overflow-hidden">
       {/* Top Header / Skip */}
-      <div className="flex items-center justify-between max-w-md mx-auto w-full pt-2">
-        <Logo size="sm" />
+      <div className="flex items-center justify-between max-w-md mx-auto w-full pt-1">
+        <Logo size="md" />
 
         <button
           onClick={() => onNavigate('register')}
@@ -60,8 +60,8 @@ export function WelcomePage({ onNavigate, onExploreDemo }: Props) {
       </div>
 
       {/* Main Slide Card Area */}
-      <div className="max-w-md mx-auto w-full my-auto py-8">
-        <div className="bg-white border border-slate-200/80 rounded-3xl p-8 shadow-[0_2px_16px_rgba(15,23,42,0.04)] flex flex-col items-center text-center">
+      <div className="max-w-md mx-auto w-full my-auto py-4">
+        <div className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-8 shadow-[0_2px_16px_rgba(15,23,42,0.04)] flex flex-col items-center text-center">
           {/* Badge */}
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-100 text-blue-600 text-xs font-semibold mb-6">
             <CheckCircle2 className="w-3.5 h-3.5 text-blue-600" />

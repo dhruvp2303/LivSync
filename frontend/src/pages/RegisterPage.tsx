@@ -70,10 +70,11 @@ export function RegisterPage({ onNavigate, onSuccess }: Props) {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col justify-between">
       {/* Header */}
-      <div className="max-w-md mx-auto w-full px-6 pt-8 pb-2">
+      <div className="max-w-md mx-auto w-full px-6 pt-8 pb-2 flex items-center justify-between">
+        <Logo size="md" />
         <button
           onClick={() => onNavigate('welcome')}
-          className="p-2 -ml-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors inline-flex items-center gap-1 text-sm font-medium"
+          className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors inline-flex items-center gap-1 text-sm font-medium"
         >
           <ChevronLeft size={20} />
           <span>Back</span>
@@ -82,7 +83,6 @@ export function RegisterPage({ onNavigate, onSuccess }: Props) {
 
       <div className="flex-1 flex flex-col px-6 pt-2 pb-10 gap-6 max-w-md mx-auto w-full justify-center">
         <div>
-          <Logo size="md" className="mb-4" />
           <h1 className="text-3xl font-black text-slate-900 tracking-tight">Create Account</h1>
           <p className="mt-1 text-slate-500 text-sm">Join the verified roommate community</p>
         </div>

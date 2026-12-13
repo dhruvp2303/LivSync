@@ -100,7 +100,6 @@ export interface CompatibilityInsightsResult {
  * Generates evidence-linked compatibility insights grounded strictly in declared preferences.
  */
 export function generateCompatibilityInsights(
-  currentUser: UserProfile,
   candidate: CandidateCard
 ): CompatibilityInsightsResult {
   const { profile, vibeMatch } = candidate;

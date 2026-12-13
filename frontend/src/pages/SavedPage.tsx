@@ -5,6 +5,7 @@ import { SEED_CANDIDATES } from '@/data/mockCandidates';
 import { SEED_EVENTS } from '@/data/mockEvents';
 import { calculateVibeMatch } from '@/utils/vibeEngine';
 import { Avatar } from '@/components/ui/Avatar';
+import { LogoIcon } from '@/components/ui/Logo';
 
 interface Props {
   currentUser: UserProfile;
@@ -99,15 +100,18 @@ export function SavedPage({
     <div className="min-h-screen bg-[#F4F7FA] pb-24 text-slate-900">
       <div className="px-4 sm:px-6 pt-6 pb-3">
         <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-              Favourite
-            </h1>
+          <div className="flex items-center gap-2.5">
+            <LogoIcon size={34} />
+            <div>
+              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                Favourite
+              </h1>
             <p className="text-slate-500 text-xs mt-0.5">
               {totalSaved > 0
                 ? `${totalSaved} saved room, roommate & event${totalSaved > 1 ? 's' : ''}`
                 : 'Rooms, roommates, and events you bookmark appear here'}
             </p>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             {compareIds.length > 0 && (

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Search, Home, ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import type { AuthPage } from '@/types/navigation';
 import type { UserIntent } from '@/types';
+import { Logo } from '@/components/ui/Logo';
 
 interface Props {
   onNavigate: (page: AuthPage) => void;
@@ -22,13 +23,16 @@ export function IntentSelectPage({ onNavigate, onSelectIntent }: Props) {
     <div className="min-h-screen bg-slate-50 flex flex-col justify-between text-slate-900">
       {/* Header */}
       <div className="px-6 pt-10 pb-6 max-w-xl mx-auto w-full">
-        <button
-          onClick={() => onNavigate('welcome')}
-          className="text-slate-500 text-sm mb-6 flex items-center gap-2 hover:text-slate-900 transition-colors font-medium"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back</span>
-        </button>
+        <div className="flex items-center justify-between mb-6">
+          <Logo size="sm" />
+          <button
+            onClick={() => onNavigate('welcome')}
+            className="text-slate-500 text-sm flex items-center gap-2 hover:text-slate-900 transition-colors font-medium"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back</span>
+          </button>
+        </div>
 
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-3">
           Step 1 of 3 • Living Intent

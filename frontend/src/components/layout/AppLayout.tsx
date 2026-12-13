@@ -70,6 +70,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
     }
   }, [isNative, onBackPress]);
 
+  // Ensure tab switches always start cleanly from the top of the page
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [activePage]);
+
   const desktopNavItems: { id: Page; label: string; Icon: typeof Search; badge?: number }[] = [
     { id: 'discover', label: 'Discover', Icon: Search },
     { id: 'saved', label: 'Saved', Icon: Heart, badge: savedCount },
@@ -143,6 +148,38 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                 <span className="hidden lg:inline">APK</span>
               </a>
             </div>
+          </div>
+        </header>
+      )}
+
+      {/* ── MOBILE TOP BRAND HEADER ── */}
+      {isAuthenticated && (
+        <header className="md:hidden sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-[0_2px_10px_rgba(15,23,42,0.04)] px-4 h-14 flex items-center justify-between">
+          <Logo size="xs" onClick={() => onPageChange('discover')} />
+          <div className="flex items-center gap-2">
+            {onOpenCreatePost && (
+              <button
+                type="button"
+                onClick={onOpenCreatePost}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1D7AFC] text-white text-[11px] font-bold shadow-xs"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Post</span>
+              </button>
+            )}
+            <a
+              href="/download"
+              onClick={(e) => {
+                e.preventDefault();
+                window.history.pushState({}, '', '/download');
+                window.dispatchEvent(new PopStateEvent('popstate'));
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-semibold"
+              title="Download Android App"
+            >
+              <Download className="w-3.5 h-3.5 text-[#1D7AFC]" />
+              <span>APK</span>
+            </a>
           </div>
         </header>
       )}
