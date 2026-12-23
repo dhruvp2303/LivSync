@@ -1,7 +1,8 @@
-const CACHE_NAME = 'livsync-shell-v1';
+const CACHE_NAME = 'livsync-shell-v2';
 const STATIC_ASSETS = [
   '/',
   '/manifest.webmanifest',
+  '/livsync-logo.png',
   '/icon.svg',
   '/icon-192.png',
   '/icon-512.png',

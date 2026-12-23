@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { X, Flag, ShieldAlert, Ban } from 'lucide-react';
+import { useModalA11y } from '@/hooks/useModalA11y';
 
 interface Props {
   isOpen: boolean;
@@ -30,16 +31,24 @@ export function ReportBlockModal({
   const [reason, setReason] = useState(REPORT_REASONS[0]);
   const [details, setDetails] = useState('');
 
-  if (!isOpen) return null;
-
   const resetAndClose = () => {
     setMode('choose');
     setDetails('');
     onClose();
   };
 
+  useModalA11y(isOpen, resetAndClose);
+  if (!isOpen) return null;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs">
+    <div
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) resetAndClose();
+      }}
+      className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs"
+    >
       <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 space-y-4 animate-fade-in">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Calendar, X } from 'lucide-react';
 import type { CommunityEvent } from '@/types';
+import { useModalA11y } from '@/hooks/useModalA11y';
 
 interface Props {
   isOpen: boolean;
@@ -25,6 +26,7 @@ export function CreateEventModal({ isOpen, defaultCity, onClose, onCreateEvent }
   const [description, setDescription] = useState('');
   const [error, setError] = useState('');
 
+  useModalA11y(isOpen, onClose);
   if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -57,7 +59,14 @@ export function CreateEventModal({ isOpen, defaultCity, onClose, onCreateEvent }
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-[90] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+    >
       <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200 p-5 shadow-2xl space-y-3.5 animate-fade-in">
         <div className="flex items-center justify-between">
           <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">

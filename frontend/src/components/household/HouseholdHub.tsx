@@ -11,6 +11,7 @@ import {
   Plus,
   Receipt,
   ShoppingCart,
+  Trash2,
   UserPlus,
   X,
 } from 'lucide-react';
@@ -53,6 +54,7 @@ interface Props {
     householdId: string,
     expense: Omit<HouseholdExpense, 'id' | 'createdAt'>
   ) => void;
+  onDeleteExpense?: (householdId: string, expenseId: string) => void;
   onToggleSplitSettled: (
     householdId: string,
     expenseId: string,
@@ -65,10 +67,13 @@ interface Props {
     choreId: string,
     nextStatus: 'pending' | 'completed'
   ) => void;
+  onDeleteChore?: (householdId: string, choreId: string) => void;
   onAddGrocery: (householdId: string, item: Omit<HouseholdGroceryItem, 'id'>) => void;
   onToggleGrocery: (householdId: string, itemId: string, purchased: boolean) => void;
+  onDeleteGrocery?: (householdId: string, itemId: string) => void;
   onAddChecklistItem: (householdId: string, item: Omit<HouseholdChecklistItem, 'id'>) => void;
   onToggleChecklistItem: (householdId: string, itemId: string, completed: boolean) => void;
+  onDeleteChecklistItem?: (householdId: string, itemId: string) => void;
   onSaveAgreement: (householdId: string, agreement: RoommateAgreementData) => void;
 }
 
@@ -88,13 +93,17 @@ export function HouseholdHub({
   onAddMember,
   onAddAnnouncement,
   onAddExpense,
+  onDeleteExpense,
   onToggleSplitSettled,
   onAddChore,
   onToggleChore,
+  onDeleteChore,
   onAddGrocery,
   onToggleGrocery,
+  onDeleteGrocery,
   onAddChecklistItem,
   onToggleChecklistItem,
+  onDeleteChecklistItem,
   onSaveAgreement,
 }: Props) {
   const authorizedHouseholds = useMemo(
@@ -427,6 +436,9 @@ export function HouseholdHub({
           currentUserId={currentUser.id}
           isDemo={Boolean(currentUser.isDemo)}
           onAddExpense={(exp) => onAddExpense(activeHousehold.id, exp)}
+          onDeleteExpense={
+            onDeleteExpense ? (expId) => onDeleteExpense(activeHousehold.id, expId) : undefined
+          }
           onToggleSplitSettled={(expId, memberId, nextSettled) =>
             onToggleSplitSettled(activeHousehold.id, expId, memberId, nextSettled)
           }
@@ -506,19 +518,21 @@ export function HouseholdHub({
             {activeHousehold.chores.map((ch) => {
               const done = ch.status === 'completed';
               return (
-                <button
+                <div
                   key={ch.id}
-                  type="button"
-                  onClick={() =>
-                    onToggleChore(activeHousehold.id, ch.id, done ? 'pending' : 'completed')
-                  }
-                  className={`w-full text-left p-3.5 rounded-2xl border flex items-center justify-between gap-3 transition ${
+                  className={`w-full p-3.5 rounded-2xl border flex items-center justify-between gap-3 transition ${
                     done
                       ? 'bg-emerald-50/50 border-emerald-200/70'
                       : 'bg-white border-slate-200/80 hover:border-blue-200'
                   }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onToggleChore(activeHousehold.id, ch.id, done ? 'pending' : 'completed')
+                    }
+                    className="flex items-center gap-3 min-w-0 flex-1 text-left"
+                  >
                     <span
                       className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
                         done ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300'
@@ -539,15 +553,27 @@ export function HouseholdHub({
                         <span className="capitalize">{ch.rotation}</span>
                       </p>
                     </div>
+                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        done ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-50 text-amber-700'
+                      }`}
+                    >
+                      {done ? 'Done' : 'Pending'}
+                    </span>
+                    {onDeleteChore && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteChore(activeHousehold.id, ch.id)}
+                        aria-label={`Delete chore ${ch.title}`}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                      done ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-50 text-amber-700'
-                    }`}
-                  >
-                    {done ? 'Done' : 'Pending'}
-                  </span>
-                </button>
+                </div>
               );
             })}
           </div>
@@ -625,17 +651,19 @@ export function HouseholdHub({
 
           <div className="space-y-2">
             {activeHousehold.groceries.map((g) => (
-              <button
+              <div
                 key={g.id}
-                type="button"
-                onClick={() => onToggleGrocery(activeHousehold.id, g.id, !g.purchased)}
-                className={`w-full text-left p-3.5 rounded-2xl border flex items-center justify-between gap-3 transition ${
+                className={`w-full p-3.5 rounded-2xl border flex items-center justify-between gap-3 transition ${
                   g.purchased
                     ? 'bg-emerald-50/50 border-emerald-200/70'
                     : 'bg-white border-slate-200/80 hover:border-blue-200'
                 }`}
               >
-                <div className="flex items-center gap-3 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => onToggleGrocery(activeHousehold.id, g.id, !g.purchased)}
+                  className="flex items-center gap-3 min-w-0 flex-1 text-left"
+                >
                   <span
                     className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
                       g.purchased
@@ -658,11 +686,23 @@ export function HouseholdHub({
                       {g.assignedToName ? ` • Assigned: ${g.assignedToName}` : ''}
                     </p>
                   </div>
+                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-[11px] font-bold text-slate-500">
+                    {g.purchased ? 'Purchased' : 'Needed'}
+                  </span>
+                  {onDeleteGrocery && (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteGrocery(activeHousehold.id, g.id)}
+                      aria-label={`Delete grocery ${g.name}`}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
-                <span className="text-[11px] font-bold text-slate-500">
-                  {g.purchased ? 'Purchased' : 'Needed'}
-                </span>
-              </button>
+              </div>
             ))}
           </div>
         </div>
@@ -675,6 +715,11 @@ export function HouseholdHub({
           onAddChecklistItem={(item) => onAddChecklistItem(activeHousehold.id, item)}
           onToggleChecklistItem={(id, completed) =>
             onToggleChecklistItem(activeHousehold.id, id, completed)
+          }
+          onDeleteChecklistItem={
+            onDeleteChecklistItem
+              ? (id) => onDeleteChecklistItem(activeHousehold.id, id)
+              : undefined
           }
         />
       )}
@@ -730,7 +775,7 @@ function CreateHouseholdModal(props: {
   onSubmit: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[90] bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200 p-5 shadow-2xl space-y-3.5 animate-fade-in">
         <div className="flex items-center justify-between">
           <h3 className="text-base font-extrabold text-slate-900">Create Private Household</h3>

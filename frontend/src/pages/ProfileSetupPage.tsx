@@ -29,6 +29,7 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState('');
+  const [validationError, setValidationError] = useState('');
   const [form, setForm] = useState<ProfileData>({
     displayName: initialData?.displayName || '',
     avatarUrl: initialData?.avatarUrl || '',
@@ -39,16 +40,30 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
     bio: initialData?.bio || '',
   });
 
-  const isValid = form.displayName.trim() && form.age >= 18 && form.age <= 60 && form.occupation.trim();
-
   const handleSubmit = () => {
-    if (isValid) {
-      onSaveProfile(form);
-      onNavigate('vibe-quiz');
+    if (!form.displayName.trim()) {
+      setValidationError('Please enter your display name to continue.');
+      return;
     }
+    if (!Number.isFinite(form.age) || form.age < 18 || form.age > 60) {
+      setValidationError('Please enter a valid age between 18 and 60.');
+      return;
+    }
+    if (!form.occupation.trim()) {
+      setValidationError('Please enter your profession or field of study.');
+      return;
+    }
+    if (!form.city.trim()) {
+      setValidationError('Please select or enter your target city.');
+      return;
+    }
+    setValidationError('');
+    onSaveProfile({ ...form, city: form.city.trim() });
+    onNavigate('vibe-quiz');
   };
 
   const update = (key: keyof ProfileData, value: string | number) => {
+    setValidationError('');
     setForm(prev => ({ ...prev, [key]: value }));
   };
 
@@ -87,8 +102,8 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
 
         <div className="flex items-center gap-2 mb-3">
           <div className="flex gap-1.5">
-            <div className="w-8 h-1.5 rounded-full bg-indigo-600" />
-            <div className="w-8 h-1.5 rounded-full bg-indigo-600" />
+            <div className="w-8 h-1.5 rounded-full bg-blue-600" />
+            <div className="w-8 h-1.5 rounded-full bg-blue-600" />
             <div className="w-8 h-1.5 rounded-full bg-slate-200" />
           </div>
           <span className="text-slate-500 text-xs font-semibold">Step 2 of 3 • Basic Details</span>
@@ -123,12 +138,12 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
                 src={form.avatarUrl || undefined}
                 name={form.displayName || 'Dhruv'}
                 size="2xl"
-                className="rounded-2xl border-2 border-indigo-100 shadow-sm"
+                className="rounded-2xl border-2 border-blue-100 shadow-sm"
               />
               <div className="absolute inset-0 bg-black/25 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
                 <Camera className="w-5 h-5" />
               </div>
-              <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-xs border-2 border-white">
+              <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-xs border-2 border-white">
                 <Camera className="w-3.5 h-3.5" />
               </div>
             </div>
@@ -140,7 +155,7 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition shadow-xs"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition shadow-xs"
                     >
                       <Camera className="w-3.5 h-3.5" />
                       <span>Change Photo</span>
@@ -193,7 +208,7 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
               placeholder="e.g. Dhruv Chandreshbhai Patel"
               value={form.displayName}
               onChange={e => update('displayName', e.target.value)}
-              className="w-full pl-10 pr-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 outline-none transition-all text-sm shadow-sm"
+              className="w-full pl-10 pr-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition-all text-sm shadow-sm"
             />
           </div>
         </div>
@@ -213,7 +228,7 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
                 placeholder="e.g. 23"
                 value={form.age || ''}
                 onChange={e => update('age', parseInt(e.target.value) || 0)}
-                className="w-full pl-10 pr-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 outline-none transition-all text-sm shadow-sm"
+                className="w-full pl-10 pr-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition-all text-sm shadow-sm"
               />
             </div>
           </div>
@@ -229,7 +244,7 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
                   onClick={() => update('gender', g)}
                   className={`flex-1 py-3 px-2 rounded-xl text-xs font-semibold capitalize transition-all border ${
                     form.gender === g
-                      ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm'
+                      ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
                       : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
                   }`}
                 >
@@ -252,7 +267,7 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
               placeholder="e.g. Software Engineer, Architecture Student, Designer"
               value={form.occupation}
               onChange={e => update('occupation', e.target.value)}
-              className="w-full pl-10 pr-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 outline-none transition-all text-sm shadow-sm"
+              className="w-full pl-10 pr-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition-all text-sm shadow-sm"
             />
           </div>
         </div>
@@ -270,7 +285,7 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
                 onClick={() => update('city', city)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border ${
                   form.city === city
-                    ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm'
+                    ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
                     : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
                 }`}
               >
@@ -278,6 +293,13 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
               </button>
             ))}
           </div>
+          <input
+            type="text"
+            placeholder="Or enter another city (e.g. Surat, Vadodara, Kochi)"
+            value={CITIES.includes(form.city) ? '' : form.city}
+            onChange={(e) => update('city', e.target.value)}
+            className="mt-2.5 w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none text-xs shadow-2xs"
+          />
         </div>
 
         {/* Bio */}
@@ -291,18 +313,23 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
               placeholder="Tell future flatmates about your daily routine, habits, hobbies, and vibe..."
               value={form.bio}
               onChange={e => update('bio', e.target.value)}
-              className="w-full p-3.5 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 outline-none transition-all text-sm shadow-sm"
+              className="w-full p-3.5 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition-all text-sm shadow-sm"
             />
           </div>
         </div>
       </div>
 
       {/* CTA */}
-      <div className="px-6 py-5 max-w-xl mx-auto w-full border-t border-slate-200/60 bg-white sm:bg-transparent">
+      <div className="px-6 py-5 max-w-xl mx-auto w-full border-t border-slate-200/60 bg-white sm:bg-transparent space-y-2.5">
+        {validationError && (
+          <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium text-center">
+            {validationError}
+          </div>
+        )}
         <button
+          type="button"
           onClick={handleSubmit}
-          disabled={!isValid}
-          className="w-full py-3.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2"
+          className="w-full py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2"
         >
           <span>Continue to Lifestyle Quiz</span>
           <ArrowRight className="w-4 h-4" />

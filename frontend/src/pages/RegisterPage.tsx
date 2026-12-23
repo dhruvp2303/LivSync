@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { User, Mail, Lock, Phone, ChevronLeft, Sparkles, ArrowRight } from 'lucide-react';
+import { User, Mail, Lock, Phone, ChevronLeft, Sparkles, ArrowRight, X } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
 import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/context/AuthContext';
@@ -22,6 +22,7 @@ export function RegisterPage({ onNavigate, onSuccess }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [infoNotice, setInfoNotice] = useState('');
+  const [policyModal, setPolicyModal] = useState<'terms' | 'privacy' | null>(null);
 
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
@@ -151,8 +152,21 @@ export function RegisterPage({ onNavigate, onSuccess }: Props) {
             </div>
             <p className="text-xs text-slate-500 leading-relaxed">
               I agree to the{' '}
-              <span className="text-blue-600 font-semibold">Terms &amp; Conditions</span> and{' '}
-              <span className="text-blue-600 font-semibold">Privacy Policy</span>
+              <button
+                type="button"
+                onClick={() => setPolicyModal('terms')}
+                className="text-blue-600 font-semibold hover:underline"
+              >
+                Terms &amp; Conditions
+              </button>{' '}
+              and{' '}
+              <button
+                type="button"
+                onClick={() => setPolicyModal('privacy')}
+                className="text-blue-600 font-semibold hover:underline"
+              >
+                Privacy Policy
+              </button>
             </p>
           </label>
 
@@ -226,6 +240,59 @@ export function RegisterPage({ onNavigate, onSuccess }: Props) {
       <div className="pb-6 text-center text-xs text-slate-400">
         LivSync Roommate Matching System
       </div>
+
+      {policyModal && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200 p-5 shadow-2xl space-y-3 animate-fade-in">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h2 className="text-base font-extrabold text-slate-900">
+                {policyModal === 'terms' ? 'LivSync Terms & Conditions' : 'LivSync Privacy Policy'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPolicyModal(null)}
+                className="p-1.5 rounded-full text-slate-400 hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="text-xs text-slate-600 space-y-2 leading-relaxed max-h-72 overflow-y-auto">
+              {policyModal === 'terms' ? (
+                <>
+                  <p>
+                    LivSync connects seekers and hosts for shared accommodation based on lifestyle compatibility and declared housing preferences.
+                  </p>
+                  <p>
+                    Users must provide accurate room pricing, honest identity details, and respectful communication. Spam, harassment, or fraudulent listings may be reported and moderated.
+                  </p>
+                  <p>
+                    In-app tools such as the Roommate Agreement Builder and AI suggestions are planning aids only and do not constitute legal or financial advice.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p>
+                    Your exact street address is kept private in protected storage and only approximate neighborhood zones are displayed on discovery maps.
+                  </p>
+                  <p>
+                    Privacy toggles inside Trust &amp; Privacy let you hide exact age, occupation, and budget. Household expenses, chores, and checklists are accessible only to approved household members.
+                  </p>
+                  <p>
+                    You can export your JSON data archive or permanently delete your account at any time from Profile → Trust, Verification &amp; Privacy.
+                  </p>
+                </>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setPolicyModal(null)}
+              className="w-full py-2.5 rounded-xl bg-[#1D7AFC] text-white text-xs font-bold"
+            >
+              Got it
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

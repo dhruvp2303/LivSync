@@ -82,6 +82,9 @@ export function SwipeDeck({
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         triggerSwipe(activeCandidate, 'interested');
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        onViewProfile(activeCandidate);
       }
     };
     window.addEventListener('keydown', onKeyDown);

@@ -19,11 +19,11 @@ const SIZE_MAP = {
 
 // Curated soft gradient palettes derived from name so different users get distinct subtle tones
 const PALETTES = [
-  'from-indigo-600 to-indigo-700 text-white',
-  'from-blue-600 to-blue-700 text-white',
+  'from-[#1D7AFC] to-blue-700 text-white',
+  'from-sky-600 to-blue-700 text-white',
   'from-slate-700 to-slate-800 text-white',
-  'from-teal-600 to-teal-700 text-white',
-  'from-violet-600 to-violet-700 text-white',
+  'from-emerald-600 to-teal-700 text-white',
+  'from-amber-600 to-orange-700 text-white',
 ];
 
 export function Avatar({ src, name, size = 'md', className = '', alt }: AvatarProps) {

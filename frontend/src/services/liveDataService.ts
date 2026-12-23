@@ -1815,6 +1815,50 @@ export async function toggleHouseholdChecklistItemInDb(
   }
 }
 
+export async function deleteHouseholdExpenseInDb(
+  expenseId: string
+): Promise<{ error: string | null }> {
+  try {
+    const { error } = await supabase.from('household_expenses').delete().eq('id', expenseId);
+    return { error: error ? error.message : null };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Unable to delete expense.' };
+  }
+}
+
+export async function deleteHouseholdChoreInDb(
+  choreId: string
+): Promise<{ error: string | null }> {
+  try {
+    const { error } = await supabase.from('household_chores').delete().eq('id', choreId);
+    return { error: error ? error.message : null };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Unable to delete chore.' };
+  }
+}
+
+export async function deleteHouseholdGroceryInDb(
+  groceryId: string
+): Promise<{ error: string | null }> {
+  try {
+    const { error } = await supabase.from('household_groceries').delete().eq('id', groceryId);
+    return { error: error ? error.message : null };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Unable to delete grocery item.' };
+  }
+}
+
+export async function deleteHouseholdChecklistItemInDb(
+  itemId: string
+): Promise<{ error: string | null }> {
+  try {
+    const { error } = await supabase.from('household_checklists').delete().eq('id', itemId);
+    return { error: error ? error.message : null };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Unable to delete checklist task.' };
+  }
+}
+
 export async function saveHouseholdAgreementInDb(
   householdId: string,
   agreement: RoommateAgreementData

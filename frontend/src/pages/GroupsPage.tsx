@@ -80,6 +80,7 @@ interface Props {
     householdId: string,
     expense: Omit<HouseholdExpense, 'id' | 'createdAt'>
   ) => void;
+  onDeleteHouseholdExpense?: (householdId: string, expenseId: string) => void;
   onToggleExpenseSplitSettled?: (
     householdId: string,
     expenseId: string,
@@ -92,8 +93,10 @@ interface Props {
     choreId: string,
     nextStatus: 'pending' | 'completed'
   ) => void;
+  onDeleteHouseholdChore?: (householdId: string, choreId: string) => void;
   onAddHouseholdGrocery?: (householdId: string, item: Omit<HouseholdGroceryItem, 'id'>) => void;
   onToggleHouseholdGrocery?: (householdId: string, itemId: string, purchased: boolean) => void;
+  onDeleteHouseholdGrocery?: (householdId: string, itemId: string) => void;
   onAddHouseholdChecklistItem?: (
     householdId: string,
     item: Omit<HouseholdChecklistItem, 'id'>
@@ -103,6 +106,7 @@ interface Props {
     itemId: string,
     completed: boolean
   ) => void;
+  onDeleteHouseholdChecklistItem?: (householdId: string, itemId: string) => void;
   onSaveHouseholdAgreement?: (householdId: string, agreement: RoommateAgreementData) => void;
   onGoToDiscover: () => void;
   initialHubTab?: 'feed' | 'events' | 'groups' | 'home';
@@ -134,13 +138,17 @@ export function GroupsPage({
   onAddHouseholdMember,
   onAddHouseholdAnnouncement,
   onAddHouseholdExpense,
+  onDeleteHouseholdExpense,
   onToggleExpenseSplitSettled,
   onAddHouseholdChore,
   onToggleHouseholdChore,
+  onDeleteHouseholdChore,
   onAddHouseholdGrocery,
   onToggleHouseholdGrocery,
+  onDeleteHouseholdGrocery,
   onAddHouseholdChecklistItem,
   onToggleHouseholdChecklistItem,
+  onDeleteHouseholdChecklistItem,
   onSaveHouseholdAgreement,
   onGoToDiscover,
   initialHubTab = 'feed',
@@ -212,7 +220,7 @@ export function GroupsPage({
         </div>
 
         {/* Community Hub Tabs */}
-        <div className="mt-4 grid grid-cols-4 gap-1.5 bg-white p-1 rounded-2xl border border-slate-200/80 shadow-2xs">
+        <div className="mt-4 flex items-center gap-1.5 overflow-x-auto scrollbar-none bg-white p-1 rounded-2xl border border-slate-200/80 shadow-2xs sm:grid sm:grid-cols-4">
           {[
             { id: 'feed' as const, label: 'Feed', Icon: MessageSquare },
             { id: 'events' as const, label: 'Events', Icon: Calendar },
@@ -223,14 +231,14 @@ export function GroupsPage({
               key={id}
               type="button"
               onClick={() => setHubTab(id)}
-              className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+              className={`py-2 px-3 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition ${
                 hubTab === id
                   ? 'bg-[#1D7AFC] text-white shadow-2xs'
                   : 'text-slate-600 hover:bg-slate-50'
               }`}
             >
               <Icon className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{label}</span>
+              <span>{label}</span>
             </button>
           ))}
         </div>
@@ -246,19 +254,23 @@ export function GroupsPage({
             onAddMember={(hhId, uid, name) => onAddHouseholdMember?.(hhId, uid, name)}
             onAddAnnouncement={(hhId, payload) => onAddHouseholdAnnouncement?.(hhId, payload)}
             onAddExpense={(hhId, exp) => onAddHouseholdExpense?.(hhId, exp)}
+            onDeleteExpense={(hhId, expId) => onDeleteHouseholdExpense?.(hhId, expId)}
             onToggleSplitSettled={(hhId, expId, uid, settled) =>
               onToggleExpenseSplitSettled?.(hhId, expId, uid, settled)
             }
             onAddChore={(hhId, ch) => onAddHouseholdChore?.(hhId, ch)}
             onToggleChore={(hhId, chId, status) => onToggleHouseholdChore?.(hhId, chId, status)}
+            onDeleteChore={(hhId, chId) => onDeleteHouseholdChore?.(hhId, chId)}
             onAddGrocery={(hhId, item) => onAddHouseholdGrocery?.(hhId, item)}
             onToggleGrocery={(hhId, gId, purchased) =>
               onToggleHouseholdGrocery?.(hhId, gId, purchased)
             }
+            onDeleteGrocery={(hhId, gId) => onDeleteHouseholdGrocery?.(hhId, gId)}
             onAddChecklistItem={(hhId, item) => onAddHouseholdChecklistItem?.(hhId, item)}
             onToggleChecklistItem={(hhId, id, completed) =>
               onToggleHouseholdChecklistItem?.(hhId, id, completed)
             }
+            onDeleteChecklistItem={(hhId, id) => onDeleteHouseholdChecklistItem?.(hhId, id)}
             onSaveAgreement={(hhId, ag) => onSaveHouseholdAgreement?.(hhId, ag)}
           />
         </div>
@@ -563,7 +575,7 @@ export function GroupsPage({
 
       {/* ── VIEW MEMBERS MODAL ── */}
       {viewingGroup && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs">
+        <div className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs">
           <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 animate-fade-in">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
@@ -630,7 +642,7 @@ export function GroupsPage({
 
       {/* ── CREATE LIVING GROUP MODAL ── */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs">
+        <div className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs">
           <form
             onSubmit={handleCreateSubmit}
             className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 space-y-3.5 animate-fade-in"

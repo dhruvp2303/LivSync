@@ -2,6 +2,7 @@ import { Eye, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react';
 import type { CandidateCard } from '@/types';
 import { buildRoommateComparison } from '@/utils/matchingPhase3';
 import { Avatar } from '@/components/ui/Avatar';
+import { useModalA11y } from '@/hooks/useModalA11y';
 
 interface Props {
   isOpen: boolean;
@@ -20,12 +21,20 @@ export function CompareRoommatesModal({
   onClearAll,
   onViewProfile,
 }: Props) {
+  useModalA11y(isOpen, onClose);
   if (!isOpen) return null;
 
   const comparison = buildRoommateComparison(candidates);
 
   return (
-    <div className="fixed inset-0 z-[90] bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+    <div
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-[90] bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
+    >
       <div className="w-full max-w-3xl bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-3">

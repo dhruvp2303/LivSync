@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
-import { Heart, MapPin, Compass, ArrowRight, Clock, Scale } from 'lucide-react';
+import { Heart, MapPin, Compass, Clock, Scale } from 'lucide-react';
 import type { CandidateCard, CommunityEvent, UserProfile, UserListingPost } from '@/types';
 import { SEED_CANDIDATES } from '@/data/mockCandidates';
 import { SEED_EVENTS } from '@/data/mockEvents';
 import { calculateVibeMatch } from '@/utils/vibeEngine';
 import { Avatar } from '@/components/ui/Avatar';
 import { LogoIcon } from '@/components/ui/Logo';
+import { EmptyState } from '@/components/ui/EmptyState';
 
 interface Props {
   currentUser: UserProfile;
@@ -137,22 +138,15 @@ export function SavedPage({
       </div>
 
       {totalSaved === 0 ? (
-        <div className="flex flex-col items-center justify-center px-6 py-20 max-w-md mx-auto text-center">
-          <div className="w-16 h-16 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex items-center justify-center mb-5 text-blue-600">
-            <Heart className="w-7 h-7" />
-          </div>
-          <h2 className="text-slate-900 font-bold text-lg">No favourites yet</h2>
-          <p className="text-slate-500 text-sm mt-2 leading-relaxed">
-            Tap the heart icon on any room, roommate, or event in Discover to compare your top picks here.
-          </p>
-          <button
-            onClick={onGoToDiscover}
-            className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#1D7AFC] hover:bg-blue-700 text-white font-bold text-sm shadow-sm active:scale-[0.98] transition-all"
-          >
-            <Compass className="w-4 h-4" />
-            <span>Explore Discover</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
+        <div className="px-4 sm:px-6 pt-6 max-w-md mx-auto">
+          <EmptyState
+            icon={<Heart className="w-6 h-6" />}
+            title="No favourites yet"
+            description="Tap the heart icon on any room, roommate, or event in Discover to compare your top picks here."
+            actionLabel="Explore Discover"
+            actionIcon={<Compass className="w-4 h-4" />}
+            onAction={onGoToDiscover}
+          />
         </div>
       ) : (
         <div className="px-4 sm:px-6 space-y-3.5 mt-2">

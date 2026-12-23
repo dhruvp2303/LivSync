@@ -74,7 +74,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col justify-between selection:bg-indigo-500 selection:text-white font-sans">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col justify-between selection:bg-blue-500 selection:text-white font-sans">
       {/* Light Navbar */}
       <header className="border-b border-slate-200/80 bg-white/90 backdrop-blur-md sticky top-0 z-40 shadow-xs">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between">
@@ -84,9 +84,9 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
           {/* Open Web App Action Button */}
           <button
             onClick={onOpenWebApp}
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 hover:text-indigo-600 px-4 py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 border border-slate-200 transition-all active:scale-95"
+            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 hover:text-blue-600 px-4 py-2 rounded-xl bg-slate-100 hover:bg-blue-50 border border-slate-200 transition-all active:scale-95"
           >
-            <Globe className="h-4 w-4 text-indigo-600" />
+            <Globe className="h-4 w-4 text-blue-600" />
             <span>Open Web App</span>
             <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
           </button>
@@ -96,10 +96,10 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
       {/* Main Content Area */}
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 md:py-14 flex flex-col items-center justify-center">
         {/* Release Pill Badge */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-200/60 text-indigo-700 text-xs font-bold uppercase tracking-wider mb-5 shadow-xs">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200/60 text-blue-700 text-xs font-bold uppercase tracking-wider mb-5 shadow-xs">
           <span className="flex h-2 w-2 relative">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-500 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-600" />
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-500 opacity-75" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-600" />
           </span>
           Official Android Release • Build v1.0.0
         </div>
@@ -107,7 +107,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
         {/* Hero Headline & Subtitle */}
         <div className="text-center max-w-2xl mx-auto space-y-3">
           <h1 className="text-4xl sm:text-5xl font-black text-slate-900 tracking-tight leading-tight">
-            Download <span className="text-indigo-600">LivSync</span> for Android
+            Download <span className="text-blue-600">LivSync</span> for Android
           </h1>
           <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto leading-relaxed">
             Find roommates who share your schedule, cleanliness, and lifestyle standards with deterministic compatibility scoring.
@@ -136,12 +136,12 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
                 {/* Download APK Button */}
                 <button
                   onClick={handleDownload}
-                  className="flex-1 group inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition-all duration-200 active:scale-[0.98]"
+                  className="flex-1 group inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition-all duration-200 active:scale-[0.98]"
                 >
                   <Download className="h-5 w-5 transition-transform group-hover:-translate-y-0.5 shrink-0" />
                   <div className="flex flex-col items-start leading-tight">
                     <span>{downloadStarted ? 'Downloading...' : 'Download APK'}</span>
-                    <span className="text-[11px] text-indigo-100 font-normal">
+                    <span className="text-[11px] text-blue-100 font-normal">
                       Direct APK File (Official)
                     </span>
                   </div>
@@ -152,7 +152,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
                   onClick={onOpenWebApp}
                   className="flex-1 inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-800 font-bold text-sm transition-all duration-200 active:scale-[0.98]"
                 >
-                  <Globe className="h-5 w-5 text-indigo-600 shrink-0" />
+                  <Globe className="h-5 w-5 text-blue-600 shrink-0" />
                   <div className="flex flex-col items-start leading-tight">
                     <span>Open Web App</span>
                     <span className="text-[11px] text-slate-500 font-normal">
@@ -192,7 +192,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
                       />
                     ) : (
                       <div className="w-full h-full flex flex-col items-center justify-center bg-slate-50 text-slate-400 text-xs gap-2">
-                        <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+                        <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
                         <span>Generating QR...</span>
                       </div>
                     )}
@@ -201,7 +201,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
 
                 <div className="space-y-1.5 w-full">
                   <div className="text-xs font-bold text-slate-800 flex items-center justify-center gap-1.5">
-                    <Smartphone className="h-3.5 w-3.5 text-indigo-600" /> Scan with Your Phone
+                    <Smartphone className="h-3.5 w-3.5 text-blue-600" /> Scan with Your Phone
                   </div>
                   <p className="text-[10px] text-slate-500 leading-tight">
                     Point your phone camera at this code to download directly on mobile
@@ -210,7 +210,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
                   {/* Copy Link Button */}
                   <button
                     onClick={handleCopyLink}
-                    className="w-full mt-2 py-1.5 px-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-semibold border border-indigo-200/70 inline-flex items-center justify-center gap-1.5 transition-colors active:scale-95"
+                    className="w-full mt-2 py-1.5 px-2.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold border border-blue-200/70 inline-flex items-center justify-center gap-1.5 transition-colors active:scale-95"
                     title="Copy shareable download link"
                   >
                     {copiedLink ? (
@@ -241,7 +241,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
             {/* Step 1 */}
             <div className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-2 shadow-xs">
               <div className="flex items-center justify-between">
-                <span className="h-6 w-6 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-600 font-bold text-xs flex items-center justify-center">
+                <span className="h-6 w-6 rounded-lg bg-blue-50 border border-blue-200 text-blue-600 font-bold text-xs flex items-center justify-center">
                   1
                 </span>
                 <Download className="h-4 w-4 text-slate-400" />
@@ -255,7 +255,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
             {/* Step 2 */}
             <div className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-2 shadow-xs">
               <div className="flex items-center justify-between">
-                <span className="h-6 w-6 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-600 font-bold text-xs flex items-center justify-center">
+                <span className="h-6 w-6 rounded-lg bg-blue-50 border border-blue-200 text-blue-600 font-bold text-xs flex items-center justify-center">
                   2
                 </span>
                 <Lock className="h-4 w-4 text-slate-400" />
@@ -293,7 +293,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
             <div className="text-[11px] text-slate-500">Public Phone Leaks</div>
           </div>
           <div className="p-3 bg-white rounded-xl border border-slate-200/80 shadow-xs">
-            <div className="text-lg font-black text-indigo-600">~12.2 MB</div>
+            <div className="text-lg font-black text-blue-600">~26.7 MB</div>
             <div className="text-[11px] text-slate-500">Lightweight APK</div>
           </div>
           <div className="p-3 bg-white rounded-xl border border-slate-200/80 shadow-xs">
@@ -308,17 +308,17 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
         <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p>© 2026 LivSync Technologies. All rights reserved.</p>
           <div className="flex items-center gap-4 text-slate-500 font-medium">
-            <a href="#" className="hover:text-indigo-600 transition">
-              Privacy Policy
-            </a>
+            <button
+              type="button"
+              onClick={onOpenWebApp}
+              className="hover:text-blue-600 transition"
+            >
+              Open Web App
+            </button>
             <span>•</span>
-            <a href="#" className="hover:text-indigo-600 transition">
-              Terms of Service
-            </a>
+            <span>Private Street Address Protection</span>
             <span>•</span>
-            <a href="#" className="hover:text-indigo-600 transition">
-              Security
-            </a>
+            <span>Android 7.0+ Supported</span>
           </div>
         </div>
       </footer>

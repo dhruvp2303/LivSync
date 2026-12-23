@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
-import { Camera, CheckCircle2, Plus, Receipt, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Camera, CheckCircle2, Plus, Receipt, Trash2, X } from 'lucide-react';
 import type {
   ExpenseCategory,
   ExpenseSplitMethod,
@@ -15,6 +15,7 @@ interface Props {
   currentUserId: string;
   isDemo: boolean;
   onAddExpense: (expense: Omit<HouseholdExpense, 'id' | 'createdAt'>) => void;
+  onDeleteExpense?: (expenseId: string) => void;
   onToggleSplitSettled: (expenseId: string, memberUserId: string, nextSettled: boolean) => void;
 }
 
@@ -25,6 +26,7 @@ export function HouseholdExpensesTab({
   currentUserId,
   isDemo,
   onAddExpense,
+  onDeleteExpense,
   onToggleSplitSettled,
 }: Props) {
   const activeMembers = useMemo(
@@ -49,6 +51,13 @@ export function HouseholdExpensesTab({
   const [uploadingProof, setUploadingProof] = useState(false);
   const [formError, setFormError] = useState('');
   const proofInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setPaidByUserId(activeMembers[0]?.userId || currentUserId);
+    setParticipantIds(activeMembers.map((m) => m.userId));
+    setCustomInputs({});
+    setFormError('');
+  }, [household.id, activeMembers, currentUserId]);
 
   const balances = useMemo(
     () => calculateMemberBalances(household.expenses, household.members),
@@ -195,9 +204,21 @@ export function HouseholdExpensesTab({
                     Paid by <strong>{exp.paidByName}</strong> on {exp.expenseDate}
                   </p>
                 </div>
-                <span className="text-base font-extrabold text-slate-900">
-                  ₹{exp.totalAmount.toLocaleString()}
-                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-base font-extrabold text-slate-900">
+                    ₹{exp.totalAmount.toLocaleString()}
+                  </span>
+                  {onDeleteExpense && (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteExpense(exp.id)}
+                      aria-label={`Delete expense ${exp.title}`}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               {exp.notes && <p className="text-xs text-slate-600">{exp.notes}</p>}
@@ -249,7 +270,7 @@ export function HouseholdExpensesTab({
 
       {/* Add Expense Modal */}
       {showAdd && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[90] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200 p-5 shadow-2xl space-y-3.5 max-h-[90vh] overflow-y-auto animate-fade-in">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-extrabold text-slate-900">Log Shared Expense</h3>

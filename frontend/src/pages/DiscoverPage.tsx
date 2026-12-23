@@ -41,7 +41,9 @@ import { Avatar } from '@/components/ui/Avatar';
 import { RealMapView } from '@/components/map/RealMapView';
 import { SwipeDeck } from '@/components/discovery/SwipeDeck';
 import { DailySuggestionsStrip } from '@/components/discovery/DailySuggestionsStrip';
-import type { AppNotification } from '@/services/liveDataService';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { CardSkeleton } from '@/components/ui/Skeleton';
+import { useModalA11y } from '@/hooks/useModalA11y';
 
 interface Props {
   currentUser: UserProfile;
@@ -49,7 +51,6 @@ interface Props {
   blockedIds?: string[];
   rsvpEventIds?: string[];
   pendingRequestsCount?: number;
-  readNotificationIds?: string[];
   interestedIds?: string[];
   skippedIds?: string[];
   connectedIds?: string[];
@@ -59,12 +60,10 @@ interface Props {
   liveCandidates?: UserProfile[];
   liveActiveListings?: (UserListingPost & { userId?: string })[];
   liveEvents?: CommunityEvent[];
-  liveNotifications?: AppNotification[];
   liveLoading?: boolean;
   liveError?: string | null;
   unreadNotificationCount?: number;
   onRetrySync?: () => void;
-  onMarkNotificationsRead?: (ids: string[]) => void;
   onOpenNotifications?: () => void;
   onOpenCommunity?: () => void;
   onOpenAIAssistant?: () => void;
@@ -82,7 +81,6 @@ interface Props {
   onToggleDemoMode?: () => void;
   onNavigateAuth?: (page: 'welcome' | 'register' | 'login') => void;
   onOpenProfile?: () => void;
-  onOpenRequests?: () => void;
 }
 
 const DEFAULT_ROOM_IMG =
@@ -103,7 +101,6 @@ export function DiscoverPage({
   blockedIds = [],
   rsvpEventIds = [],
   pendingRequestsCount = 0,
-  readNotificationIds = [],
   interestedIds = [],
   skippedIds = [],
   connectedIds = [],
@@ -113,12 +110,10 @@ export function DiscoverPage({
   liveCandidates = [],
   liveActiveListings = [],
   liveEvents = [],
-  liveNotifications = [],
   liveLoading = false,
   liveError = null,
   unreadNotificationCount,
   onRetrySync,
-  onMarkNotificationsRead,
   onOpenNotifications,
   onOpenCommunity,
   onOpenAIAssistant,
@@ -136,13 +131,13 @@ export function DiscoverPage({
   onToggleDemoMode,
   onNavigateAuth,
   onOpenProfile,
-  onOpenRequests,
 }: Props) {
   const [search, setSearch] = useState('');
   const [tab, setTab] = useState<'all' | 'room' | 'roommate' | 'events'>('all');
   const [viewMode, setViewMode] = useState<'list' | 'swipe' | 'map'>('list');
   const [showFilters, setShowFilters] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
+
+  useModalA11y(showFilters, () => setShowFilters(false));
 
   // Advanced Filters (Features 25, 30, 34)
   const [cityFilter, setCityFilter] = useState('all');
@@ -572,62 +567,10 @@ export function DiscoverPage({
     );
   }, [selectedMapId, filteredCandidates]);
 
-  const notifications = useMemo(() => {
-    if (!currentUser.isDemo && liveNotifications.length > 0) {
-      return liveNotifications.map((n) => ({
-        id: n.id,
-        title: n.title,
-        subtitle: n.body,
-        isReadFromDb: n.isRead,
-        action: () => {
-          setShowNotifications(false);
-          if (n.linkPage === 'connections') onOpenRequests?.();
-        },
-      }));
-    }
-    const items: {
-      id: string;
-      title: string;
-      subtitle: string;
-      isReadFromDb?: boolean;
-      action?: () => void;
-    }[] = [
-      {
-        id: 'notif-vibe',
-        title: `Smart Matches ready in ${currentUser.city || 'your city'}`,
-        subtitle: 'Ranked by lifestyle compatibility, budget, and move-in timing.',
-        action: () => setShowNotifications(false),
-      },
-      {
-        id: 'notif-events',
-        title: 'Weekend Flatmate Mixer',
-        subtitle: 'Check the Events tab to RSVP for local meetups.',
-        action: () => {
-          setTab('events');
-          setShowNotifications(false);
-        },
-      },
-    ];
-    if (pendingRequestsCount > 0) {
-      items.unshift({
-        id: 'notif-requests',
-        title: `${pendingRequestsCount} pending roommate request${pendingRequestsCount > 1 ? 's' : ''}`,
-        subtitle: 'Tap to review and accept incoming match requests.',
-        action: () => {
-          setShowNotifications(false);
-          onOpenRequests?.();
-        },
-      });
-    }
-    return items;
-  }, [currentUser.isDemo, currentUser.city, liveNotifications, pendingRequestsCount, onOpenRequests]);
-
-  const unreadCount = notifications.filter(
-    (n) => !n.isReadFromDb && !readNotificationIds.includes(n.id)
-  ).length;
+  const badgeUnreadCount = unreadNotificationCount ?? pendingRequestsCount;
 
   return (
-    <div className="min-h-screen bg-[#F4F7FA] pb-28 text-slate-900">
+    <div className="min-h-screen bg-[#F4F7FA] pb-36 md:pb-24 text-slate-900">
       {/* ── TOP HEADER ── */}
       <div className="px-4 sm:px-6 pt-5 pb-3 bg-[#F4F7FA]">
         <div className="flex items-center justify-between mb-4 relative">
@@ -686,68 +629,15 @@ export function DiscoverPage({
             )}
             <button
               type="button"
-              onClick={() => {
-                if (onOpenNotifications) onOpenNotifications();
-                else setShowNotifications((v) => !v);
-              }}
+              onClick={() => onOpenNotifications?.()}
               aria-label="Notifications"
               className="w-10 h-10 rounded-full bg-white border border-slate-200/80 flex items-center justify-center text-slate-700 hover:text-blue-600 shadow-xs transition-all relative"
             >
               <Bell className="w-[18px] h-[18px]" />
-              {(unreadNotificationCount ?? unreadCount) > 0 && (
+              {badgeUnreadCount > 0 && (
                 <span className="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-blue-600 ring-2 ring-white" />
               )}
             </button>
-
-            {showNotifications && (
-              <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl border border-slate-200 shadow-xl p-3 z-50 animate-fade-in">
-                <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-                  <span className="text-xs font-bold text-slate-900">
-                    Notifications {unreadCount > 0 ? `(${unreadCount})` : ''}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    {unreadCount > 0 && onMarkNotificationsRead && (
-                      <button
-                        type="button"
-                        onClick={() => onMarkNotificationsRead(notifications.map((n) => n.id))}
-                        className="text-[11px] font-semibold text-blue-600 hover:underline"
-                      >
-                        Mark read
-                      </button>
-                    )}
-                    <button
-                      onClick={() => setShowNotifications(false)}
-                      className="text-slate-400 hover:text-slate-700"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-                <div className="space-y-2 text-xs">
-                  {notifications.map((n) => {
-                    const isRead = n.isReadFromDb || readNotificationIds.includes(n.id);
-                    return (
-                      <button
-                        key={n.id}
-                        type="button"
-                        onClick={() => {
-                          onMarkNotificationsRead?.([n.id]);
-                          n.action?.();
-                        }}
-                        className={`w-full text-left p-2.5 rounded-xl border transition ${
-                          isRead
-                            ? 'bg-slate-50 border-slate-100'
-                            : 'bg-blue-50/70 border-blue-100 hover:bg-blue-50'
-                        }`}
-                      >
-                        <p className="font-semibold text-slate-900">{n.title}</p>
-                        <p className="text-slate-500 text-[11px] mt-0.5">{n.subtitle}</p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
           </div>
         </div>
 
@@ -868,9 +758,36 @@ export function DiscoverPage({
           </div>
         )}
 
-        {/* ── ADVANCED FILTER DRAWER (Features 25, 30, 34) ── */}
+        {/* ── ADVANCED FILTER DRAWER / MOBILE SHEET (Features 25, 30, 34) ── */}
         {showFilters && (
-          <div className="mt-3 p-4 rounded-2xl bg-white border border-slate-200/90 space-y-4 shadow-sm animate-fade-in">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Advanced Filters"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowFilters(false);
+            }}
+            className="fixed inset-0 z-[90] bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-stretch sm:justify-end animate-fade-in"
+          >
+            <div className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-l-3xl sm:rounded-tr-none border-t sm:border-l border-slate-200 shadow-2xl max-h-[86vh] sm:max-h-full flex flex-col overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <div>
+                  <h2 className="text-base font-extrabold text-slate-900">Filter Rooms &amp; Roommates</h2>
+                  <p className="text-[11px] text-slate-500">
+                    {filteredCandidates.length} matching result{filteredCandidates.length === 1 ? '' : 's'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowFilters(false)}
+                  aria-label="Close filters"
+                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-5 overflow-y-auto space-y-4 flex-1">
             {/* City */}
             <div>
               <div className="flex items-center justify-between mb-2">
@@ -1058,11 +975,30 @@ export function DiscoverPage({
                 />
               </button>
             </div>
+              </div>
+
+              <div className="px-5 py-4 border-t border-slate-100 bg-white flex items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  Reset
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowFilters(false)}
+                  className="flex-1 py-2.5 rounded-xl bg-[#1D7AFC] hover:bg-blue-700 text-white text-xs font-bold shadow-xs"
+                >
+                  Show {filteredCandidates.length} result{filteredCandidates.length === 1 ? '' : 's'}
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
         {/* ── CATEGORY TABS ── */}
-        <div className="mt-3.5 grid grid-cols-4 gap-2">
+        <div className="mt-3.5 flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5 sm:grid sm:grid-cols-4 sm:gap-2 sm:overflow-visible">
           {[
             { key: 'all' as const, label: 'All', icon: Sparkles },
             { key: 'room' as const, label: 'Room', icon: Home },
@@ -1075,14 +1011,14 @@ export function DiscoverPage({
               <button
                 key={t.key}
                 onClick={() => setTab(t.key)}
-                className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-semibold transition-all border ${
+                className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition-all border whitespace-nowrap shrink-0 ${
                   isActive
                     ? 'bg-blue-50 border-blue-500 text-blue-600 shadow-[0_1px_6px_rgba(29,122,252,0.12)]'
                     : 'bg-white border-slate-200/90 text-slate-600 hover:bg-slate-50'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">{t.label}</span>
+                <span>{t.label}</span>
               </button>
             );
           })}
@@ -1118,7 +1054,7 @@ export function DiscoverPage({
                 type="button"
                 onClick={() => onOpenCompareModal?.()}
                 disabled={compareIds.length < 2}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold border transition ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold border whitespace-nowrap shrink-0 transition ${
                   compareIds.length >= 2
                     ? 'bg-slate-900 text-white border-slate-900 hover:bg-slate-800 shadow-xs'
                     : 'bg-white text-slate-600 border-slate-200'
@@ -1167,7 +1103,7 @@ export function DiscoverPage({
         </div>
       ) : viewMode === 'map' ? (
         <div className="px-4 sm:px-6 mt-1">
-          <div className="relative h-[540px] sm:h-[580px] rounded-3xl overflow-hidden border border-slate-200 shadow-sm bg-[#E8EEF4]">
+          <div className="relative z-0 h-[540px] sm:h-[580px] rounded-3xl overflow-hidden border border-slate-200 shadow-sm bg-[#E8EEF4]">
             <RealMapView
               candidates={filteredCandidates}
               selectedId={activeMapCandidate?.profile.id || null}
@@ -1314,9 +1250,7 @@ export function DiscoverPage({
           </div>
 
           {liveLoading && !currentUser.isDemo && (
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-8 text-center text-xs text-slate-500">
-              Loading verified profiles &amp; listings...
-            </div>
+            <CardSkeleton count={2} />
           )}
 
           {liveError && !currentUser.isDemo && (
@@ -1362,19 +1296,13 @@ export function DiscoverPage({
           )}
 
           {currentUser.isDemo && tab !== 'events' && filteredCandidates.length === 0 && (
-            <div className="text-center py-14 bg-white border border-slate-200/80 rounded-2xl shadow-xs space-y-2">
-              <Users className="w-9 h-9 text-slate-300 mx-auto" />
-              <p className="text-slate-800 font-bold text-sm">No matches found</p>
-              <p className="text-slate-500 text-xs">Try clearing some filters or adjusting your budget</p>
-              {activeFilterChips.length > 0 && (
-                <button
-                  onClick={clearAllFilters}
-                  className="mt-2 px-4 py-1.5 rounded-lg bg-blue-50 text-blue-600 text-xs font-bold"
-                >
-                  Clear all filters
-                </button>
-              )}
-            </div>
+            <EmptyState
+              icon={<Users className="w-6 h-6" />}
+              title="No matches found"
+              description="Try clearing some filters or adjusting your monthly budget range."
+              actionLabel={activeFilterChips.length > 0 ? 'Clear all filters' : undefined}
+              onAction={activeFilterChips.length > 0 ? clearAllFilters : undefined}
+            />
           )}
 
           {/* ── ROOM & ROOMMATE FEED CARDS ── */}
@@ -1625,7 +1553,7 @@ export function DiscoverPage({
 
       {/* ── FLOATING "Map view" / "List view" PILL BUTTON ── */}
       {tab !== 'events' && viewMode !== 'swipe' && (
-        <div className="fixed bottom-20 md:bottom-7 left-1/2 -translate-x-1/2 z-[460]">
+        <div className="fixed bottom-20 md:bottom-7 left-1/2 -translate-x-1/2 z-30">
           <button
             type="button"
             onClick={() => setViewMode((m) => (m === 'list' ? 'map' : 'list'))}

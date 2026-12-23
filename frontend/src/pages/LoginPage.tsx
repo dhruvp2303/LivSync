@@ -63,7 +63,7 @@ export function LoginPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
         setResetMessage(`Password reset instructions sent to ${email.trim()}.`);
       }
     } catch {
-      setResetMessage(`Password reset requested for ${email.trim()}.`);
+      setError('Unable to send reset instructions right now. Please check your connection and try again.');
     }
   };
 
@@ -83,7 +83,7 @@ export function LoginPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
 
       <div className="flex-1 flex flex-col px-6 pt-3 pb-10 gap-5 max-w-md mx-auto w-full justify-center">
         <div className="text-center">
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Log in or Sign up</h1>
+          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Sign in to LivSync</h1>
           <p className="mt-1 text-slate-500 text-xs">
             Access your matched rooms, roommates, and chats
           </p>

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Camera, MessageSquarePlus, X } from 'lucide-react';
 import type { FeedbackSubmissionItem } from '@/types';
 import { uploadMediaImage } from '@/services/storageService';
+import { useModalA11y } from '@/hooks/useModalA11y';
 
 interface Props {
   isOpen: boolean;
@@ -29,6 +30,7 @@ export function FeedbackModal({
   const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
+  useModalA11y(isOpen, onClose);
   if (!isOpen) return null;
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -47,7 +49,14 @@ export function FeedbackModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[95] bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+    <div
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-[95] bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
+    >
       <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 p-5 shadow-2xl space-y-3.5 max-h-[88vh] overflow-y-auto">
         <div className="flex items-center justify-between">
           <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">

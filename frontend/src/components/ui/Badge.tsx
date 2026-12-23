@@ -27,16 +27,17 @@ export function CompatibilityBadge({ score, size = 'md', className = '' }: Badge
 
 interface TagProps {
   label: string;
-  variant?: 'default' | 'purple' | 'green' | 'amber';
+  variant?: 'default' | 'blue' | 'purple' | 'green' | 'amber';
   className?: string;
 }
 
 export function Tag({ label, variant = 'default', className = '' }: TagProps) {
   const variants = {
-    default: 'bg-gray-100 text-[#647488]',
-    purple: 'bg-[#5B5BFF]/10 text-[#5B5BFF]',
-    green: 'bg-[#22C55E]/10 text-[#22C55E]',
-    amber: 'bg-[#F59E0B]/10 text-[#F59E0B]',
+    default: 'bg-slate-100 text-slate-600',
+    blue: 'bg-blue-50 text-blue-600',
+    purple: 'bg-[#1D7AFC]/10 text-[#1D7AFC]',
+    green: 'bg-emerald-50 text-emerald-700',
+    amber: 'bg-amber-50 text-amber-700',
   };
 
   return (

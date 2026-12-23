@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { X, ShieldCheck, Upload, CheckCircle2, Clock } from 'lucide-react';
 import type { VerificationStatus } from '@/types';
 import { uploadMediaImage } from '@/services/storageService';
+import { useModalA11y } from '@/hooks/useModalA11y';
 
 interface Props {
   isOpen: boolean;
@@ -38,6 +39,7 @@ export function VerificationModal({
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
 
+  useModalA11y(isOpen, onClose);
   if (!isOpen) return null;
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -68,7 +70,14 @@ export function VerificationModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs">
+    <div
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs"
+    >
       <form
         onSubmit={handleSubmit}
         className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 space-y-4 animate-fade-in"

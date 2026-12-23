@@ -4,6 +4,7 @@ import { LogoIcon } from '@/components/ui/Logo';
 import type { UserProfile } from '@/types';
 import type { Page } from '@/types/navigation';
 import { answerAssistantQuery, type AssistantReply } from '@/utils/aiPhase6';
+import { useModalA11y } from '@/hooks/useModalA11y';
 
 interface Props {
   isOpen: boolean;
@@ -52,6 +53,7 @@ export function AIAssistantModal({
     },
   ]);
 
+  useModalA11y(isOpen, onClose);
   if (!isOpen) return null;
 
   const askQuestion = (text: string) => {
@@ -71,7 +73,14 @@ export function AIAssistantModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[95] bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+    <div
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-[95] bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
+    >
       <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl max-h-[88vh] flex flex-col overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between">
           <div className="flex items-center gap-2.5">

@@ -1,6 +1,7 @@
 import { X, MapPin, Clock, Users2, Heart, CheckCircle2, Bell } from 'lucide-react';
 import type { CommunityEvent } from '@/types';
 import { Avatar } from '@/components/ui/Avatar';
+import { useModalA11y } from '@/hooks/useModalA11y';
 
 interface Props {
   event: CommunityEvent | null;
@@ -23,10 +24,18 @@ export function EventDetailModal({
   onToggleReminder,
   onClose,
 }: Props) {
+  useModalA11y(Boolean(event), onClose);
   if (!event) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs">
+    <div
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs"
+    >
       <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col animate-fade-in">
         <div className="relative h-52 bg-slate-100 shrink-0">
           <img src={event.photoUrl} alt={event.title} className="w-full h-full object-cover" />

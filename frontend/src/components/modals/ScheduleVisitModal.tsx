@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { X, Calendar, Video, MapPin, CheckCircle2 } from 'lucide-react';
+import { useModalA11y } from '@/hooks/useModalA11y';
 
 interface Props {
   isOpen: boolean;
@@ -16,6 +17,13 @@ const DEFAULT_SLOTS = [
   'Sunday • 3:00 PM - 5:00 PM',
 ];
 
+const CUSTOM_TIMES = [
+  '10:00 AM - 11:00 AM',
+  '12:00 PM - 2:00 PM',
+  '4:00 PM - 6:00 PM',
+  '6:30 PM - 8:00 PM',
+];
+
 export function ScheduleVisitModal({
   isOpen,
   listingTitle,
@@ -27,19 +35,44 @@ export function ScheduleVisitModal({
   const availableSlots = slots.length > 0 ? slots : DEFAULT_SLOTS;
   const [visitMode, setVisitMode] = useState<'in-person' | 'virtual'>('in-person');
   const [selectedSlot, setSelectedSlot] = useState(availableSlots[0]);
+  const [useCustomSlot, setUseCustomSlot] = useState(false);
+  const [customDate, setCustomDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [customTime, setCustomTime] = useState(CUSTOM_TIMES[0]);
+  const [slotError, setSlotError] = useState('');
   const [note, setNote] = useState('');
 
+  useModalA11y(isOpen, onClose);
   if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit({ visitMode, proposedSlot: selectedSlot, note: note.trim() });
+    let finalSlot = selectedSlot;
+    if (useCustomSlot) {
+      if (!customDate) {
+        setSlotError('Please pick a preferred visit date.');
+        return;
+      }
+      const parsed = new Date(`${customDate}T00:00:00`);
+      const label = Number.isNaN(parsed.getTime())
+        ? customDate
+        : parsed.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+      finalSlot = `${label} • ${customTime}`;
+    }
+    setSlotError('');
+    onSubmit({ visitMode, proposedSlot: finalSlot, note: note.trim() });
     setNote('');
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs">
+    <div
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs"
+    >
       <form
         onSubmit={handleSubmit}
         className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 space-y-4 animate-fade-in"
@@ -103,9 +136,12 @@ export function ScheduleVisitModal({
               <button
                 key={slot}
                 type="button"
-                onClick={() => setSelectedSlot(slot)}
+                onClick={() => {
+                  setUseCustomSlot(false);
+                  setSelectedSlot(slot);
+                }}
                 className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between transition ${
-                  selectedSlot === slot
+                  !useCustomSlot && selectedSlot === slot
                     ? 'bg-blue-50 border-blue-600 text-blue-700'
                     : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                 }`}
@@ -114,9 +150,55 @@ export function ScheduleVisitModal({
                   <Calendar className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                   <span>{slot}</span>
                 </span>
-                {selectedSlot === slot && <CheckCircle2 className="w-4 h-4 text-blue-600" />}
+                {!useCustomSlot && selectedSlot === slot && (
+                  <CheckCircle2 className="w-4 h-4 text-blue-600" />
+                )}
               </button>
             ))}
+
+            <button
+              type="button"
+              onClick={() => setUseCustomSlot(true)}
+              className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between transition ${
+                useCustomSlot
+                  ? 'bg-blue-50 border-blue-600 text-blue-700'
+                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <Calendar className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                <span>Pick custom date &amp; time slot</span>
+              </span>
+              {useCustomSlot && <CheckCircle2 className="w-4 h-4 text-blue-600" />}
+            </button>
+
+            {useCustomSlot && (
+              <div className="grid grid-cols-2 gap-2 pt-1 animate-fade-in">
+                <input
+                  type="date"
+                  min={new Date().toISOString().slice(0, 10)}
+                  value={customDate}
+                  onChange={(e) => {
+                    setSlotError('');
+                    setCustomDate(e.target.value);
+                  }}
+                  className="px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-blue-600"
+                />
+                <select
+                  value={customTime}
+                  onChange={(e) => setCustomTime(e.target.value)}
+                  className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white outline-none focus:border-blue-600"
+                >
+                  {CUSTOM_TIMES.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {slotError && <p className="text-[11px] font-semibold text-rose-600">{slotError}</p>}
           </div>
         </div>
 

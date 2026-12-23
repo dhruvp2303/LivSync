@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Check, CreditCard, ShieldCheck, X } from 'lucide-react';
 import type { PlanTier, SubscriptionRecord } from '@/types';
 import { SUBSCRIPTION_PLANS } from '@/utils/platformPhase6';
+import { useModalA11y } from '@/hooks/useModalA11y';
 
 interface Props {
   isOpen: boolean;
@@ -21,6 +22,7 @@ export function SubscriptionModal({
   const [cycle, setCycle] = useState<'monthly' | 'annual'>(subscription.billingCycle);
   const [statusNote, setStatusNote] = useState('');
 
+  useModalA11y(isOpen, onClose);
   if (!isOpen) return null;
 
   const handleSelectPlan = (planId: PlanTier) => {
@@ -44,7 +46,14 @@ export function SubscriptionModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[95] bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+    <div
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-[95] bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
+    >
       <div className="w-full max-w-2xl bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between">
           <div>

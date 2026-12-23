@@ -16,6 +16,7 @@ import type { UserListingPost } from '@/types';
 import { uploadMediaImage } from '@/services/storageService';
 import { geocodeLocalityNominatim, resolveApproximateCoords } from '@/utils/geocode';
 import { generateListingDraftFromFacts } from '@/utils/aiPhase6';
+import { useModalA11y } from '@/hooks/useModalA11y';
 
 interface Props {
   isOpen: boolean;
@@ -133,14 +134,15 @@ export function CreatePostModal({
     }
   }, [isOpen, editingPost, defaultCity]);
 
-  if (!isOpen) return null;
-
   const resetAndClose = () => {
     setPostType(null);
     setStep(1);
     setValidationError('');
     onClose();
   };
+
+  useModalA11y(isOpen, resetAndClose);
+  if (!isOpen) return null;
 
   const selectType = (type: 'room' | 'roommate' | 'event') => {
     setPostType(type);
@@ -261,7 +263,14 @@ export function CreatePostModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs">
+    <div
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) resetAndClose();
+      }}
+      className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs"
+    >
       {!postType ? (
         <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-7 shadow-2xl border border-slate-200/80 animate-fade-in">
           <div className="w-10 h-1 rounded-full bg-slate-200 mx-auto mb-4 sm:hidden" />

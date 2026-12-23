@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ClipboardList, Download, FileText, Plus } from 'lucide-react';
+import { Check, ClipboardList, Download, FileText, Plus, Trash2 } from 'lucide-react';
 import type {
   HouseholdChecklistItem,
   HouseholdSpace,
@@ -14,12 +14,14 @@ interface ChecklistProps {
   household: HouseholdSpace;
   onAddChecklistItem: (item: Omit<HouseholdChecklistItem, 'id'>) => void;
   onToggleChecklistItem: (itemId: string, completed: boolean) => void;
+  onDeleteChecklistItem?: (itemId: string) => void;
 }
 
 export function HouseholdChecklistsTab({
   household,
   onAddChecklistItem,
   onToggleChecklistItem,
+  onDeleteChecklistItem,
 }: ChecklistProps) {
   const [checklistType, setChecklistType] = useState<'move_in' | 'move_out'>('move_in');
   const [title, setTitle] = useState('');
@@ -136,39 +138,53 @@ export function HouseholdChecklistsTab({
           </div>
         ) : (
           items.map((item) => (
-            <button
+            <div
               key={item.id}
-              type="button"
-              onClick={() => onToggleChecklistItem(item.id, !item.completed)}
-              className={`w-full text-left p-3.5 rounded-2xl border flex items-start gap-3 transition ${
+              className={`w-full p-3.5 rounded-2xl border flex items-start justify-between gap-3 transition ${
                 item.completed
                   ? 'bg-emerald-50/50 border-emerald-200/70'
                   : 'bg-white border-slate-200/80 hover:border-blue-200'
               }`}
             >
-              <span
-                className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
-                  item.completed
-                    ? 'bg-emerald-600 border-emerald-600 text-white'
-                    : 'bg-white border-slate-300'
-                }`}
+              <button
+                type="button"
+                onClick={() => onToggleChecklistItem(item.id, !item.completed)}
+                className="flex items-start gap-3 flex-1 min-w-0 text-left"
               >
-                {item.completed && <Check className="w-3.5 h-3.5" />}
-              </span>
-              <div className="flex-1 min-w-0">
-                <p
-                  className={`text-xs font-bold ${
-                    item.completed ? 'line-through text-slate-500' : 'text-slate-900'
+                <span
+                  className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
+                    item.completed
+                      ? 'bg-emerald-600 border-emerald-600 text-white'
+                      : 'bg-white border-slate-300'
                   }`}
                 >
-                  {item.title}
-                </p>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Assigned to: {item.assignedToName}
-                  {item.notes ? ` • ${item.notes}` : ''}
-                </p>
-              </div>
-            </button>
+                  {item.completed && <Check className="w-3.5 h-3.5" />}
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p
+                    className={`text-xs font-bold ${
+                      item.completed ? 'line-through text-slate-500' : 'text-slate-900'
+                    }`}
+                  >
+                    {item.title}
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Assigned to: {item.assignedToName}
+                    {item.notes ? ` • ${item.notes}` : ''}
+                  </p>
+                </div>
+              </button>
+              {onDeleteChecklistItem && (
+                <button
+                  type="button"
+                  onClick={() => onDeleteChecklistItem(item.id)}
+                  aria-label={`Delete task ${item.title}`}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           ))
         )}
       </div>

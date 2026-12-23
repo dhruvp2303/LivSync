@@ -78,6 +78,10 @@ import {
   submitVerificationInDb,
   toggleBlockUserInDb,
   toggleHouseholdChecklistItemInDb,
+  deleteHouseholdChecklistItemInDb,
+  deleteHouseholdChoreInDb,
+  deleteHouseholdExpenseInDb,
+  deleteHouseholdGroceryInDb,
   toggleEventReminderInDb,
   toggleEventRsvpInDb,
   toggleExpenseSplitSettledInDb,
@@ -1661,6 +1665,62 @@ export default function App() {
     }
   };
 
+  const handleDeleteHouseholdExpense = async (householdId: string, expenseId: string) => {
+    setHouseholds((prev) =>
+      prev.map((hh) =>
+        hh.id === householdId
+          ? { ...hh, expenses: hh.expenses.filter((e) => e.id !== expenseId) }
+          : hh
+      )
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await deleteHouseholdExpenseInDb(expenseId);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleDeleteHouseholdChore = async (householdId: string, choreId: string) => {
+    setHouseholds((prev) =>
+      prev.map((hh) =>
+        hh.id === householdId
+          ? { ...hh, chores: hh.chores.filter((c) => c.id !== choreId) }
+          : hh
+      )
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await deleteHouseholdChoreInDb(choreId);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleDeleteHouseholdGrocery = async (householdId: string, itemId: string) => {
+    setHouseholds((prev) =>
+      prev.map((hh) =>
+        hh.id === householdId
+          ? { ...hh, groceries: hh.groceries.filter((g) => g.id !== itemId) }
+          : hh
+      )
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await deleteHouseholdGroceryInDb(itemId);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
+  const handleDeleteHouseholdChecklistItem = async (householdId: string, itemId: string) => {
+    setHouseholds((prev) =>
+      prev.map((hh) =>
+        hh.id === householdId
+          ? { ...hh, checklists: hh.checklists.filter((k) => k.id !== itemId) }
+          : hh
+      )
+    );
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await deleteHouseholdChecklistItemInDb(itemId);
+      if (error) setSyncBannerError(error);
+    }
+  };
+
   const handleSaveHouseholdAgreement = async (
     householdId: string,
     agreement: RoommateAgreementData
@@ -2261,7 +2321,6 @@ export default function App() {
             blockedIds={blockedIds}
             rsvpEventIds={rsvpEventIds}
             pendingRequestsCount={pendingReceivedCount}
-            readNotificationIds={readNotificationIds}
             interestedIds={interestedIds}
             skippedIds={skippedIds}
             connectedIds={connectionRequests
@@ -2273,17 +2332,10 @@ export default function App() {
             liveCandidates={liveCandidates}
             liveActiveListings={liveActiveListings}
             liveEvents={activeEventsPool}
-            liveNotifications={liveNotifications}
             liveLoading={liveLoading}
             liveError={liveError}
             unreadNotificationCount={unreadSmartCount}
             onRetrySync={() => sbUser && syncLiveWorkspace(sbUser.id)}
-            onMarkNotificationsRead={async (ids) => {
-              setReadNotificationIds((prev) => [...new Set([...prev, ...ids])]);
-              if (!currentUser.isDemo) {
-                await markNotificationsReadInDb(ids);
-              }
-            }}
             onOpenNotifications={() => setIsNotificationCenterOpen(true)}
             onOpenCommunity={() => setMainPage('groups')}
             onOpenAIAssistant={() => setIsAIAssistantOpen(true)}
@@ -2304,7 +2356,6 @@ export default function App() {
             }}
             onViewEvent={(event) => setSelectedEvent(event)}
             onOpenProfile={() => setMainPage('profile')}
-            onOpenRequests={() => setMainPage('connections')}
             onToggleDemoMode={() => {
               if (!currentUser.isDemo) {
                 enterDemoMode();
@@ -2390,13 +2441,17 @@ export default function App() {
             onAddHouseholdMember={handleAddHouseholdMember}
             onAddHouseholdAnnouncement={handleAddHouseholdAnnouncement}
             onAddHouseholdExpense={handleAddHouseholdExpense}
+            onDeleteHouseholdExpense={handleDeleteHouseholdExpense}
             onToggleExpenseSplitSettled={handleToggleExpenseSplitSettled}
             onAddHouseholdChore={handleAddHouseholdChore}
             onToggleHouseholdChore={handleToggleHouseholdChore}
+            onDeleteHouseholdChore={handleDeleteHouseholdChore}
             onAddHouseholdGrocery={handleAddHouseholdGrocery}
             onToggleHouseholdGrocery={handleToggleHouseholdGrocery}
+            onDeleteHouseholdGrocery={handleDeleteHouseholdGrocery}
             onAddHouseholdChecklistItem={handleAddHouseholdChecklistItem}
             onToggleHouseholdChecklistItem={handleToggleHouseholdChecklistItem}
+            onDeleteHouseholdChecklistItem={handleDeleteHouseholdChecklistItem}
             onSaveHouseholdAgreement={handleSaveHouseholdAgreement}
             onGoToDiscover={() => setMainPage('discover')}
           />

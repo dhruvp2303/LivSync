@@ -96,3 +96,27 @@ input[type='range']::-webkit-slider-thumb {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Keyboard focus accessibility */
+:focus-visible {
+  outline: 2px solid #1D7AFC;
+  outline-offset: 2px;
+}
+
+/* Respect reduced motion OS preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-fade-in {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

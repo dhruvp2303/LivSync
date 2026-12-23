@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Bell, CheckCheck, Settings, X } from 'lucide-react';
 import type { NotificationPreferences, SmartNotificationItem } from '@/types';
+import { useModalA11y } from '@/hooks/useModalA11y';
 
 interface Props {
   isOpen: boolean;
@@ -50,12 +51,20 @@ export function NotificationCenterModal({
   onUpdatePrefs,
 }: Props) {
   const [showPrefs, setShowPrefs] = useState(false);
+  useModalA11y(isOpen, onClose);
   if (!isOpen) return null;
 
   const unreadIds = notifications.filter((n) => !n.isRead).map((n) => n.id);
 
   return (
-    <div className="fixed inset-0 z-[95] bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+    <div
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-[95] bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
+    >
       <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl max-h-[88vh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-2">

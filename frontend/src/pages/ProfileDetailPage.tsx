@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import {
   ChevronLeft,
+  ChevronRight,
   MapPin,
   Briefcase,
   CheckCircle2,
@@ -91,6 +92,13 @@ export function ProfileDetailPage({
   const [safetyFeedback, setSafetyFeedback] = useState('');
   const [showAiInsights, setShowAiInsights] = useState(false);
   const [showDiscussionPlanner, setShowDiscussionPlanner] = useState(false);
+  const [calendarMonth, setCalendarMonth] = useState<Date>(() => {
+    const startRaw = profile.roomInfo?.availableFromDate;
+    const d = startRaw ? new Date(`${startRaw}T00:00:00`) : new Date();
+    return Number.isNaN(d.getTime())
+      ? new Date(new Date().getFullYear(), new Date().getMonth(), 1)
+      : new Date(d.getFullYear(), d.getMonth(), 1);
+  });
 
   const aiInsights = useMemo(
     () => (currentUser ? generateCompatibilityInsights(candidate) : null),
@@ -478,6 +486,101 @@ export function ProfileDetailPage({
             <p className="text-[11px] text-emerald-700 font-semibold">
               {vibeMatch.availabilitySummary}
             </p>
+
+            {/* Interactive Month Availability Calendar */}
+            {(() => {
+              const year = calendarMonth.getFullYear();
+              const month = calendarMonth.getMonth();
+              const monthName = calendarMonth.toLocaleString('en-IN', {
+                month: 'long',
+                year: 'numeric',
+              });
+              const firstWeekday = new Date(year, month, 1).getDay();
+              const daysInMonth = new Date(year, month + 1, 0).getDate();
+              const availFrom = profile.roomInfo?.availableFromDate || '';
+              const occUntil = profile.roomInfo?.occupiedUntilDate || '';
+
+              const cells: (number | null)[] = [
+                ...Array.from({ length: firstWeekday }, () => null),
+                ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+              ];
+
+              return (
+                <div className="pt-2 border-t border-slate-100 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-extrabold text-slate-800">{monthName}</span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setCalendarMonth(new Date(year, month - 1, 1))}
+                        aria-label="Previous month"
+                        className="p-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCalendarMonth(new Date(year, month + 1, 1))}
+                        aria-label="Next month"
+                        className="p-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+                      >
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400">
+                    {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                      <span key={d}>{d}</span>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-1 text-center">
+                    {cells.map((day, idx) => {
+                      if (!day) return <span key={`empty-${idx}`} />;
+                      const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                      const isMoveInStart = Boolean(availFrom && iso === availFrom);
+                      const isOccupied =
+                        (Boolean(availFrom) && iso < availFrom) ||
+                        (Boolean(occUntil) && iso > occUntil);
+                      return (
+                        <span
+                          key={iso}
+                          title={
+                            isMoveInStart
+                              ? 'Earliest move-in date'
+                              : isOccupied
+                              ? 'Occupied / unavailable'
+                              : 'Available for move-in'
+                          }
+                          className={`py-1 rounded-lg text-[11px] font-bold ${
+                            isMoveInStart
+                              ? 'bg-[#1D7AFC] text-white shadow-2xs'
+                              : isOccupied
+                              ? 'bg-slate-100 text-slate-400'
+                              : 'bg-emerald-50 text-emerald-800 border border-emerald-200/70'
+                          }`}
+                        >
+                          {day}
+                        </span>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex items-center gap-3 text-[10px] text-slate-500 pt-0.5">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="w-2.5 h-2.5 rounded bg-[#1D7AFC]" /> Move-in start
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="w-2.5 h-2.5 rounded bg-emerald-100 border border-emerald-300" /> Available
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="w-2.5 h-2.5 rounded bg-slate-200" /> Occupied
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         )}
 

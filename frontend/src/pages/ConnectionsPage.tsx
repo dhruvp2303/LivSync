@@ -16,6 +16,7 @@ import {
   MapPin,
   Clock,
   Sparkles,
+  Search,
 } from 'lucide-react';
 import type { ChatThread, UserConnectionRequest, UserProfile } from '@/types';
 import { Avatar } from '@/components/ui/Avatar';
@@ -56,6 +57,7 @@ export function ConnectionsPage({
   const [reqTab, setReqTab] = useState<'received' | 'sent' | 'connected'>('received');
   const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
+  const [chatSearch, setChatSearch] = useState('');
   const [showQuickActions, setShowQuickActions] = useState(false);
   const [callBanner, setCallBanner] = useState<'audio' | 'video' | null>(null);
   const [uploadError, setUploadError] = useState('');
@@ -118,7 +120,7 @@ export function ConnectionsPage({
     return (
       <div className="min-h-screen bg-[#F4F7FA] flex flex-col pb-20 md:pb-4">
         {/* Chat Header */}
-        <div className="sticky top-0 z-20 bg-white border-b border-slate-200/80 px-4 py-3 flex items-center justify-between">
+        <div className="sticky top-14 md:top-16 z-20 bg-white border-b border-slate-200/80 px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -186,8 +188,8 @@ export function ConnectionsPage({
               )}
               <span>
                 {callBanner === 'audio'
-                  ? `Requesting voice call with ${activeThread.profile.displayName.split(' ')[0]}...`
-                  : `Send a live video flat tour invite to ${activeThread.profile.displayName.split(' ')[0]}?`}
+                  ? `Send a voice call chat request to ${activeThread.profile.displayName.split(' ')[0]}?`
+                  : `Send a video flat tour chat invite to ${activeThread.profile.displayName.split(' ')[0]}?`}
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -391,38 +393,81 @@ export function ConnectionsPage({
       {section === 'messages' ? (
         threads.length > 0 ? (
           <div className="px-4 sm:px-6 space-y-2.5 mt-2">
-            {threads.map((thread) => {
-              const lastMsg = thread.messages[thread.messages.length - 1];
-              return (
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search conversations by name or message..."
+                value={chatSearch}
+                onChange={(e) => setChatSearch(e.target.value)}
+                className="w-full pl-9 pr-8 py-2.5 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500"
+              />
+              {chatSearch && (
                 <button
-                  key={thread.profile.id}
                   type="button"
-                  onClick={() => setActiveProfileId(thread.profile.id)}
-                  className="w-full text-left bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:border-blue-300 flex items-center gap-3.5 transition"
+                  onClick={() => setChatSearch('')}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                 >
-                  <div className="relative shrink-0">
-                    <Avatar
-                      src={thread.profile.avatarUrl || undefined}
-                      name={thread.profile.displayName}
-                      size="lg"
-                      className="rounded-full"
-                    />
-                    {thread.online && (
-                      <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white" />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-bold text-slate-900 truncate">
-                        {thread.profile.displayName}
-                      </h3>
-                      <span className="text-[10px] text-slate-400 shrink-0">{lastMsg?.time}</span>
-                    </div>
-                    <p className="text-xs text-slate-500 truncate mt-0.5">{lastMsg?.text}</p>
-                  </div>
+                  <X className="w-3.5 h-3.5" />
                 </button>
-              );
-            })}
+              )}
+            </div>
+
+            {(() => {
+              const q = chatSearch.trim().toLowerCase();
+              const filteredThreads = !q
+                ? threads
+                : threads.filter((t) => {
+                    const last = t.messages[t.messages.length - 1]?.text || '';
+                    return (
+                      t.profile.displayName.toLowerCase().includes(q) ||
+                      t.profile.city.toLowerCase().includes(q) ||
+                      last.toLowerCase().includes(q)
+                    );
+                  });
+
+              if (filteredThreads.length === 0) {
+                return (
+                  <div className="p-8 rounded-2xl bg-white border border-slate-200/80 text-center text-xs text-slate-500">
+                    No conversations match &ldquo;{chatSearch}&rdquo;.
+                  </div>
+                );
+              }
+
+              return filteredThreads.map((thread) => {
+                const lastMsg = thread.messages[thread.messages.length - 1];
+                return (
+                  <button
+                    key={thread.profile.id}
+                    type="button"
+                    onClick={() => setActiveProfileId(thread.profile.id)}
+                    className="w-full text-left bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:border-blue-300 flex items-center gap-3.5 transition"
+                  >
+                    <div className="relative shrink-0">
+                      <Avatar
+                        src={thread.profile.avatarUrl || undefined}
+                        name={thread.profile.displayName}
+                        size="lg"
+                        className="rounded-full"
+                      />
+                      {thread.online && (
+                        <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white" />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-sm font-bold text-slate-900 truncate">
+                          {thread.profile.displayName}
+                        </h3>
+                        <span className="text-[10px] text-slate-400 shrink-0">{lastMsg?.time}</span>
+                      </div>
+                      <p className="text-xs text-slate-500 truncate mt-0.5">{lastMsg?.text}</p>
+                    </div>
+                  </button>
+                );
+              });
+            })()}
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center px-6 py-20 max-w-md mx-auto text-center">

@@ -34,7 +34,7 @@ export function IntentSelectPage({ onNavigate, onSelectIntent }: Props) {
           </button>
         </div>
 
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-3">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold mb-3">
           Step 1 of 3 • Living Intent
         </div>
 
@@ -53,13 +53,13 @@ export function IntentSelectPage({ onNavigate, onSelectIntent }: Props) {
           onClick={() => setSelected('seeking-room')}
           className={`w-full text-left p-6 rounded-2xl border-2 transition-all duration-200 ${
             selected === 'seeking-room'
-              ? 'border-indigo-600 bg-indigo-50/50 shadow-md ring-2 ring-indigo-100'
+              ? 'border-blue-600 bg-blue-50/50 shadow-md ring-2 ring-blue-100'
               : 'border-slate-200 bg-white hover:border-slate-300 shadow-sm'
           }`}
         >
           <div className="flex items-start gap-4">
             <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors shrink-0 ${
-              selected === 'seeking-room' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
+              selected === 'seeking-room' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
             }`}>
               <Search className="w-6 h-6" />
             </div>
@@ -67,7 +67,7 @@ export function IntentSelectPage({ onNavigate, onSelectIntent }: Props) {
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-bold text-slate-900">I need a room</h3>
                 <div className={`w-5 h-5 rounded-full border flex items-center justify-center transition-all ${
-                  selected === 'seeking-room' ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300'
+                  selected === 'seeking-room' ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300'
                 }`}>
                   {selected === 'seeking-room' && <Check className="w-3 h-3 stroke-[3]" />}
                 </div>
@@ -91,13 +91,13 @@ export function IntentSelectPage({ onNavigate, onSelectIntent }: Props) {
           onClick={() => setSelected('has-place')}
           className={`w-full text-left p-6 rounded-2xl border-2 transition-all duration-200 ${
             selected === 'has-place'
-              ? 'border-indigo-600 bg-indigo-50/50 shadow-md ring-2 ring-indigo-100'
+              ? 'border-blue-600 bg-blue-50/50 shadow-md ring-2 ring-blue-100'
               : 'border-slate-200 bg-white hover:border-slate-300 shadow-sm'
           }`}
         >
           <div className="flex items-start gap-4">
             <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors shrink-0 ${
-              selected === 'has-place' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
+              selected === 'has-place' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
             }`}>
               <Home className="w-6 h-6" />
             </div>
@@ -105,7 +105,7 @@ export function IntentSelectPage({ onNavigate, onSelectIntent }: Props) {
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-bold text-slate-900">I have a place</h3>
                 <div className={`w-5 h-5 rounded-full border flex items-center justify-center transition-all ${
-                  selected === 'has-place' ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300'
+                  selected === 'has-place' ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300'
                 }`}>
                   {selected === 'has-place' && <Check className="w-3 h-3 stroke-[3]" />}
                 </div>
@@ -130,7 +130,7 @@ export function IntentSelectPage({ onNavigate, onSelectIntent }: Props) {
         <button
           onClick={handleContinue}
           disabled={!selected}
-          className="w-full py-3.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2"
+          className="w-full py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2"
         >
           <span>Continue</span>
           <ArrowRight className="w-4 h-4" />

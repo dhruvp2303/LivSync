@@ -7,6 +7,7 @@ import {
   Heart,
   MessageSquare,
   Plus,
+  Search,
   Send,
   X,
 } from 'lucide-react';
@@ -61,6 +62,7 @@ export function CommunityFeedTab({
   const [categoryFilter, setCategoryFilter] = useState<CommunityPostCategory | 'all'>('all');
   const [sortBy, setSortBy] = useState<'recent' | 'popular'>('recent');
   const [savedOnly, setSavedOnly] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [pageLimit, setPageLimit] = useState(4);
 
   const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
@@ -80,25 +82,28 @@ export function CommunityFeedTab({
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const totalMatchingCount = useMemo(
-    () =>
-      queryCommunityPosts(posts, {
-        category: categoryFilter,
-        sortBy,
-        savedOnly,
-      }).length,
-    [posts, categoryFilter, sortBy, savedOnly]
-  );
+  const allFilteredPosts = useMemo(() => {
+    const base = queryCommunityPosts(posts, {
+      category: categoryFilter,
+      sortBy,
+      savedOnly,
+    });
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.body.toLowerCase().includes(q) ||
+        p.authorName.toLowerCase().includes(q) ||
+        p.city.toLowerCase().includes(q)
+    );
+  }, [posts, categoryFilter, sortBy, savedOnly, searchQuery]);
+
+  const totalMatchingCount = allFilteredPosts.length;
 
   const visiblePosts = useMemo(
-    () =>
-      queryCommunityPosts(posts, {
-        category: categoryFilter,
-        sortBy,
-        savedOnly,
-        limit: pageLimit,
-      }),
-    [posts, categoryFilter, sortBy, savedOnly, pageLimit]
+    () => allFilteredPosts.slice(0, pageLimit),
+    [allFilteredPosts, pageLimit]
   );
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -169,6 +174,28 @@ export function CommunityFeedTab({
           <Plus className="w-4 h-4" />
           <span>New Post or Poll</span>
         </button>
+      </div>
+
+      {/* Keyword Search */}
+      <div className="relative">
+        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <input
+          type="text"
+          placeholder="Search posts, questions, polls, or cities..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="w-full pl-9 pr-8 py-2.5 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500"
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            aria-label="Clear feed search"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
       </div>
 
       {/* Category & Sort Controls */}
@@ -467,7 +494,7 @@ export function CommunityFeedTab({
 
       {/* Composer Modal */}
       {showComposer && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[90] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200 p-5 shadow-2xl space-y-3.5 max-h-[90vh] overflow-y-auto animate-fade-in">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-extrabold text-slate-900">

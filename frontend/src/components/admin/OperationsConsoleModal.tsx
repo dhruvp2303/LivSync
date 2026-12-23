@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import { LogoIcon } from '@/components/ui/Logo';
+import { useModalA11y } from '@/hooks/useModalA11y';
 import type {
   AdminAuditLogEntry,
   AggregatedPlatformAnalytics,
@@ -58,6 +59,7 @@ export function OperationsConsoleModal({
   } | null>(null);
   const [actionReason, setActionReason] = useState('');
 
+  useModalA11y(isOpen, onClose);
   if (!isOpen) return null;
 
   const canActPrivileged = isDemo || actorRole === 'admin' || actorRole === 'moderator';
@@ -65,7 +67,14 @@ export function OperationsConsoleModal({
     reportFilter === 'all' ? reports : reports.filter((r) => r.status === reportFilter);
 
   return (
-    <div className="fixed inset-0 z-[96] bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+    <div
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-[96] bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
+    >
       <div className="w-full max-w-3xl bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">

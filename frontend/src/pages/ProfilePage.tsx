@@ -51,7 +51,6 @@ import type {
   VisitRequest,
 } from '@/types';
 import { Avatar } from '@/components/ui/Avatar';
-import { Logo } from '@/components/ui/Logo';
 import { VerificationModal } from '@/components/modals/VerificationModal';
 import type { AuthPage, Page } from '@/types/navigation';
 import { useAuth } from '@/context/AuthContext';
@@ -136,6 +135,8 @@ export function ProfilePage({
     level?: string;
   } | null>(null);
   const [showPrivacyPreview, setShowPrivacyPreview] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [form, setForm] = useState({
     displayName: currentUser.displayName,
     city: currentUser.city,
@@ -452,6 +453,69 @@ export function ProfilePage({
           )}
         </div>
 
+        {/* Delete Account Confirmation Modal */}
+        {showDeleteConfirm && (
+          <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+            <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl border border-slate-200 space-y-3.5 animate-fade-in">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2 text-rose-600">
+                  <Trash2 className="w-4 h-4 shrink-0" />
+                  <h3 className="text-sm font-extrabold text-slate-900">
+                    {currentUser.isDemo ? 'Log Demo Deletion Request?' : 'Permanently Delete Account?'}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteConfirm(false)}
+                  className="p-1 rounded-full text-slate-400 hover:bg-slate-100"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                {currentUser.isDemo
+                  ? 'This records a sample deletion request in your Demo history without removing demo preview profiles.'
+                  : 'This will permanently delete your LivSync profile, preferences, listings, and messages. This action cannot be undone.'}
+              </p>
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={deletingAccount}
+                  onClick={() => setShowDeleteConfirm(false)}
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={deletingAccount}
+                  onClick={async () => {
+                    setDeletingAccount(true);
+                    onRequestDataDeletion?.();
+                    if (!currentUser.isDemo) {
+                      const { error } = await deleteCurrentAccount();
+                      setDeletingAccount(false);
+                      setShowDeleteConfirm(false);
+                      if (!error) onNavigateAuth('welcome');
+                      else setSaveError(error);
+                    } else {
+                      setDeletingAccount(false);
+                      setShowDeleteConfirm(false);
+                    }
+                  }}
+                  className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-bold"
+                >
+                  {deletingAccount
+                    ? 'Deleting...'
+                    : currentUser.isDemo
+                    ? 'Confirm Log'
+                    : 'Delete Forever'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {verifyTarget && (
           <VerificationModal
             isOpen={true}
@@ -761,14 +825,7 @@ export function ProfilePage({
               </button>
               <button
                 type="button"
-                onClick={async () => {
-                  onRequestDataDeletion?.();
-                  if (!currentUser.isDemo) {
-                    const { error } = await deleteCurrentAccount();
-                    if (!error) onNavigateAuth('welcome');
-                    else setSaveError(error);
-                  }
-                }}
+                onClick={() => setShowDeleteConfirm(true)}
                 className="flex-1 py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold flex items-center justify-center gap-1.5"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -794,7 +851,7 @@ export function ProfilePage({
 
         {/* Privacy Preview Modal */}
         {showPrivacyPreview && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/50 p-4">
             <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
@@ -835,6 +892,69 @@ export function ProfilePage({
                     ? 'Exact street address hidden until visit confirmation'
                     : 'Address visible'}
                 </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Delete Account Confirmation Modal */}
+        {showDeleteConfirm && (
+          <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+            <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl border border-slate-200 space-y-3.5 animate-fade-in">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2 text-rose-600">
+                  <Trash2 className="w-4 h-4 shrink-0" />
+                  <h3 className="text-sm font-extrabold text-slate-900">
+                    {currentUser.isDemo ? 'Log Demo Deletion Request?' : 'Permanently Delete Account?'}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteConfirm(false)}
+                  className="p-1 rounded-full text-slate-400 hover:bg-slate-100"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                {currentUser.isDemo
+                  ? 'This records a sample deletion request in your Demo history without removing demo preview profiles.'
+                  : 'This will permanently delete your LivSync profile, preferences, listings, and messages. This action cannot be undone.'}
+              </p>
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={deletingAccount}
+                  onClick={() => setShowDeleteConfirm(false)}
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={deletingAccount}
+                  onClick={async () => {
+                    setDeletingAccount(true);
+                    onRequestDataDeletion?.();
+                    if (!currentUser.isDemo) {
+                      const { error } = await deleteCurrentAccount();
+                      setDeletingAccount(false);
+                      setShowDeleteConfirm(false);
+                      if (!error) onNavigateAuth('welcome');
+                      else setSaveError(error);
+                    } else {
+                      setDeletingAccount(false);
+                      setShowDeleteConfirm(false);
+                    }
+                  }}
+                  className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-bold"
+                >
+                  {deletingAccount
+                    ? 'Deleting...'
+                    : currentUser.isDemo
+                    ? 'Confirm Log'
+                    : 'Delete Forever'}
+                </button>
               </div>
             </div>
           </div>
@@ -963,9 +1083,11 @@ export function ProfilePage({
     return (
       <div className="min-h-screen bg-[#F4F7FA] pb-28 text-slate-900">
         <div className="px-4 sm:px-6 pt-5 space-y-5">
-          {/* Profile Brand Strip */}
+          {/* Page Header Strip */}
           <div className="flex items-center justify-between">
-            <Logo size="xs" />
+            <span className="text-base font-extrabold text-slate-900 tracking-tight">
+              My Account
+            </span>
             <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white border border-slate-200/80 text-slate-600">
               {currentUser.intent === 'has-place' ? 'Room Host' : 'Looking for Room'}
             </span>
