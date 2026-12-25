@@ -118,9 +118,9 @@ export function ConnectionsPage({
   // ── ACTIVE CHAT CONVERSATION VIEW ──
   if (activeThread) {
     return (
-      <div className="min-h-screen bg-[#F4F7FA] flex flex-col pb-20 md:pb-4">
+      <div className="min-h-screen bg-[#FAFAFB] flex flex-col pb-20 md:pb-4">
         {/* Chat Header */}
-        <div className="sticky top-14 md:top-16 z-20 bg-white border-b border-slate-200/80 px-4 py-3 flex items-center justify-between">
+        <div className="sticky top-14 md:top-16 z-20 bg-white/95 backdrop-blur-md border-b border-[#F1EFEA] px-4 py-3 flex items-center justify-between shadow-[0_4px_16px_rgba(24,22,20,0.04)]">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -128,7 +128,7 @@ export function ConnectionsPage({
                 setActiveProfileId(null);
                 setCallBanner(null);
               }}
-              className="p-1.5 -ml-1.5 rounded-xl text-slate-600 hover:bg-slate-100 transition"
+              className="p-1.5 -ml-1.5 rounded-xl text-[#181614] hover:bg-[#F5F4F2] transition"
               aria-label="Back to chats"
             >
               <ChevronLeft className="w-5 h-5" />
@@ -140,7 +140,7 @@ export function ConnectionsPage({
               className="rounded-full shrink-0"
             />
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-slate-900 truncate">
+              <h2 className="text-sm font-bold text-[#181614] truncate">
                 {activeThread.profile.displayName}
               </h2>
               <p className="text-[11px] font-medium text-emerald-600">
@@ -149,14 +149,14 @@ export function ConnectionsPage({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 text-slate-500">
+          <div className="flex items-center gap-1.5 text-[#646561]">
             <button
               type="button"
               onClick={() => setCallBanner((c) => (c === 'audio' ? null : 'audio'))}
               className={`p-2 rounded-xl transition ${
                 callBanner === 'audio'
-                  ? 'bg-blue-50 text-blue-600'
-                  : 'hover:bg-slate-100 hover:text-blue-600'
+                  ? 'bg-[#FDF1E4] text-[#DD6F2E]'
+                  : 'hover:bg-[#F5F4F2] hover:text-[#181614]'
               }`}
               title="Voice call"
             >
@@ -167,8 +167,8 @@ export function ConnectionsPage({
               onClick={() => setCallBanner((c) => (c === 'video' ? null : 'video'))}
               className={`p-2 rounded-xl transition ${
                 callBanner === 'video'
-                  ? 'bg-blue-50 text-blue-600'
-                  : 'hover:bg-slate-100 hover:text-blue-600'
+                  ? 'bg-[#FDF1E4] text-[#DD6F2E]'
+                  : 'hover:bg-[#F5F4F2] hover:text-[#181614]'
               }`}
               title="Video tour"
             >
@@ -179,12 +179,12 @@ export function ConnectionsPage({
 
         {/* Call / Video Tour Bar */}
         {callBanner && (
-          <div className="bg-blue-50 border-b border-blue-200 px-4 py-2.5 flex items-center justify-between text-xs animate-fade-in">
-            <div className="flex items-center gap-2 text-blue-900 font-medium">
+          <div className="bg-[#FDF1E4] border-b border-[#FAD8B5]/60 px-4 py-2.5 flex items-center justify-between text-xs animate-fade-in">
+            <div className="flex items-center gap-2 text-[#9A471A] font-medium">
               {callBanner === 'audio' ? (
-                <Phone className="w-3.5 h-3.5 text-blue-600" />
+                <Phone className="w-3.5 h-3.5 text-[#DD6F2E]" />
               ) : (
-                <Video className="w-3.5 h-3.5 text-blue-600" />
+                <Video className="w-3.5 h-3.5 text-[#DD6F2E]" />
               )}
               <span>
                 {callBanner === 'audio'
@@ -204,14 +204,14 @@ export function ConnectionsPage({
                   );
                   setCallBanner(null);
                 }}
-                className="px-2.5 py-1 rounded-lg bg-[#1D7AFC] text-white font-bold text-[11px]"
+                className="px-3 py-1 rounded-lg bg-[#363E47] text-white font-bold text-[11px]"
               >
                 Send Invite
               </button>
               <button
                 type="button"
                 onClick={() => setCallBanner(null)}
-                className="text-slate-400 hover:text-slate-700"
+                className="text-[#646561] hover:text-[#181614]"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -229,10 +229,10 @@ export function ConnectionsPage({
                 className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
               >
                 <div
-                  className={`max-w-[78%] px-4 py-2.5 text-xs sm:text-sm leading-relaxed shadow-2xs ${
+                  className={`max-w-[78%] px-4 py-2.5 text-xs sm:text-sm leading-relaxed ${
                     isMe
-                      ? 'bg-[#1D7AFC] text-white rounded-2xl rounded-br-xs'
-                      : 'bg-white text-slate-800 border border-slate-200/80 rounded-2xl rounded-bl-xs'
+                      ? 'bg-[#363E47] text-white rounded-[20px] rounded-br-sm shadow-[0_6px_16px_rgba(54,62,71,0.18)]'
+                      : 'bg-white text-[#181614] rounded-[20px] rounded-bl-sm shadow-[0_6px_18px_rgba(24,22,20,0.05)]'
                   }`}
                 >
                   {msg.imageUrl && (
@@ -244,9 +244,9 @@ export function ConnectionsPage({
                   )}
                   <span>{msg.text}</span>
                 </div>
-                <div className="flex items-center gap-1 mt-1 px-1 text-[10px] text-slate-400">
+                <div className="flex items-center gap-1 mt-1 px-1 text-[10px] text-[#8E8F8B]">
                   <span>{msg.time}</span>
-                  {isMe && <CheckCheck className="w-3 h-3 text-blue-500" />}
+                  {isMe && <CheckCheck className="w-3 h-3 text-[#FAA75B]" />}
                 </div>
               </div>
             );
@@ -255,8 +255,8 @@ export function ConnectionsPage({
 
         {/* Conversation Icebreakers (Feature 47) */}
         {(showQuickActions || activeThread.messages.length === 0) && icebreakers.length > 0 && (
-          <div className="px-3 py-2.5 bg-white border-t border-slate-100 space-y-1.5 animate-fade-in">
-            <p className="text-[10px] font-extrabold uppercase tracking-wider text-blue-600 flex items-center gap-1">
+          <div className="px-3 py-2.5 bg-white border-t border-[#F1EFEA] space-y-1.5 animate-fade-in">
+            <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#DD6F2E] flex items-center gap-1">
               <Sparkles className="w-3 h-3" />
               <span>Conversation Icebreakers (tap to edit or send)</span>
             </p>
@@ -269,7 +269,7 @@ export function ConnectionsPage({
                     setDraft(starter);
                     setShowQuickActions(false);
                   }}
-                  className="text-left px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 text-[11px] font-medium transition"
+                  className="text-left px-3 py-1.5 rounded-xl bg-[#FDF1E4] hover:bg-[#FAD8B5]/65 text-[#9A471A] text-[11px] font-medium transition"
                 >
                   {starter}
                 </button>
@@ -290,7 +290,7 @@ export function ConnectionsPage({
         {/* Bottom Composer */}
         <form
           onSubmit={handleSend}
-          className="sticky bottom-16 md:bottom-0 bg-white border-t border-slate-200/80 px-3 py-2.5 flex items-center gap-2"
+          className="sticky bottom-16 md:bottom-0 bg-white border-t border-[#F1EFEA] px-3 py-2.5 flex items-center gap-2"
         >
           <input
             ref={imageInputRef}
@@ -304,8 +304,8 @@ export function ConnectionsPage({
             onClick={() => setShowQuickActions((v) => !v)}
             className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition ${
               showQuickActions
-                ? 'bg-[#1D7AFC] text-white'
-                : 'bg-blue-50 text-blue-600 hover:bg-blue-100'
+                ? 'bg-[#363E47] text-white'
+                : 'bg-[#FDF1E4] text-[#DD6F2E] hover:bg-[#FAD8B5]/60'
             }`}
             aria-label="Quick replies"
             title="Quick replies"
@@ -316,7 +316,7 @@ export function ConnectionsPage({
             type="button"
             disabled={uploadingImage}
             onClick={() => imageInputRef.current?.click()}
-            className="w-9 h-9 rounded-full text-slate-400 hover:text-blue-600 disabled:opacity-40 flex items-center justify-center shrink-0 transition"
+            className="w-9 h-9 rounded-full text-[#8E8F8B] hover:text-[#181614] disabled:opacity-40 flex items-center justify-center shrink-0 transition"
             aria-label="Send photo"
             title={uploadingImage ? 'Uploading...' : 'Send photo'}
           >
@@ -327,12 +327,12 @@ export function ConnectionsPage({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="Write a message"
-            className="flex-1 bg-slate-100 rounded-full px-4 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-100"
+            className="flex-1 bg-[#F5F4F2] rounded-full px-4 py-2 text-xs sm:text-sm text-[#181614] placeholder:text-[#8E8F8B] outline-none focus:ring-2 focus:ring-[#FDF1E4]"
           />
           <button
             type="submit"
             disabled={!draft.trim()}
-            className="w-9 h-9 rounded-full bg-[#1D7AFC] hover:bg-blue-700 disabled:opacity-40 text-white flex items-center justify-center shrink-0 transition"
+            className="w-9 h-9 rounded-full bg-[#FAA75B] hover:bg-[#F2923E] disabled:opacity-40 text-[#181614] flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(250,167,91,0.35)] transition"
             aria-label="Send"
           >
             <Send className="w-4 h-4" />
@@ -351,38 +351,38 @@ export function ConnectionsPage({
 
   // ── INBOX & CONNECTION REQUESTS LIST ──
   return (
-    <div className="min-h-screen bg-[#F4F7FA] pb-24 text-slate-900">
+    <div className="min-h-screen bg-[#FAFAFB] pb-24 text-[#181614]">
       <div className="px-4 sm:px-6 pt-6 pb-3">
         <div className="flex items-center gap-2.5">
           <LogoIcon size={36} />
           <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[#181614] tracking-tight">
               Messages &amp; Requests
             </h1>
-            <p className="text-slate-500 text-xs mt-0.5">
+            <p className="text-[#646561] text-xs mt-0.5">
               Chat with compatible roommates and manage your match requests
             </p>
           </div>
         </div>
 
         {/* Top Segmented Control */}
-        <div className="mt-4 grid grid-cols-2 gap-1.5 p-1 bg-slate-200/70 rounded-xl max-w-xs">
+        <div className="mt-4 grid grid-cols-2 gap-1.5 p-1 bg-white rounded-2xl shadow-[0_6px_18px_rgba(24,22,20,0.04)] max-w-xs">
           <button
             onClick={() => setSection('messages')}
-            className={`py-1.5 px-3 rounded-lg text-xs font-bold transition ${
+            className={`py-2 px-3 rounded-xl text-xs font-bold transition ${
               section === 'messages'
-                ? 'bg-white text-blue-600 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#FAA75B] text-[#181614] shadow-[0_4px_12px_rgba(250,167,91,0.3)]'
+                : 'text-[#646561] hover:text-[#181614]'
             }`}
           >
             Chats ({threads.length})
           </button>
           <button
             onClick={() => setSection('requests')}
-            className={`py-1.5 px-3 rounded-lg text-xs font-bold transition ${
+            className={`py-2 px-3 rounded-xl text-xs font-bold transition ${
               section === 'requests'
-                ? 'bg-white text-blue-600 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#FAA75B] text-[#181614] shadow-[0_4px_12px_rgba(250,167,91,0.3)]'
+                : 'text-[#646561] hover:text-[#181614]'
             }`}
           >
             Requests ({receivedRequests.length + sentRequests.length})
@@ -392,22 +392,22 @@ export function ConnectionsPage({
 
       {section === 'messages' ? (
         threads.length > 0 ? (
-          <div className="px-4 sm:px-6 space-y-2.5 mt-2">
+          <div className="px-4 sm:px-6 space-y-3 mt-2">
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#FAA75B] absolute left-4 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search conversations by name or message..."
                 value={chatSearch}
                 onChange={(e) => setChatSearch(e.target.value)}
-                className="w-full pl-9 pr-8 py-2.5 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500"
+                className="w-full pl-10 pr-8 py-3 rounded-[18px] bg-white text-xs text-[#181614] placeholder:text-[#8E8F8B] outline-none shadow-[0_6px_20px_rgba(24,22,20,0.04)] focus:ring-4 focus:ring-[#FDF1E4]"
               />
               {chatSearch && (
                 <button
                   type="button"
                   onClick={() => setChatSearch('')}
                   aria-label="Clear search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8E8F8B] hover:text-[#181614]"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -429,7 +429,7 @@ export function ConnectionsPage({
 
               if (filteredThreads.length === 0) {
                 return (
-                  <div className="p-8 rounded-2xl bg-white border border-slate-200/80 text-center text-xs text-slate-500">
+                  <div className="p-8 rounded-[24px] bg-white shadow-[0_10px_28px_rgba(24,22,20,0.05)] text-center text-xs text-[#646561]">
                     No conversations match &ldquo;{chatSearch}&rdquo;.
                   </div>
                 );
@@ -442,7 +442,7 @@ export function ConnectionsPage({
                     key={thread.profile.id}
                     type="button"
                     onClick={() => setActiveProfileId(thread.profile.id)}
-                    className="w-full text-left bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:border-blue-300 flex items-center gap-3.5 transition"
+                    className="w-full text-left bg-white rounded-[22px] p-3.5 shadow-[0_8px_24px_rgba(24,22,20,0.04)] hover:shadow-[0_12px_28px_rgba(24,22,20,0.08)] flex items-center gap-3.5 transition"
                   >
                     <div className="relative shrink-0">
                       <Avatar
@@ -457,12 +457,12 @@ export function ConnectionsPage({
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-sm font-bold text-slate-900 truncate">
+                        <h3 className="text-sm font-bold text-[#181614] truncate">
                           {thread.profile.displayName}
                         </h3>
-                        <span className="text-[10px] text-slate-400 shrink-0">{lastMsg?.time}</span>
+                        <span className="text-[10px] text-[#8E8F8B] shrink-0">{lastMsg?.time}</span>
                       </div>
-                      <p className="text-xs text-slate-500 truncate mt-0.5">{lastMsg?.text}</p>
+                      <p className="text-xs text-[#646561] truncate mt-0.5">{lastMsg?.text}</p>
                     </div>
                   </button>
                 );
@@ -471,16 +471,16 @@ export function ConnectionsPage({
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center px-6 py-20 max-w-md mx-auto text-center">
-            <div className="w-16 h-16 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex items-center justify-center mb-5 text-blue-600">
+            <div className="w-16 h-16 rounded-2xl bg-[#FDF1E4] flex items-center justify-center mb-5 text-[#F2923E]">
               <MessageCircle className="w-7 h-7" />
             </div>
-            <h2 className="text-slate-900 font-bold text-lg">No conversations yet</h2>
-            <p className="text-slate-500 text-sm mt-2 leading-relaxed">
+            <h2 className="text-[#181614] font-bold text-lg">No conversations yet</h2>
+            <p className="text-[#646561] text-sm mt-2 leading-relaxed">
               Open any room or roommate profile on Discover and tap Message to start chatting.
             </p>
             <button
               onClick={onGoToDiscover}
-              className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#1D7AFC] hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition-all"
+              className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] font-bold text-sm shadow-[0_8px_20px_rgba(250,167,91,0.35)] transition-all"
             >
               <Compass className="w-4 h-4" />
               <span>Explore Discover</span>
@@ -501,10 +501,10 @@ export function ConnectionsPage({
                 key={t.id}
                 type="button"
                 onClick={() => setReqTab(t.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
                   reqTab === t.id
-                    ? 'bg-blue-50 border-blue-500 text-blue-600'
-                    : 'bg-white border-slate-200 text-slate-600'
+                    ? 'bg-[#363E47] text-white shadow-xs'
+                    : 'bg-white text-[#646561] shadow-[0_4px_12px_rgba(24,22,20,0.04)]'
                 }`}
               >
                 {t.label}
@@ -513,19 +513,19 @@ export function ConnectionsPage({
           </div>
 
           {displayedRequests.length === 0 ? (
-            <div className="flex flex-col items-center justify-center px-6 py-16 max-w-md mx-auto text-center bg-white rounded-2xl border border-slate-200/80">
-              <div className="w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center mb-4 text-blue-600">
+            <div className="flex flex-col items-center justify-center px-6 py-16 max-w-md mx-auto text-center bg-white rounded-[24px] shadow-[0_10px_28px_rgba(24,22,20,0.05)]">
+              <div className="w-14 h-14 rounded-2xl bg-[#FDF1E4] flex items-center justify-center mb-4 text-[#F2923E]">
                 <UserCheck className="w-6 h-6" />
               </div>
-              <h2 className="text-slate-900 font-bold text-base">
+              <h2 className="text-[#181614] font-bold text-base">
                 No {reqTab} requests
               </h2>
-              <p className="text-slate-500 text-xs mt-1.5 leading-relaxed">
+              <p className="text-[#646561] text-xs mt-1.5 leading-relaxed">
                 Send a connect or visit request on any profile to coordinate moving in together.
               </p>
               <button
                 onClick={onGoToDiscover}
-                className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1D7AFC] hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition-all"
+                className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] font-bold text-xs shadow-[0_6px_16px_rgba(250,167,91,0.3)] transition-all"
               >
                 <Compass className="w-4 h-4" />
                 <span>Explore Discover</span>
@@ -535,7 +535,7 @@ export function ConnectionsPage({
             displayedRequests.map((req) => (
               <div
                 key={req.id}
-                className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs space-y-3"
+                className="bg-white rounded-[24px] p-4 shadow-[0_10px_28px_rgba(24,22,20,0.05)] space-y-3"
               >
                 <div className="flex items-start gap-3">
                   <Avatar
@@ -546,16 +546,16 @@ export function ConnectionsPage({
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-bold text-slate-900 truncate">
+                      <h3 className="text-sm font-bold text-[#181614] truncate">
                         {req.profile.displayName}, {req.profile.age}
                       </h3>
-                      <span className="text-[10px] text-slate-400 flex items-center gap-1 shrink-0">
+                      <span className="text-[10px] text-[#8E8F8B] flex items-center gap-1 shrink-0">
                         <Clock className="w-3 h-3" />
                         {req.status === 'accepted' ? 'Connected' : 'Pending'}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5 truncate">
-                      <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+                    <p className="text-xs text-[#646561] flex items-center gap-1 mt-0.5 truncate">
+                      <MapPin className="w-3 h-3 text-[#FAA75B] shrink-0" />
                       <span>
                         {req.profile.city} • {req.profile.occupation}
                       </span>
@@ -563,7 +563,7 @@ export function ConnectionsPage({
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-600 bg-slate-50 rounded-xl p-3 border border-slate-100 leading-relaxed">
+                <p className="text-xs text-[#646561] bg-[#FAFAFB] rounded-xl p-3 leading-relaxed">
                   &ldquo;{req.message}&rdquo;
                 </p>
 
@@ -573,7 +573,7 @@ export function ConnectionsPage({
                       <button
                         type="button"
                         onClick={() => onAcceptRequest(req.id)}
-                        className="flex-1 py-2.5 rounded-xl bg-[#1D7AFC] hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                        className="flex-1 py-2.5 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] text-xs font-bold flex items-center justify-center gap-1.5 shadow-[0_6px_16px_rgba(250,167,91,0.3)] transition"
                       >
                         <Check className="w-3.5 h-3.5" />
                         <span>Accept &amp; Chat</span>
@@ -581,7 +581,7 @@ export function ConnectionsPage({
                       <button
                         type="button"
                         onClick={() => onDeclineOrCancelRequest(req.id)}
-                        className="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition"
+                        className="px-4 py-2.5 rounded-xl bg-[#F5F4F2] hover:bg-[#EAE8E3] text-[#181614] text-xs font-semibold transition"
                       >
                         Decline
                       </button>
@@ -592,7 +592,7 @@ export function ConnectionsPage({
                       <button
                         type="button"
                         onClick={() => onOpenChat(req.profile)}
-                        className="flex-1 py-2.5 rounded-xl border border-blue-200 text-blue-600 hover:bg-blue-50 text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                        className="flex-1 py-2.5 rounded-xl bg-[#FDF1E4] text-[#DD6F2E] hover:bg-[#FAD8B5]/60 text-xs font-bold flex items-center justify-center gap-1.5 transition"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
                         <span>Message</span>
@@ -600,7 +600,7 @@ export function ConnectionsPage({
                       <button
                         type="button"
                         onClick={() => onDeclineOrCancelRequest(req.id)}
-                        className="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-slate-600 text-xs font-semibold transition"
+                        className="px-4 py-2.5 rounded-xl bg-[#F5F4F2] hover:bg-rose-50 hover:text-rose-600 text-[#646561] text-xs font-semibold transition"
                       >
                         Withdraw
                       </button>
@@ -610,7 +610,7 @@ export function ConnectionsPage({
                     <button
                       type="button"
                       onClick={() => onOpenChat(req.profile)}
-                      className="flex-1 py-2.5 rounded-xl bg-[#1D7AFC] hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                      className="flex-1 py-2.5 rounded-xl bg-[#363E47] hover:bg-[#282E35] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>Open Chat</span>

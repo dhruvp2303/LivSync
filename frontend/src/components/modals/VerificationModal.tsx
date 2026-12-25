@@ -76,51 +76,52 @@ export function VerificationModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs"
+      className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-[#181614]/45 backdrop-blur-xs"
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 space-y-4 animate-fade-in"
+        className="w-full max-w-md bg-white rounded-t-[28px] sm:rounded-[28px] p-5 shadow-2xl space-y-4 animate-fade-in"
       >
-        <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+        <div className="flex items-start justify-between border-b border-[#F1EFEA] pb-3">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-blue-600" />
+            <ShieldCheck className="w-5 h-5 text-[#FAA75B]" />
             <div>
-              <h3 className="text-base font-extrabold text-slate-900">
+              <h3 className="text-base font-extrabold text-[#181614]">
                 {entityType === 'profile' ? 'Verify Your Profile' : 'Verify Your Listing'}
               </h3>
-              <p className="text-xs text-slate-500">{targetName}</p>
+              <p className="text-xs text-[#646561]">{targetName}</p>
             </div>
           </div>
           <button
             type="button"
+            aria-label="Close verification modal"
             onClick={onClose}
-            className="p-1.5 rounded-full text-slate-400 hover:bg-slate-100"
+            className="p-1.5 rounded-full text-[#8E8F8B] hover:bg-[#F5F4F2]"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Status Banner */}
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between text-xs">
-          <span className="font-semibold text-slate-600">Current Status:</span>
+        <div className="p-3 rounded-2xl bg-[#FAFAFB] flex items-center justify-between text-xs">
+          <span className="font-semibold text-[#646561]">Current Status:</span>
           {currentStatus === 'approved' ? (
             <span className="inline-flex items-center gap-1 font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
               <CheckCircle2 className="w-3.5 h-3.5" />
               {currentLevel || 'Verified'}
             </span>
           ) : currentStatus === 'pending' ? (
-            <span className="inline-flex items-center gap-1 font-bold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full">
+            <span className="inline-flex items-center gap-1 font-bold text-[#DD6F2E] bg-[#FDF1E4] px-2.5 py-0.5 rounded-full">
               <Clock className="w-3.5 h-3.5" />
               Pending Review ({currentLevel || verificationType})
             </span>
           ) : (
-            <span className="font-bold text-slate-500">Unverified</span>
+            <span className="font-bold text-[#646561]">Unverified</span>
           )}
         </div>
 
         <div>
-          <label className="text-[11px] font-bold uppercase text-slate-500 block mb-1.5">
+          <label className="text-[11px] font-bold uppercase text-[#8E8F8B] block mb-1.5">
             Verification Method
           </label>
           <div className="space-y-1.5">
@@ -131,8 +132,8 @@ export function VerificationModal({
                 onClick={() => setVerificationType(t)}
                 className={`w-full text-left px-3 py-2 rounded-xl border text-xs font-semibold transition ${
                   verificationType === t
-                    ? 'bg-blue-50 border-blue-600 text-blue-700'
-                    : 'bg-white border-slate-200 text-slate-700'
+                    ? 'bg-[#FDF1E4] border-[#FAA75B] text-[#9A471A]'
+                    : 'bg-white border-[#EAE8E3] text-[#181614]'
                 }`}
               >
                 {t}
@@ -142,7 +143,7 @@ export function VerificationModal({
         </div>
 
         <div>
-          <label className="text-[11px] font-bold uppercase text-slate-500 block mb-1.5">
+          <label className="text-[11px] font-bold uppercase text-[#8E8F8B] block mb-1.5">
             Upload Supporting Document (Private)
           </label>
           <input
@@ -156,9 +157,9 @@ export function VerificationModal({
             type="button"
             disabled={uploading}
             onClick={() => fileRef.current?.click()}
-            className="w-full py-3 px-4 rounded-xl border-2 border-dashed border-slate-200 hover:border-blue-400 text-xs font-semibold text-slate-600 flex items-center justify-center gap-2 transition"
+            className="w-full py-3 px-4 rounded-xl border-2 border-dashed border-[#EAE8E3] hover:border-[#FAA75B] text-xs font-semibold text-[#646561] flex items-center justify-center gap-2 transition"
           >
-            <Upload className="w-4 h-4 text-blue-600" />
+            <Upload className="w-4 h-4 text-[#FAA75B]" />
             <span>
               {uploading
                 ? 'Uploading...'
@@ -170,7 +171,7 @@ export function VerificationModal({
         </div>
 
         <div>
-          <label className="text-[11px] font-bold uppercase text-slate-500 block mb-1.5">
+          <label className="text-[11px] font-bold uppercase text-[#8E8F8B] block mb-1.5">
             Notes for Reviewer
           </label>
           <input
@@ -182,19 +183,19 @@ export function VerificationModal({
                 ? 'e.g. Company email or college ID reference'
                 : 'e.g. Landlord NOC / recent electricity bill matching locality'
             }
-            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-blue-600"
+            className="w-full px-3 py-2 rounded-xl border border-[#EAE8E3] text-xs outline-none focus:border-[#FAA75B]"
           />
         </div>
 
         {error && <p className="text-xs text-rose-600 font-medium">{error}</p>}
 
-        <p className="text-[11px] text-slate-400 leading-relaxed">
+        <p className="text-[11px] text-[#8E8F8B] leading-relaxed">
           Verification badges state strictly what document or contact was checked and never represent a background check.
         </p>
 
         <button
           type="submit"
-          className="w-full py-3 rounded-xl bg-[#1D7AFC] hover:bg-blue-700 text-white text-sm font-bold shadow-sm transition"
+          className="w-full py-3 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] text-sm font-bold shadow-[0_6px_16px_rgba(250,167,91,0.3)] transition"
         >
           Submit for Verification
         </button>

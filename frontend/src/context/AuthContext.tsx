@@ -9,6 +9,8 @@ interface AuthContextValue {
   profile: Profile | null;
   preferences: Preferences | null;
   loading: boolean;
+  isPasswordRecovery: boolean;
+  clearPasswordRecovery: () => void;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (
     email: string,
@@ -24,15 +26,22 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 function formatAuthNetworkError(err: unknown, fallback: string): string {
-  const msg = err instanceof Error ? err.message : String(err || '');
+  const raw =
+    typeof err === 'string'
+      ? err
+      : err && typeof err === 'object' && 'message' in err
+      ? String((err as { message?: unknown }).message || '')
+      : '';
+  const msg = raw.toLowerCase();
   if (
-    msg.toLowerCase().includes('failed to fetch') ||
-    msg.toLowerCase().includes('network') ||
-    msg.toLowerCase().includes('fetch')
+    msg.includes('failed to fetch') ||
+    msg.includes('network') ||
+    msg.includes('name_not_resolved') ||
+    msg.includes('fetch')
   ) {
-    return 'Unable to reach Supabase authentication server. Please verify your internet connection and VITE_SUPABASE_URL.';
+    return 'Unable to reach Supabase authentication server right now. Check your internet connection or use Demo Mode to preview the app.';
   }
-  return msg || fallback;
+  return raw || fallback;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -41,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [preferences, setPreferences] = useState<Preferences | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
 
   const fetchProfile = async (uid: string) => {
     try {
@@ -84,7 +94,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, s) => {
+    } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+      }
       setSession(s);
       setUser(s?.user ?? null);
       if (s?.user) {
@@ -100,74 +113,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => subscription.unsubscribe();
   }, []);
-
-  const signIn = async (email: string, password: string): Promise<{ error: string | null }> => {
-    try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) return { error: error.message };
-      return { error: null };
-    } catch (err) {
-      return { error: formatAuthNetworkError(err, 'Unable to sign in.') };
-    }
-  };
-
-  const signUp = async (
-    email: string,
-    password: string,
-    name: string
-  ): Promise<{ error: string | null; isExistingLogin?: boolean; needsEmailConfirmation?: boolean }> => {
-    try {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { data: { display_name: name } },
-      });
-
-      if (error) {
-        if (
-          error.message.toLowerCase().includes('already registered') ||
-          error.message.toLowerCase().includes('already exists')
-        ) {
-          const { data: signInData, error: signInError } =
-            await supabase.auth.signInWithPassword({ email, password });
-
-          if (!signInError && signInData?.user) {
-            if (name) {
-              await supabase.from('profiles').upsert({
-                id: signInData.user.id,
-                display_name: name,
-                is_visible: true,
-              });
-              await fetchProfile(signInData.user.id);
-            }
-            return { error: null, isExistingLogin: true };
-          }
-          return {
-            error:
-              'An account with this email already exists. Please log in with your password.',
-          };
-        }
-        return { error: error.message };
-      }
-
-      if (data?.user && !data.session) {
-        return { error: null, needsEmailConfirmation: true };
-      }
-
-      if (data?.user && data.session) {
-        await supabase.from('profiles').upsert({
-          id: data.user.id,
-          display_name: name,
-          profile_complete: false,
-          is_visible: true,
-        });
-        await fetchProfile(data.user.id);
-      }
-      return { error: null };
-    } catch (err) {
-      return { error: formatAuthNetworkError(err, 'Unable to create account.') };
-    }
-  };
 
   const clearClientStorage = () => {
     const keysToRemove = [
@@ -193,12 +138,79 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       'livsync_event_reminders',
       'livsync_notification_prefs',
       'livsync_households',
+      'livsync_audit_logs',
+      'livsync_listing_metrics',
       'livsync_feedback',
       'livsync_data_requests',
       'livsync_subscription',
     ];
     keysToRemove.forEach((k) => localStorage.removeItem(k));
     sessionStorage.clear();
+  };
+
+  const signIn = async (email: string, password: string): Promise<{ error: string | null }> => {
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) return { error: formatAuthNetworkError(error, error.message) };
+      clearClientStorage();
+      return { error: null };
+    } catch (err) {
+      return { error: formatAuthNetworkError(err, 'Unable to sign in.') };
+    }
+  };
+
+  const signUp = async (
+    email: string,
+    password: string,
+    name: string
+  ): Promise<{ error: string | null; isExistingLogin?: boolean; needsEmailConfirmation?: boolean }> => {
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: { data: { display_name: name.trim() } },
+      });
+
+      if (error) {
+        if (
+          error.message.toLowerCase().includes('already registered') ||
+          error.message.toLowerCase().includes('already exists')
+        ) {
+          return {
+            error: 'An account with this email already exists. Please log in with your password.',
+          };
+        }
+        return { error: formatAuthNetworkError(error, error.message) };
+      }
+
+      // Supabase returns identities = [] without an error when duplicate signup occurs with email confirmation enabled
+      if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        return {
+          error: 'An account with this email already exists. Please log in with your password.',
+        };
+      }
+
+      if (data?.user && !data.session) {
+        return { error: null, needsEmailConfirmation: true };
+      }
+
+      if (data?.user && data.session) {
+        clearClientStorage();
+        const { error: profErr } = await supabase.from('profiles').upsert({
+          id: data.user.id,
+          display_name: name.trim(),
+          profile_complete: false,
+          is_visible: true,
+        });
+        if (profErr) {
+          console.warn('Initial profile upsert error:', profErr.message);
+        }
+        await fetchProfile(data.user.id);
+      }
+      return { error: null };
+    } catch (err) {
+      return { error: formatAuthNetworkError(err, 'Unable to create account.') };
+    }
   };
 
   const deleteCurrentAccount = async (): Promise<{ error: string | null }> => {
@@ -245,6 +257,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(null);
       setProfile(null);
       setPreferences(null);
+      setIsPasswordRecovery(false);
     }
   };
 
@@ -264,6 +277,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         profile,
         preferences,
         loading,
+        isPasswordRecovery,
+        clearPasswordRecovery: () => setIsPasswordRecovery(false),
         signIn,
         signUp,
         signOut,
@@ -287,6 +302,8 @@ export function useAuth(): AuthContextValue {
       profile: null,
       preferences: null,
       loading: false,
+      isPasswordRecovery: false,
+      clearPasswordRecovery: () => {},
       signIn: async () => ({ error: 'AuthProvider not initialized.' }),
       signUp: async () => ({ error: 'AuthProvider not initialized.' }),
       signOut: async () => {},

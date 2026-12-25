@@ -106,24 +106,24 @@ function OptionGrid<T extends string>({
               key={opt.value}
               type="button"
               onClick={() => onSelect(opt.value)}
-              className={`p-3.5 rounded-xl text-left transition-all border ${
+              className={`p-3.5 rounded-2xl text-left transition-all border ${
                 active
-                  ? 'bg-blue-50/70 border-blue-600 shadow-sm ring-1 ring-blue-200'
-                  : 'bg-white border-slate-200 hover:border-slate-300 shadow-sm'
+                  ? 'bg-[#FDF1E4]/80 border-[#FAA75B] shadow-sm'
+                  : 'bg-white border-[#EAE8E3] hover:border-[#FAA75B]/60'
               }`}
             >
               <div className="flex items-center justify-between mb-1">
-                <span className={`text-xs font-bold ${active ? 'text-blue-700' : 'text-slate-900'}`}>
+                <span className={`text-xs font-bold ${active ? 'text-[#9A471A]' : 'text-[#181614]'}`}>
                   {opt.label}
                 </span>
                 <div className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center transition-colors ${
-                  active ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300'
+                  active ? 'border-[#FAA75B] bg-[#FAA75B] text-white' : 'border-[#D6D3CB]'
                 }`}>
                   {active && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                 </div>
               </div>
               {opt.desc && (
-                <div className="text-[11px] text-slate-500 leading-snug">{opt.desc}</div>
+                <div className="text-[11px] text-[#646561] leading-snug">{opt.desc}</div>
               )}
             </button>
           );
@@ -133,36 +133,36 @@ function OptionGrid<T extends string>({
           <button
             type="button"
             onClick={() => onSelect('other')}
-            className={`p-3.5 rounded-xl text-left transition-all border ${
+            className={`p-3.5 rounded-2xl text-left transition-all border ${
               isOtherActive
-                ? 'bg-blue-50/70 border-blue-600 shadow-sm ring-1 ring-blue-200'
-                : 'bg-white border-slate-200 hover:border-slate-300 shadow-sm'
+                ? 'bg-[#FDF1E4]/80 border-[#FAA75B] shadow-sm'
+                : 'bg-white border-[#EAE8E3] hover:border-[#FAA75B]/60'
             }`}
           >
             <div className="flex items-center justify-between mb-1">
-              <span className={`text-xs font-bold ${isOtherActive ? 'text-blue-700' : 'text-slate-900'}`}>
+              <span className={`text-xs font-bold ${isOtherActive ? 'text-[#9A471A]' : 'text-[#181614]'}`}>
                 Other
               </span>
               <div className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center transition-colors ${
-                isOtherActive ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300'
+                isOtherActive ? 'border-[#FAA75B] bg-[#FAA75B] text-white' : 'border-[#D6D3CB]'
               }`}>
                 {isOtherActive && <Check className="w-2.5 h-2.5 stroke-[3]" />}
               </div>
             </div>
-            <div className="text-[11px] text-slate-500 leading-snug">Type custom answer</div>
+            <div className="text-[11px] text-[#646561] leading-snug">Type custom answer</div>
           </button>
         )}
       </div>
 
       {allowOther && isOtherActive && (
-        <div className="flex items-center gap-2 p-3 rounded-xl bg-white border border-blue-300 shadow-xs animate-fade-in">
-          <PenLine className="w-4 h-4 text-blue-600 shrink-0" />
+        <div className="flex items-center gap-2 p-3 rounded-2xl bg-white border border-[#FAA75B] shadow-xs animate-fade-in">
+          <PenLine className="w-4 h-4 text-[#F2923E] shrink-0" />
           <input
             type="text"
             placeholder={otherPlaceholder}
             value={otherValue}
             onChange={(e) => onOtherChange?.(e.target.value)}
-            className="flex-1 bg-transparent text-xs text-slate-900 placeholder:text-slate-400 outline-none font-medium"
+            className="flex-1 bg-transparent text-xs text-[#181614] placeholder:text-[#8E8F8B] outline-none font-medium"
             autoFocus
           />
         </div>
@@ -364,10 +364,10 @@ export function VibeQuizPage({ onNavigate, onComplete }: Props) {
                 onOtherChange={v => updateCustomInput('workStyle', v)}
               />
             </div>
-            <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
+            <div className="p-4 rounded-[22px] bg-white shadow-[0_8px_22px_rgba(24,22,20,0.04)]">
               <div className="flex justify-between items-center mb-2">
-                <span className="text-slate-700 text-xs font-bold uppercase tracking-wider">Cleanliness Standard</span>
-                <span className="text-blue-600 font-bold text-xs">{data.cleanliness} / 5</span>
+                <span className="text-[#646561] text-xs font-bold uppercase tracking-wider">Cleanliness Standard</span>
+                <span className="text-[#DD6F2E] font-bold text-xs">{data.cleanliness} / 5</span>
               </div>
               <input
                 type="range"
@@ -376,11 +376,11 @@ export function VibeQuizPage({ onNavigate, onComplete }: Props) {
                 step={1}
                 value={data.cleanliness}
                 onChange={e => update('cleanliness', parseInt(e.target.value) as CleanlinessLevel)}
-                className="w-full accent-blue-600"
+                className="w-full accent-[#FAA75B]"
               />
-              <div className="flex justify-between text-[11px] text-slate-500 mt-1 font-medium">
-                <span>Casual & Relaxed</span>
-                <span>Spotless & Structured</span>
+              <div className="flex justify-between text-[11px] text-[#8E8F8B] mt-1 font-medium">
+                <span>Casual &amp; Relaxed</span>
+                <span>Spotless &amp; Structured</span>
               </div>
             </div>
           </div>
@@ -452,14 +452,14 @@ export function VibeQuizPage({ onNavigate, onComplete }: Props) {
                     key={key}
                     type="button"
                     onClick={() => update(key, !data[key])}
-                    className={`flex-1 p-3 rounded-xl text-center border transition-all ${
+                    className={`flex-1 p-3 rounded-2xl text-center border transition-all ${
                       active
-                        ? 'bg-blue-50 border-blue-600 text-blue-700 font-bold shadow-sm'
-                        : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 shadow-sm'
+                        ? 'bg-[#FDF1E4] border-[#FAA75B] text-[#9A471A] font-bold shadow-sm'
+                        : 'bg-white border-[#EAE8E3] text-[#646561] hover:border-[#FAA75B]/60'
                     }`}
                   >
                     <div className="text-xs font-bold">{label}</div>
-                    <div className={`text-[10px] mt-0.5 ${active ? 'text-blue-600 font-semibold' : 'text-slate-400'}`}>
+                    <div className={`text-[10px] mt-0.5 ${active ? 'text-[#DD6F2E] font-semibold' : 'text-[#8E8F8B]'}`}>
                       {active ? 'Yes' : 'No'}
                     </div>
                   </button>
@@ -473,16 +473,16 @@ export function VibeQuizPage({ onNavigate, onComplete }: Props) {
         return (
           <div className="space-y-4">
             <div className="flex justify-between items-center">
-              <p className="text-slate-700 text-xs font-bold uppercase tracking-wider">
+              <p className="text-[#646561] text-xs font-bold uppercase tracking-wider">
                 Select your interests
               </p>
-              <span className="text-xs font-semibold text-blue-600">
+              <span className="text-xs font-semibold text-[#DD6F2E]">
                 {data.interests.length} / 10 selected
               </span>
             </div>
 
             {/* Custom Interest Input Box */}
-            <div className="flex items-center gap-2 p-2 rounded-xl bg-white border border-slate-200 shadow-xs">
+            <div className="flex items-center gap-2 p-2 rounded-2xl bg-white border border-[#EAE8E3]">
               <input
                 type="text"
                 placeholder="Type custom interest (e.g. Chess, Astronomy, Stand-up comedy)..."
@@ -494,13 +494,13 @@ export function VibeQuizPage({ onNavigate, onComplete }: Props) {
                     handleAddCustomInterest();
                   }
                 }}
-                className="flex-1 px-2.5 py-1 text-xs text-slate-900 placeholder:text-slate-400 outline-none"
+                className="flex-1 px-2.5 py-1 text-xs text-[#181614] placeholder:text-[#8E8F8B] outline-none"
               />
               <button
                 type="button"
                 onClick={handleAddCustomInterest}
                 disabled={!customInterestInput.trim()}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-xs font-bold transition shadow-xs"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] disabled:opacity-40 text-white text-xs font-bold transition shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add</span>
@@ -514,7 +514,7 @@ export function VibeQuizPage({ onNavigate, onComplete }: Props) {
                   key={customInt}
                   type="button"
                   onClick={() => toggleInterest(customInt)}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all border bg-blue-600 border-blue-600 text-white shadow-sm flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-2xl text-xs font-semibold transition-all bg-[#FAA75B] text-white shadow-sm flex items-center gap-1.5"
                 >
                   <span>{customInt}</span>
                   <Check className="w-3 h-3 stroke-[3]" />
@@ -528,10 +528,10 @@ export function VibeQuizPage({ onNavigate, onComplete }: Props) {
                     key={interest}
                     type="button"
                     onClick={() => toggleInterest(interest)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all border ${
+                    className={`px-3.5 py-2 rounded-2xl text-xs font-semibold transition-all ${
                       isActive
-                        ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
-                        : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 shadow-sm'
+                        ? 'bg-[#FAA75B] text-white shadow-[0_4px_12px_rgba(250,167,91,0.3)]'
+                        : 'bg-white border border-[#EAE8E3] text-[#181614] hover:border-[#FAA75B]/60'
                     }`}
                   >
                     {interest}
@@ -546,19 +546,19 @@ export function VibeQuizPage({ onNavigate, onComplete }: Props) {
         return (
           <div className="space-y-4">
             <div className="flex justify-between items-center">
-              <p className="text-slate-700 text-xs font-bold uppercase tracking-wider">
+              <p className="text-[#646561] text-xs font-bold uppercase tracking-wider">
                 Household Contributions
               </p>
-              <span className="text-xs font-semibold text-blue-600">
+              <span className="text-xs font-semibold text-[#DD6F2E]">
                 {data.skills.length} / 8 selected
               </span>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#646561]">
               Select practical strengths you bring, or type your own custom contribution:
             </p>
 
             {/* Custom Skill Input Box */}
-            <div className="flex items-center gap-2 p-2 rounded-xl bg-white border border-slate-200 shadow-xs">
+            <div className="flex items-center gap-2 p-2 rounded-2xl bg-white border border-[#EAE8E3]">
               <input
                 type="text"
                 placeholder="Type custom skill (e.g. Barista / Coffee specialist, Plant care)..."
@@ -570,13 +570,13 @@ export function VibeQuizPage({ onNavigate, onComplete }: Props) {
                     handleAddCustomSkill();
                   }
                 }}
-                className="flex-1 px-2.5 py-1 text-xs text-slate-900 placeholder:text-slate-400 outline-none"
+                className="flex-1 px-2.5 py-1 text-xs text-[#181614] placeholder:text-[#8E8F8B] outline-none"
               />
               <button
                 type="button"
                 onClick={handleAddCustomSkill}
                 disabled={!customSkillInput.trim()}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-xs font-bold transition shadow-xs"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] disabled:opacity-40 text-white text-xs font-bold transition shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add</span>
@@ -590,7 +590,7 @@ export function VibeQuizPage({ onNavigate, onComplete }: Props) {
                   key={customSk}
                   type="button"
                   onClick={() => toggleSkill(customSk)}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all border bg-blue-600 border-blue-600 text-white shadow-sm flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-2xl text-xs font-semibold transition-all bg-[#FAA75B] text-white shadow-sm flex items-center gap-1.5"
                 >
                   <span>{customSk}</span>
                   <Check className="w-3 h-3 stroke-[3]" />
@@ -604,10 +604,10 @@ export function VibeQuizPage({ onNavigate, onComplete }: Props) {
                     key={skill}
                     type="button"
                     onClick={() => toggleSkill(skill)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all border ${
+                    className={`px-3.5 py-2 rounded-2xl text-xs font-semibold transition-all ${
                       isActive
-                        ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
-                        : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 shadow-sm'
+                        ? 'bg-[#FAA75B] text-white shadow-[0_4px_12px_rgba(250,167,91,0.3)]'
+                        : 'bg-white border border-[#EAE8E3] text-[#181614] hover:border-[#FAA75B]/60'
                     }`}
                   >
                     {skill}
@@ -621,10 +621,10 @@ export function VibeQuizPage({ onNavigate, onComplete }: Props) {
       case 5:
         return (
           <div className="space-y-6">
-            <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
+            <div className="p-4 rounded-[22px] bg-white shadow-[0_8px_22px_rgba(24,22,20,0.04)]">
               <div className="flex justify-between items-center mb-2">
-                <span className="text-slate-700 text-xs font-bold uppercase tracking-wider">Monthly Budget</span>
-                <span className="text-blue-600 font-extrabold text-sm">₹{data.budget.toLocaleString()} / mo</span>
+                <span className="text-[#646561] text-xs font-bold uppercase tracking-wider">Monthly Budget</span>
+                <span className="text-[#DD6F2E] font-extrabold text-sm">₹{data.budget.toLocaleString()} / mo</span>
               </div>
               <input
                 type="range"
@@ -633,16 +633,16 @@ export function VibeQuizPage({ onNavigate, onComplete }: Props) {
                 step={500}
                 value={data.budget}
                 onChange={e => update('budget', parseInt(e.target.value))}
-                className="w-full accent-blue-600"
+                className="w-full accent-[#FAA75B]"
               />
-              <div className="flex justify-between text-[11px] text-slate-400 mt-1">
+              <div className="flex justify-between text-[11px] text-[#8E8F8B] mt-1">
                 <span>₹3,000</span>
                 <span>₹30,000+</span>
               </div>
             </div>
 
             <div>
-              <p className="text-slate-700 text-xs font-bold uppercase tracking-wider mb-2">
+              <p className="text-[#646561] text-xs font-bold uppercase tracking-wider mb-2">
                 Roommate Gender Preference
               </p>
               <OptionGrid
@@ -656,31 +656,31 @@ export function VibeQuizPage({ onNavigate, onComplete }: Props) {
               />
             </div>
 
-            <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
-              <p className="text-slate-700 text-xs font-bold uppercase tracking-wider mb-3">
-                Preferred Age Range: <span className="text-blue-600 font-bold">{data.preferredAgeMin} – {data.preferredAgeMax} yrs</span>
+            <div className="p-4 rounded-[22px] bg-white shadow-[0_8px_22px_rgba(24,22,20,0.04)]">
+              <p className="text-[#646561] text-xs font-bold uppercase tracking-wider mb-3">
+                Preferred Age Range: <span className="text-[#DD6F2E] font-bold">{data.preferredAgeMin} – {data.preferredAgeMax} yrs</span>
               </p>
               <div className="flex gap-4">
                 <div className="flex-1">
-                  <label className="text-[11px] text-slate-500 font-semibold mb-1 block">Minimum Age</label>
+                  <label className="text-[11px] text-[#646561] font-semibold mb-1 block">Minimum Age</label>
                   <input
                     type="number"
                     min={18}
                     max={50}
                     value={data.preferredAgeMin}
                     onChange={e => update('preferredAgeMin', parseInt(e.target.value) || 18)}
-                    className="w-full px-3 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:border-blue-600 outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-[#181614] text-sm focus:border-[#FAA75B] outline-none"
                   />
                 </div>
                 <div className="flex-1">
-                  <label className="text-[11px] text-slate-500 font-semibold mb-1 block">Maximum Age</label>
+                  <label className="text-[11px] text-[#646561] font-semibold mb-1 block">Maximum Age</label>
                   <input
                     type="number"
                     min={18}
                     max={50}
                     value={data.preferredAgeMax}
                     onChange={e => update('preferredAgeMax', parseInt(e.target.value) || 30)}
-                    className="w-full px-3 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:border-blue-600 outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-[#181614] text-sm focus:border-[#FAA75B] outline-none"
                   />
                 </div>
               </div>
@@ -694,14 +694,15 @@ export function VibeQuizPage({ onNavigate, onComplete }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-between text-slate-900">
+    <div className="min-h-screen bg-[#FAFAFB] flex flex-col justify-between text-[#181614] relative">
+      <div className="pointer-events-none fixed top-0 inset-x-0 h-72 bg-gradient-to-b from-[#FCEAD7]/45 to-transparent z-0" />
       {/* Header */}
-      <div className="px-6 pt-10 pb-4 max-w-xl mx-auto w-full">
+      <div className="relative z-10 px-6 pt-10 pb-4 max-w-xl mx-auto w-full">
         <div className="flex items-center justify-between mb-4">
           <Logo size="sm" />
           <button
             onClick={handleBack}
-            className="text-slate-500 text-sm flex items-center gap-2 hover:text-slate-900 transition-colors font-medium"
+            className="text-[#646561] text-sm flex items-center gap-2 hover:text-[#181614] transition-colors font-medium"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back</span>
@@ -714,38 +715,38 @@ export function VibeQuizPage({ onNavigate, onComplete }: Props) {
             <div
               key={i}
               className={`h-1.5 rounded-full flex-1 transition-all duration-300 ${
-                i <= step ? 'bg-blue-600' : 'bg-slate-200'
+                i <= step ? 'bg-[#FAA75B]' : 'bg-[#EAE8E3]'
               }`}
             />
           ))}
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-[#FDF1E4] flex items-center justify-center text-[#F2923E] shrink-0">
             <StepIcon className="w-4 h-4" />
           </div>
           <div>
-            <h1 className="text-xl font-black text-slate-900 tracking-tight">{currentStep.title}</h1>
-            <p className="text-slate-500 text-xs mt-0.5">{currentStep.subtitle}</p>
+            <h1 className="text-xl font-black text-[#181614] tracking-tight">{currentStep.title}</h1>
+            <p className="text-[#646561] text-xs mt-0.5">{currentStep.subtitle}</p>
           </div>
         </div>
       </div>
 
       {/* Content */}
-      <div className="flex-1 px-6 pb-4 overflow-y-auto max-w-xl mx-auto w-full">
+      <div className="relative z-10 flex-1 px-6 pb-4 overflow-y-auto max-w-xl mx-auto w-full">
         {renderStep()}
       </div>
 
       {/* CTA Footer */}
-      <div className="px-6 py-5 max-w-xl mx-auto w-full border-t border-slate-200/60 bg-white sm:bg-transparent">
+      <div className="relative z-10 px-6 py-5 max-w-xl mx-auto w-full border-t border-[#F1EFEA] bg-white sm:bg-transparent">
         <button
           onClick={handleNext}
-          className="w-full py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2"
+          className="w-full py-3.5 px-6 rounded-2xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] font-bold text-sm shadow-[0_8px_20px_rgba(250,167,91,0.32)] transition-all flex items-center justify-center gap-2"
         >
           <span>{step < STEPS.length - 1 ? 'Save & Continue' : 'Finish & Discover Roommates'}</span>
           <ArrowRight className="w-4 h-4" />
         </button>
-        <p className="text-center text-[11px] text-slate-400 mt-2 font-medium">
+        <p className="text-center text-[11px] text-[#8E8F8B] mt-2 font-medium">
           Step 3 of 3 • Vibe Quiz ({step + 1} of {STEPS.length})
         </p>
       </div>

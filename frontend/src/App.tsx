@@ -309,7 +309,19 @@ const INITIAL_LISTINGS: UserListingPost[] = [
 ];
 
 export default function App() {
-  const { user: sbUser, profile: sbProfile, preferences: sbPrefs, loading: authLoading } = useAuth();
+  const {
+    user: sbUser,
+    profile: sbProfile,
+    preferences: sbPrefs,
+    loading: authLoading,
+    isPasswordRecovery,
+    clearPasswordRecovery,
+    signOut,
+  } = useAuth();
+  const [recoveryPassword, setRecoveryPassword] = useState('');
+  const [recoveryConfirm, setRecoveryConfirm] = useState('');
+  const [recoveryStatus, setRecoveryStatus] = useState('');
+  const [recoverySaving, setRecoverySaving] = useState(false);
 
   const [isDownloadView, setIsDownloadView] = useState(
     () =>
@@ -406,7 +418,9 @@ export default function App() {
     loadStorage<Record<string, string[]>>('livsync_daily_dismissed', {})
   );
   const [compareIds, setCompareIds] = useState<string[]>(() =>
-    loadStorage<string[]>('livsync_compare_ids', [])
+    loadStorage<string[]>('livsync_compare_ids', []).filter(
+      (id) => id !== 'user-post-sample-1' && id !== DEMO_USER.id
+    )
   );
   const [isCompareOpen, setIsCompareOpen] = useState(false);
   const [mutualMatchProfile, setMutualMatchProfile] = useState<UserProfile | null>(null);
@@ -1230,6 +1244,11 @@ export default function App() {
     }
   };
 
+  const handleUndoSwipe = (targetId: string) => {
+    setSkippedIds((prev) => prev.filter((id) => id !== targetId));
+    setInterestedIds((prev) => prev.filter((id) => id !== targetId));
+  };
+
   const handleResetSkippedSwipes = async () => {
     setSkippedIds([]);
     if (!currentUser.isDemo && sbUser) {
@@ -1868,7 +1887,11 @@ export default function App() {
     setSkippedIds(loadStorage<string[]>('livsync_swipe_skipped', []));
     setIncomingInterestedIds([]);
     setDismissedDailyByDate(loadStorage<Record<string, string[]>>('livsync_daily_dismissed', {}));
-    setCompareIds(loadStorage<string[]>('livsync_compare_ids', []));
+    setCompareIds(
+      loadStorage<string[]>('livsync_compare_ids', []).filter(
+        (id) => id !== 'user-post-sample-1' && id !== DEMO_USER.id
+      )
+    );
     setCommunityPosts(
       loadStorage<CommunityPostItem[]>('livsync_community_posts', SEED_COMMUNITY_POSTS)
     );
@@ -1892,13 +1915,79 @@ export default function App() {
       })
     );
     setMutualMatchProfile(null);
+    setSelectedCandidate(null);
+    setSelectedEvent(null);
     setIsAuthenticated(true);
     setMainPage('discover');
   };
 
+  const clearTransientWorkspace = useCallback(() => {
+    setSelectedCandidate(null);
+    setSelectedEvent(null);
+    setIsCreatePostOpen(false);
+    setEditingPost(null);
+    setInitialChatProfile(null);
+    setInitialChatPrompt(null);
+    setIsCompareOpen(false);
+    setIsNotificationCenterOpen(false);
+    setIsAIAssistantOpen(false);
+    setIsOpsConsoleOpen(false);
+    setIsFeedbackOpen(false);
+    setIsSubscriptionOpen(false);
+    setMutualMatchProfile(null);
+    setSyncBannerError(null);
+    setLiveError(null);
+  }, []);
+
+  const resetWorkspaceSession = useCallback(
+    (nextAuthPage: AuthPage = 'welcome') => {
+      clearTransientWorkspace();
+      setCurrentUser({ ...DEMO_USER, isDemo: false });
+      setLiveCandidates([]);
+      setLiveActiveListings([]);
+      setLiveEvents([]);
+      setLiveNotifications([]);
+      setUserListings([]);
+      setConnectionRequests([]);
+      setChatThreads([]);
+      setLivingGroups([]);
+      setJoinedGroupIds([]);
+      setSavedIds([]);
+      setRsvpEventIds([]);
+      setBlockedIds([]);
+      setVisitRequests([]);
+      setSafetyReports([]);
+      setVerificationRequests([]);
+      setInterestedIds([]);
+      setSkippedIds([]);
+      setIncomingInterestedIds([]);
+      setDismissedDailyByDate({});
+      setCompareIds([]);
+      setCommunityPosts([]);
+      setCustomEvents([]);
+      setReminderEventIds([]);
+      setHouseholds([]);
+      setAuditLogs([]);
+      setFeedbackItems([]);
+      setListingMetrics([]);
+      setDataRequests([]);
+      setActorRole('user');
+      setPendingBasic(null);
+      setIsUpdatingProfile(false);
+      setIsAuthenticated(false);
+      setAuthPage(nextAuthPage);
+    },
+    [clearTransientWorkspace]
+  );
+
   const pendingReceivedCount = connectionRequests.filter(
     (r) => r.direction === 'received' && r.status === 'pending'
   ).length;
+
+  // Scroll to top cleanly when switching auth pages, detail pages, or download view
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [authPage, selectedCandidate, isDownloadView]);
 
   const activeEventsPool = currentUser.isDemo ? [...customEvents, ...SEED_EVENTS] : liveEvents;
 
@@ -2028,14 +2117,14 @@ export default function App() {
             onDemoLogin={enterDemoMode}
             onSuccess={async () => {
               try {
+                clearTransientWorkspace();
                 const {
                   data: { user: activeUser },
                 } = await supabase.auth.getUser();
                 if (!activeUser) {
-                  setSyncBannerError('Signed in session was not found.');
-                  return;
+                  return 'Signed in session was not found.';
                 }
-                const [{ data: prof }, { data: pref }] = await Promise.all([
+                const [{ data: prof, error: profErr }, { data: pref }] = await Promise.all([
                   supabase.from('profiles').select('*').eq('id', activeUser.id).maybeSingle(),
                   supabase
                     .from('preferences')
@@ -2044,6 +2133,10 @@ export default function App() {
                     .maybeSingle(),
                 ]);
 
+                if (profErr) {
+                  return profErr.message;
+                }
+
                 if (prof && prof.profile_complete) {
                   setCurrentUser(
                     mapDbToUserProfile(prof, pref, {
@@ -2051,9 +2144,11 @@ export default function App() {
                       isDemo: false,
                     })
                   );
+                  setIsUpdatingProfile(false);
                   setIsAuthenticated(true);
                   setMainPage('discover');
                 } else {
+                  setCurrentUser({ ...DEMO_USER, id: activeUser.id, email: activeUser.email, isDemo: false });
                   setPendingBasic({
                     displayName: prof?.display_name || activeUser.email?.split('@')[0] || '',
                     age: prof?.age ?? 23,
@@ -2063,12 +2158,11 @@ export default function App() {
                     bio: prof?.bio || '',
                     avatarUrl: prof?.avatar_url || '',
                   });
+                  setIsUpdatingProfile(false);
                   setAuthPage('intent-select');
                 }
               } catch (err) {
-                setSyncBannerError(
-                  err instanceof Error ? err.message : 'Unable to load your profile.'
-                );
+                return err instanceof Error ? err.message : 'Unable to load your profile.';
               }
             }}
           />
@@ -2080,7 +2174,9 @@ export default function App() {
           <RegisterPage
             onNavigate={(page) => setAuthPage(page)}
             onSuccess={(userData) => {
+              clearTransientWorkspace();
               setIsUpdatingProfile(false);
+              setCurrentUser({ ...DEMO_USER, isDemo: false });
               if (userData && typeof userData === 'object' && 'name' in userData) {
                 setPendingBasic({
                   displayName: userData.name,
@@ -2341,6 +2437,7 @@ export default function App() {
             onOpenAIAssistant={() => setIsAIAssistantOpen(true)}
             onToggleSave={handleToggleSave}
             onSwipe={handleSwipeDecision}
+            onUndoSwipe={handleUndoSwipe}
             onResetSkipped={handleResetSkippedSwipes}
             onDismissDailySuggestion={handleDismissDailySuggestion}
             onToggleCompare={handleToggleCompare}
@@ -2367,9 +2464,7 @@ export default function App() {
               }
             }}
             onNavigateAuth={(page) => {
-              setIsUpdatingProfile(false);
-              setIsAuthenticated(false);
-              setAuthPage(page);
+              resetWorkspaceSession(page);
             }}
           />
         )}
@@ -2503,6 +2598,10 @@ export default function App() {
               if (page === 'groups') setGroupsInitialTab('feed');
               setMainPage(page);
             }}
+            onLogout={async () => {
+              await signOut();
+              resetWorkspaceSession('welcome');
+            }}
             onNavigateAuth={(page) => {
               if (page === 'vibe-quiz' || page === 'intent-select') {
                 setIsUpdatingProfile(true);
@@ -2517,7 +2616,8 @@ export default function App() {
                   bio: currentUser.bio,
                 });
               } else {
-                setIsUpdatingProfile(false);
+                resetWorkspaceSession(page);
+                return;
               }
               setIsAuthenticated(false);
               setAuthPage(page);
@@ -2688,6 +2788,85 @@ export default function App() {
         onClose={() => setIsSubscriptionOpen(false)}
         onUpdateSubscription={handleUpdateSubscription}
       />
+
+      {isPasswordRecovery && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Reset Password"
+          className="fixed inset-0 z-[130] bg-[#181614]/55 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (recoveryPassword.length < 6) {
+                setRecoveryStatus('Password must be at least 6 characters.');
+                return;
+              }
+              if (recoveryPassword !== recoveryConfirm) {
+                setRecoveryStatus('Passwords do not match.');
+                return;
+              }
+              setRecoverySaving(true);
+              setRecoveryStatus('');
+              const { error } = await supabase.auth.updateUser({ password: recoveryPassword });
+              setRecoverySaving(false);
+              if (error) {
+                setRecoveryStatus(error.message);
+              } else {
+                setRecoveryPassword('');
+                setRecoveryConfirm('');
+                clearPasswordRecovery();
+              }
+            }}
+            className="w-full max-w-sm bg-white rounded-[28px] p-6 shadow-2xl space-y-4 animate-fade-in"
+          >
+            <div>
+              <h2 className="text-lg font-extrabold text-[#181614]">Set New Password</h2>
+              <p className="text-xs text-[#646561] mt-0.5">
+                Enter your new LivSync password below to complete recovery.
+              </p>
+            </div>
+            <div className="space-y-2.5">
+              <input
+                type="password"
+                aria-label="New password"
+                placeholder="New password (min 6 chars)"
+                value={recoveryPassword}
+                onChange={(e) => setRecoveryPassword(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAE8E3] text-sm outline-none focus:border-[#FAA75B]"
+              />
+              <input
+                type="password"
+                aria-label="Confirm new password"
+                placeholder="Confirm new password"
+                value={recoveryConfirm}
+                onChange={(e) => setRecoveryConfirm(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAE8E3] text-sm outline-none focus:border-[#FAA75B]"
+              />
+            </div>
+            {recoveryStatus && (
+              <p className="text-xs text-rose-600 font-medium">{recoveryStatus}</p>
+            )}
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={clearPasswordRecovery}
+                className="flex-1 py-2.5 rounded-xl bg-[#F5F4F2] hover:bg-[#EAE8E3] text-xs font-bold text-[#181614]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={recoverySaving}
+                className="flex-1 py-2.5 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] text-xs font-bold disabled:opacity-50"
+              >
+                {recoverySaving ? 'Updating...' : 'Update Password'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </AppLayout>
   );
 }

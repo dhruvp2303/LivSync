@@ -30,7 +30,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
       window.location.hostname.startsWith('192.168.'));
 
   const liveShareableUrl = isLocalhost
-    ? 'https://livsync.vercel.app/#download'
+    ? 'https://livsync-aashvi.vercel.app/#download'
     : `${window.location.origin}/#download`;
 
   useEffect(() => {
@@ -74,59 +74,60 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col justify-between selection:bg-blue-500 selection:text-white font-sans">
+    <div className="min-h-screen bg-[#FAFAFB] text-[#181614] flex flex-col justify-between selection:bg-[#FAA75B] selection:text-white font-sans relative">
+      <div className="pointer-events-none fixed top-0 inset-x-0 h-72 bg-gradient-to-b from-[#FCEAD7]/40 to-transparent z-0" />
       {/* Light Navbar */}
-      <header className="border-b border-slate-200/80 bg-white/90 backdrop-blur-md sticky top-0 z-40 shadow-xs">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between">
+      <header className="border-b border-[#F1EFEA] bg-white/95 backdrop-blur-md sticky top-0 z-40 shadow-[0_4px_16px_rgba(24,22,20,0.03)]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           {/* Brand Logo */}
-          <Logo size="md" subtitle={true} onClick={onOpenWebApp} />
+          <Logo size="sm" subtitle={false} onClick={onOpenWebApp} />
 
           {/* Open Web App Action Button */}
           <button
             onClick={onOpenWebApp}
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 hover:text-blue-600 px-4 py-2 rounded-xl bg-slate-100 hover:bg-blue-50 border border-slate-200 transition-all active:scale-95"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#181614] hover:text-[#DD6F2E] px-3.5 py-2 rounded-xl bg-[#FDF1E4] hover:bg-[#FAD8B5]/60 transition-all active:scale-95 whitespace-nowrap shrink-0"
           >
-            <Globe className="h-4 w-4 text-blue-600" />
+            <Globe className="h-4 w-4 text-[#F2923E]" />
             <span>Open Web App</span>
-            <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
+            <ArrowRight className="h-3.5 w-3.5 text-[#DD6F2E]" />
           </button>
         </div>
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 md:py-14 flex flex-col items-center justify-center">
+      <main className="relative z-10 flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 md:py-14 flex flex-col items-center justify-center">
         {/* Release Pill Badge */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200/60 text-blue-700 text-xs font-bold uppercase tracking-wider mb-5 shadow-xs">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FDF1E4] text-[#DD6F2E] text-xs font-bold uppercase tracking-wider mb-5">
           <span className="flex h-2 w-2 relative">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-500 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-600" />
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FAA75B] opacity-75" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-[#F2923E]" />
           </span>
-          Official Android Release • Build v1.0.0
+          Official Android Release • Build v2.0.0
         </div>
 
         {/* Hero Headline & Subtitle */}
         <div className="text-center max-w-2xl mx-auto space-y-3">
-          <h1 className="text-4xl sm:text-5xl font-black text-slate-900 tracking-tight leading-tight">
-            Download <span className="text-blue-600">LivSync</span> for Android
+          <h1 className="text-4xl sm:text-5xl font-black text-[#181614] tracking-tight leading-tight">
+            Download <span className="text-[#F2923E]">LivSync</span> for Android
           </h1>
-          <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto leading-relaxed">
+          <p className="text-sm sm:text-base text-[#646561] max-w-xl mx-auto leading-relaxed">
             Find roommates who share your schedule, cleanliness, and lifestyle standards with deterministic compatibility scoring.
           </p>
         </div>
 
         {/* Central Card */}
-        <div className="w-full max-w-3xl mt-10 bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-10 shadow-sm relative overflow-hidden">
+        <div className="w-full max-w-3xl mt-10 bg-white rounded-[28px] p-6 sm:p-10 shadow-[0_14px_34px_rgba(24,22,20,0.06)] relative overflow-hidden">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
             {/* Left Column (7 cols) */}
             <div className="md:col-span-7 space-y-5 text-center md:text-left">
               <div className="space-y-2">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
-                  <ShieldCheck className="h-4 w-4" /> Verified Native APK (Build v1.0)
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">
+                  <ShieldCheck className="h-4 w-4" /> Verified Native APK (Build v2.0)
                 </div>
-                <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+                <h2 className="text-2xl font-black text-[#181614] tracking-tight">
                   Choose How to Run LivSync
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-600">
+                <p className="text-xs sm:text-sm text-[#646561]">
                   Install the standalone native APK on any Android phone or tablet, or open the fast browser web application.
                 </p>
               </div>
@@ -136,12 +137,12 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
                 {/* Download APK Button */}
                 <button
                   onClick={handleDownload}
-                  className="flex-1 group inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition-all duration-200 active:scale-[0.98]"
+                  className="flex-1 group inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-2xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] font-bold text-sm shadow-[0_8px_20px_rgba(250,167,91,0.32)] transition-all duration-200 active:scale-[0.98]"
                 >
                   <Download className="h-5 w-5 transition-transform group-hover:-translate-y-0.5 shrink-0" />
                   <div className="flex flex-col items-start leading-tight">
                     <span>{downloadStarted ? 'Downloading...' : 'Download APK'}</span>
-                    <span className="text-[11px] text-blue-100 font-normal">
+                    <span className="text-[11px] text-[#363E47] font-medium">
                       Direct APK File (Official)
                     </span>
                   </div>
@@ -150,12 +151,12 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
                 {/* View on Web Button */}
                 <button
                   onClick={onOpenWebApp}
-                  className="flex-1 inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-800 font-bold text-sm transition-all duration-200 active:scale-[0.98]"
+                  className="flex-1 inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-2xl bg-[#363E47] hover:bg-[#282E35] text-white font-bold text-sm transition-all duration-200 active:scale-[0.98]"
                 >
-                  <Globe className="h-5 w-5 text-blue-600 shrink-0" />
+                  <Globe className="h-5 w-5 text-[#FAA75B] shrink-0" />
                   <div className="flex flex-col items-start leading-tight">
                     <span>Open Web App</span>
-                    <span className="text-[11px] text-slate-500 font-normal">
+                    <span className="text-[11px] text-[#CBD0D6] font-normal">
                       Runs in Any Browser
                     </span>
                   </div>
@@ -163,7 +164,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
               </div>
 
               {/* Verified Badges */}
-              <div className="pt-2 flex items-center justify-center md:justify-start gap-4 text-xs text-slate-500 flex-wrap">
+              <div className="pt-2 flex items-center justify-center md:justify-start gap-4 text-xs text-[#646561] flex-wrap">
                 <span className="flex items-center gap-1.5 font-medium">
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Android 7.0+
                 </span>
@@ -173,16 +174,16 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
                 </span>
                 <span>•</span>
                 <span className="flex items-center gap-1.5 font-medium">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Safe & Verified
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Safe &amp; Verified
                 </span>
               </div>
             </div>
 
             {/* Right Column: QR Code Card (5 cols) */}
             <div className="md:col-span-5 flex flex-col items-center justify-center">
-              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col items-center text-center space-y-3 w-full max-w-[240px]">
+              <div className="bg-[#FAFAFB] rounded-[24px] p-5 flex flex-col items-center text-center space-y-3 w-full max-w-[240px]">
                 {/* QR Code Container */}
-                <div className="p-3 bg-white rounded-xl shadow-xs border border-slate-200/80 relative flex items-center justify-center">
+                <div className="p-3 bg-white rounded-2xl shadow-[0_6px_18px_rgba(24,22,20,0.06)] relative flex items-center justify-center">
                   <div className="w-36 h-36 flex items-center justify-center bg-white rounded-lg p-0.5 relative overflow-hidden">
                     {qrCodeDataUrl ? (
                       <img
@@ -191,8 +192,8 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
                         className="w-full h-full object-contain rounded-md"
                       />
                     ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center bg-slate-50 text-slate-400 text-xs gap-2">
-                        <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                      <div className="w-full h-full flex flex-col items-center justify-center bg-[#FAFAFB] text-[#8E8F8B] text-xs gap-2">
+                        <div className="w-6 h-6 border-2 border-[#FAA75B] border-t-transparent rounded-full animate-spin" />
                         <span>Generating QR...</span>
                       </div>
                     )}
@@ -200,17 +201,17 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
                 </div>
 
                 <div className="space-y-1.5 w-full">
-                  <div className="text-xs font-bold text-slate-800 flex items-center justify-center gap-1.5">
-                    <Smartphone className="h-3.5 w-3.5 text-blue-600" /> Scan with Your Phone
+                  <div className="text-xs font-bold text-[#181614] flex items-center justify-center gap-1.5">
+                    <Smartphone className="h-3.5 w-3.5 text-[#F2923E]" /> Scan with Your Phone
                   </div>
-                  <p className="text-[10px] text-slate-500 leading-tight">
+                  <p className="text-[10px] text-[#646561] leading-tight">
                     Point your phone camera at this code to download directly on mobile
                   </p>
 
                   {/* Copy Link Button */}
                   <button
                     onClick={handleCopyLink}
-                    className="w-full mt-2 py-1.5 px-2.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold border border-blue-200/70 inline-flex items-center justify-center gap-1.5 transition-colors active:scale-95"
+                    className="w-full mt-2 py-1.5 px-2.5 rounded-xl bg-[#FDF1E4] hover:bg-[#FAD8B5]/60 text-[#DD6F2E] text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors active:scale-95"
                     title="Copy shareable download link"
                   >
                     {copiedLink ? (
@@ -233,49 +234,49 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
 
         {/* 3 Steps Installation Guide */}
         <section className="w-full max-w-3xl mt-10 space-y-4">
-          <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider text-center">
+          <h3 className="text-xs font-bold text-[#8E8F8B] uppercase tracking-wider text-center">
             How to Install on Android in 3 Simple Steps
           </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
             {/* Step 1 */}
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-2 shadow-xs">
+            <div className="bg-white rounded-[22px] p-5 space-y-2 shadow-[0_8px_22px_rgba(24,22,20,0.04)]">
               <div className="flex items-center justify-between">
-                <span className="h-6 w-6 rounded-lg bg-blue-50 border border-blue-200 text-blue-600 font-bold text-xs flex items-center justify-center">
+                <span className="h-6 w-6 rounded-lg bg-[#FDF1E4] text-[#DD6F2E] font-bold text-xs flex items-center justify-center">
                   1
                 </span>
-                <Download className="h-4 w-4 text-slate-400" />
+                <Download className="h-4 w-4 text-[#8E8F8B]" />
               </div>
-              <h4 className="font-bold text-xs text-slate-900">Download APK</h4>
-              <p className="text-[11px] text-slate-500 leading-relaxed">
+              <h4 className="font-bold text-xs text-[#181614]">Download APK</h4>
+              <p className="text-[11px] text-[#646561] leading-relaxed">
                 Click Download APK above. When browser shows file security prompt, select <strong>Download anyway</strong>.
               </p>
             </div>
 
             {/* Step 2 */}
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-2 shadow-xs">
+            <div className="bg-white rounded-[22px] p-5 space-y-2 shadow-[0_8px_22px_rgba(24,22,20,0.04)]">
               <div className="flex items-center justify-between">
-                <span className="h-6 w-6 rounded-lg bg-blue-50 border border-blue-200 text-blue-600 font-bold text-xs flex items-center justify-center">
+                <span className="h-6 w-6 rounded-lg bg-[#FDF1E4] text-[#DD6F2E] font-bold text-xs flex items-center justify-center">
                   2
                 </span>
-                <Lock className="h-4 w-4 text-slate-400" />
+                <Lock className="h-4 w-4 text-[#8E8F8B]" />
               </div>
-              <h4 className="font-bold text-xs text-slate-900">Allow Installation</h4>
-              <p className="text-[11px] text-slate-500 leading-relaxed">
+              <h4 className="font-bold text-xs text-[#181614]">Allow Installation</h4>
+              <p className="text-[11px] text-[#646561] leading-relaxed">
                 Open downloaded file. If Android settings prompt appears, enable <strong>Allow from this source</strong>.
               </p>
             </div>
 
             {/* Step 3 */}
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-2 shadow-xs">
+            <div className="bg-white rounded-[22px] p-5 space-y-2 shadow-[0_8px_22px_rgba(24,22,20,0.04)]">
               <div className="flex items-center justify-between">
-                <span className="h-6 w-6 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-xs flex items-center justify-center">
+                <span className="h-6 w-6 rounded-lg bg-emerald-50 text-emerald-700 font-bold text-xs flex items-center justify-center">
                   3
                 </span>
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />
               </div>
-              <h4 className="font-bold text-xs text-slate-900">Launch & Discover</h4>
-              <p className="text-[11px] text-slate-500 leading-relaxed">
+              <h4 className="font-bold text-xs text-[#181614]">Launch &amp; Discover</h4>
+              <p className="text-[11px] text-[#646561] leading-relaxed">
                 Tap <strong>Install</strong>, open LivSync, and start exploring genuine, verified roommates in your city!
               </p>
             </div>
@@ -283,35 +284,35 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
         </section>
 
         {/* Feature Highlights Grid */}
-        <section className="w-full max-w-3xl mt-10 pt-6 border-t border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-          <div className="p-3 bg-white rounded-xl border border-slate-200/80 shadow-xs">
-            <div className="text-lg font-black text-slate-900">100%</div>
-            <div className="text-[11px] text-slate-500">Deterministic Scoring</div>
+        <section className="w-full max-w-3xl mt-10 pt-6 border-t border-[#F1EFEA] grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+          <div className="p-3 bg-white rounded-2xl shadow-[0_6px_18px_rgba(24,22,20,0.04)]">
+            <div className="text-lg font-black text-[#181614]">100%</div>
+            <div className="text-[11px] text-[#646561]">Deterministic Scoring</div>
           </div>
-          <div className="p-3 bg-white rounded-xl border border-slate-200/80 shadow-xs">
+          <div className="p-3 bg-white rounded-2xl shadow-[0_6px_18px_rgba(24,22,20,0.04)]">
             <div className="text-lg font-black text-emerald-600">Zero</div>
-            <div className="text-[11px] text-slate-500">Public Phone Leaks</div>
+            <div className="text-[11px] text-[#646561]">Public Phone Leaks</div>
           </div>
-          <div className="p-3 bg-white rounded-xl border border-slate-200/80 shadow-xs">
-            <div className="text-lg font-black text-blue-600">~26.7 MB</div>
-            <div className="text-[11px] text-slate-500">Lightweight APK</div>
+          <div className="p-3 bg-white rounded-2xl shadow-[0_6px_18px_rgba(24,22,20,0.04)]">
+            <div className="text-lg font-black text-[#DD6F2E]">~26.7 MB</div>
+            <div className="text-[11px] text-[#646561]">Lightweight APK</div>
           </div>
-          <div className="p-3 bg-white rounded-xl border border-slate-200/80 shadow-xs">
-            <div className="text-lg font-black text-amber-600">7.0+</div>
-            <div className="text-[11px] text-slate-500">Android Supported</div>
+          <div className="p-3 bg-white rounded-2xl shadow-[0_6px_18px_rgba(24,22,20,0.04)]">
+            <div className="text-lg font-black text-[#363E47]">7.0+</div>
+            <div className="text-[11px] text-[#646561]">Android Supported</div>
           </div>
         </section>
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
+      <footer className="border-t border-[#F1EFEA] bg-white py-6 text-center text-xs text-[#646561]">
         <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p>© 2026 LivSync Technologies. All rights reserved.</p>
-          <div className="flex items-center gap-4 text-slate-500 font-medium">
+          <div className="flex items-center gap-4 text-[#646561] font-medium">
             <button
               type="button"
               onClick={onOpenWebApp}
-              className="hover:text-blue-600 transition"
+              className="hover:text-[#DD6F2E] transition"
             >
               Open Web App
             </button>

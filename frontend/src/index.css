@@ -11,8 +11,8 @@
 
 body {
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: #F4F7FA;
-  color: #0F172A;
+  background-color: #FAFAFB;
+  color: #181614;
   overflow-x: hidden;
   margin: 0;
   padding: 0;
@@ -22,7 +22,7 @@ body {
 
 html {
   scroll-behavior: smooth;
-  background-color: #F4F7FA;
+  background-color: #FAFAFB;
 }
 
 /* Safe area insets for notched phones */
@@ -71,7 +71,7 @@ input[type='range'] {
   appearance: none;
   height: 6px;
   border-radius: 6px;
-  background: #E2E8F0;
+  background: #EFECE8;
   outline: none;
   cursor: pointer;
 }
@@ -82,10 +82,10 @@ input[type='range']::-webkit-slider-thumb {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #1D7AFC;
+  background: #FAA75B;
   cursor: pointer;
   border: 2px solid white;
-  box-shadow: 0 1px 4px rgba(29, 122, 252, 0.25);
+  box-shadow: 0 2px 8px rgba(250, 167, 91, 0.4);
 }
 
 /* Hide scrollbars cleanly for horizontal pill rows */
@@ -99,8 +99,19 @@ input[type='range']::-webkit-slider-thumb {
 
 /* Keyboard focus accessibility */
 :focus-visible {
-  outline: 2px solid #1D7AFC;
+  outline: 2px solid #FAA75B;
   outline-offset: 2px;
+}
+
+/* Monochrome architectural street map look (Dribbble booking style) */
+.dribbble-map-tiles .leaflet-tile-pane {
+  filter: grayscale(100%) contrast(92%) brightness(106%);
+}
+
+/* Elevated borderless surface utility */
+.dribbble-card {
+  background: #FFFFFF;
+  box-shadow: 0 10px 30px rgba(24, 22, 20, 0.05);
 }
 
 /* Respect reduced motion OS preferences */

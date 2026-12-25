@@ -25,29 +25,29 @@ export function DailySuggestionsStrip({
 }: Props) {
   return (
     <section className="px-4 sm:px-6 mt-3">
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
-        <div className="flex items-center justify-between gap-2 mb-2.5">
+      <div className="bg-white rounded-[24px] p-4 shadow-[0_10px_28px_rgba(24,22,20,0.05)]">
+        <div className="flex items-center justify-between gap-2 mb-3">
           <div>
-            <h2 className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+            <h2 className="text-xs font-extrabold text-[#181614] flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#F2923E]" />
               <span>Daily Match Suggestions</span>
             </h2>
-            <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
-              <Calendar className="w-3 h-3 text-slate-400" />
+            <p className="text-[11px] text-[#646561] flex items-center gap-1 mt-0.5">
+              <Calendar className="w-3 h-3 text-[#8E8F8B]" />
               <span>Refreshed for {dateKey} based on compatibility &amp; move-in fit</span>
             </p>
           </div>
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 shrink-0">
+          <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#FDF1E4] text-[#DD6F2E] shrink-0">
             {suggestions.length} picks
           </span>
         </div>
 
         {suggestions.length === 0 ? (
-          <div className="py-4 px-3 rounded-xl bg-slate-50 border border-slate-100 text-center text-xs text-slate-500">
+          <div className="py-4 px-3 rounded-[18px] bg-[#FAFAFB] text-center text-xs text-[#646561]">
             You&apos;ve reviewed today&apos;s daily suggestions. A fresh set is curated every day based on your updated preferences.
           </div>
         ) : (
-          <div className="flex gap-2.5 overflow-x-auto pb-1 scrollbar-none">
+          <div className="flex gap-3 overflow-x-auto pb-1 scrollbar-none">
             {suggestions.map(({ candidate, suggestionReason }) => {
               const { profile, vibeMatch } = candidate;
               const isHasPlace = profile.intent === 'has-place';
@@ -65,27 +65,27 @@ export function DailySuggestionsStrip({
                 <div
                   key={profile.id}
                   onClick={() => onViewProfile(candidate)}
-                  className="w-64 shrink-0 rounded-2xl border border-slate-200/90 bg-slate-50/60 hover:bg-white hover:border-blue-200 p-3 flex flex-col justify-between cursor-pointer transition-all"
+                  className="w-64 shrink-0 rounded-[20px] bg-[#FAFAFB] hover:bg-white border border-[#F1EFEA] hover:border-[#FAD8B5] p-3.5 flex flex-col justify-between cursor-pointer transition-all hover:shadow-[0_10px_24px_rgba(24,22,20,0.06)]"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <Avatar
                           src={profile.avatarUrl || undefined}
                           name={profile.displayName}
                           size="sm"
-                          className="w-9 h-9 rounded-full shrink-0"
+                          className="w-9 h-9 rounded-full shrink-0 ring-2 ring-white"
                         />
                         <div className="min-w-0">
                           <div className="flex items-center gap-1">
-                            <p className="text-xs font-bold text-slate-900 truncate">
+                            <p className="text-xs font-bold text-[#181614] truncate">
                               {profile.displayName}
                             </p>
                             {isVerified && (
                               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                             )}
                           </div>
-                          <p className="text-[10px] text-slate-500 truncate">
+                          <p className="text-[10px] text-[#646561] truncate">
                             {isHasPlace
                               ? profile.roomInfo?.locality || profile.city
                               : profile.city}
@@ -99,37 +99,37 @@ export function DailySuggestionsStrip({
                           e.stopPropagation();
                           onDismiss(profile.id);
                         }}
-                        className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 shrink-0"
+                        className="p-1 rounded-lg text-[#8E8F8B] hover:text-[#181614] hover:bg-[#F1EFEA] shrink-0"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
 
-                    <div className="mt-2 flex items-center justify-between text-[11px]">
-                      <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                    <div className="mt-2.5 flex items-center justify-between text-[11px]">
+                      <span className="font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
                         {vibeMatch.overallScore}% Fit
                       </span>
-                      <span className="font-bold text-blue-600">
+                      <span className="font-bold text-[#DD6F2E]">
                         {showBudget || isHasPlace ? `₹${price.toLocaleString()}/mo` : 'Private'}
                       </span>
                     </div>
 
-                    <p className="text-[11px] text-slate-600 mt-2 line-clamp-2 leading-snug">
+                    <p className="text-[11px] text-[#646561] mt-2 line-clamp-2 leading-snug">
                       {suggestionReason}
                     </p>
                   </div>
 
-                  <div className="mt-2.5 pt-2 border-t border-slate-200/70 flex items-center gap-1.5">
+                  <div className="mt-3 pt-2.5 border-t border-[#F1EFEA] flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         onSaveOrInterested(candidate);
                       }}
-                      className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition ${
+                      className={`flex-1 py-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition ${
                         isSaved
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-blue-50 text-blue-700 hover:bg-blue-100'
+                          ? 'bg-[#FAA75B] text-white shadow-[0_4px_12px_rgba(250,167,91,0.3)]'
+                          : 'bg-[#FDF1E4] text-[#DD6F2E] hover:bg-[#FAD8B5]/60'
                       }`}
                     >
                       <Heart className={`w-3 h-3 ${isSaved ? 'fill-white' : ''}`} />
@@ -141,10 +141,10 @@ export function DailySuggestionsStrip({
                         e.stopPropagation();
                         onToggleCompare(profile.id);
                       }}
-                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition ${
+                      className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition ${
                         isCompared
-                          ? 'bg-slate-900 text-white'
-                          : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                          ? 'bg-[#363E47] text-white'
+                          : 'bg-white border border-[#EAE8E3] text-[#181614] hover:bg-[#F5F4F2]'
                       }`}
                     >
                       {isCompared ? 'Compare ✓' : 'Compare'}

@@ -33,11 +33,11 @@ interface TagProps {
 
 export function Tag({ label, variant = 'default', className = '' }: TagProps) {
   const variants = {
-    default: 'bg-slate-100 text-slate-600',
-    blue: 'bg-blue-50 text-blue-600',
-    purple: 'bg-[#1D7AFC]/10 text-[#1D7AFC]',
+    default: 'bg-[#F5F4F2] text-[#646561]',
+    blue: 'bg-[#FDF1E4] text-[#DD6F2E]',
+    purple: 'bg-[#363E47]/10 text-[#363E47]',
     green: 'bg-emerald-50 text-emerald-700',
-    amber: 'bg-amber-50 text-amber-700',
+    amber: 'bg-[#FDF1E4] text-[#DD6F2E]',
   };
 
   return (

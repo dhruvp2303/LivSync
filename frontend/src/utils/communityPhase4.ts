@@ -131,11 +131,10 @@ export function generateConversationIcebreakers(
   }
 
   if (currentUser.sleepSchedule === partner.sleepSchedule) {
+    const scheduleLabel = partner.sleepSchedule.replace('-', ' ');
+    const article = /^[aeiou]/i.test(scheduleLabel) ? 'an' : 'a';
     starters.push(
-      `Looks like we both follow a ${partner.sleepSchedule.replace(
-        '-',
-        ' '
-      )} schedule! How do you usually split kitchen & quiet hours with flatmates?`
+      `Looks like we both follow ${article} ${scheduleLabel} schedule! How do you usually split kitchen & quiet hours with flatmates?`
     );
   } else {
     starters.push(

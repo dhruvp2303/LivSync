@@ -68,7 +68,7 @@ export const SEED_COMMUNITY_POSTS: CommunityPostItem[] = [
     authorName: 'Ishaan Roy',
     authorCity: 'Bengaluru',
     authorAvatar:
-      'https://images.unsplash.com/photo-1480429370139-e0132c086e2a?w=400&auto=format&fit=crop&q=80',
+      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&auto=format&fit=crop&q=80',
     postType: 'discussion',
     category: 'Local Tip',
     city: 'Bengaluru',

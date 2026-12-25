@@ -90,6 +90,7 @@ interface Props {
   onUnblockUser?: (userId: string) => void;
   onUpdateUser: (updated: UserProfile) => void;
   onNavigateAuth: (page: AuthPage) => void;
+  onLogout?: () => Promise<void> | void;
   onNavigatePage?: (page: Page) => void;
   onOpenMyHome?: () => void;
 }
@@ -120,6 +121,7 @@ export function ProfilePage({
   onUnblockUser,
   onUpdateUser,
   onNavigateAuth,
+  onLogout,
   onNavigatePage,
   onOpenMyHome,
 }: Props) {
@@ -271,28 +273,28 @@ export function ProfilePage({
     setTimeout(() => setSavedSuccess(false), 2500);
   };
 
-  // ── MY LISTINGS VIEW (Reference Image 3 Top-Right) ──
+  // ── MY LISTINGS VIEW ──
   if (subView === 'listings') {
     const shown = listingsTab === 'active' ? activeListings : draftListings;
     return (
-      <div className="min-h-screen bg-[#F4F7FA] pb-28 text-slate-900">
-        <div className="px-4 sm:px-6 pt-5 pb-3 bg-white border-b border-slate-200/80">
+      <div className="min-h-screen bg-[#FAFAFB] pb-28 text-[#181614]">
+        <div className="px-4 sm:px-6 pt-5 pb-3 bg-white border-b border-[#F1EFEA]">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setSubView('menu')}
-                className="p-1.5 -ml-1.5 rounded-xl text-slate-600 hover:bg-slate-100"
+                className="p-1.5 -ml-1.5 rounded-xl text-[#181614] hover:bg-[#F5F4F2]"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
-              <h1 className="text-lg font-extrabold text-slate-900">My listings</h1>
+              <h1 className="text-lg font-extrabold text-[#181614]">My listings</h1>
             </div>
             {onOpenCreatePost && (
               <button
                 type="button"
                 onClick={onOpenCreatePost}
-                className="px-3 py-1.5 rounded-xl bg-[#1D7AFC] text-white text-xs font-bold"
+                className="px-3.5 py-1.5 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] text-xs font-bold shadow-xs"
               >
                 + New
               </button>
@@ -303,10 +305,10 @@ export function ProfilePage({
             <button
               type="button"
               onClick={() => setListingsTab('active')}
-              className={`py-2 rounded-xl text-xs font-bold border transition ${
+              className={`py-2 rounded-xl text-xs font-bold transition ${
                 listingsTab === 'active'
-                  ? 'bg-blue-50 border-blue-500 text-blue-600'
-                  : 'bg-white border-slate-200 text-slate-500'
+                  ? 'bg-[#FAA75B] text-[#181614] shadow-[0_4px_12px_rgba(250,167,91,0.3)]'
+                  : 'bg-[#F5F4F2] text-[#646561]'
               }`}
             >
               Active ({activeListings.length})
@@ -314,10 +316,10 @@ export function ProfilePage({
             <button
               type="button"
               onClick={() => setListingsTab('draft')}
-              className={`py-2 rounded-xl text-xs font-bold border transition ${
+              className={`py-2 rounded-xl text-xs font-bold transition ${
                 listingsTab === 'draft'
-                  ? 'bg-blue-50 border-blue-500 text-blue-600'
-                  : 'bg-white border-slate-200 text-slate-500'
+                  ? 'bg-[#FAA75B] text-[#181614] shadow-[0_4px_12px_rgba(250,167,91,0.3)]'
+                  : 'bg-[#F5F4F2] text-[#646561]'
               }`}
             >
               Draft ({draftListings.length})
@@ -327,12 +329,12 @@ export function ProfilePage({
 
         <div className="px-4 sm:px-6 mt-4 space-y-3.5">
           {shown.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-10 text-center space-y-3">
-              <Home className="w-8 h-8 text-slate-300 mx-auto" />
-              <p className="text-sm font-bold text-slate-800">
+            <div className="bg-white rounded-[24px] p-10 text-center space-y-3 shadow-[0_10px_28px_rgba(24,22,20,0.05)]">
+              <Home className="w-8 h-8 text-[#D6D3CB] mx-auto" />
+              <p className="text-sm font-bold text-[#181614]">
                 No {listingsTab} listings yet
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#646561]">
                 Tap &ldquo;+ New&rdquo; or use the center + button to share a room, roommate post, or event.
               </p>
             </div>
@@ -340,15 +342,15 @@ export function ProfilePage({
             shown.map((item) => (
               <div
                 key={item.id}
-                className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs"
+                className="bg-white rounded-[24px] overflow-hidden shadow-[0_10px_28px_rgba(24,22,20,0.05)]"
               >
-                <div className="relative h-44 bg-slate-100">
+                <div className="relative h-44 bg-[#F5F4F2]">
                   <img
                     src={item.photoUrl}
                     alt={item.title}
                     className="w-full h-full object-cover"
                   />
-                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/95 text-[11px] font-bold text-blue-600 capitalize">
+                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/95 text-[11px] font-bold text-[#DD6F2E] capitalize">
                     {item.type}
                   </span>
                   <div className="absolute top-3 right-3 flex gap-1.5">
@@ -356,7 +358,7 @@ export function ProfilePage({
                       <button
                         type="button"
                         onClick={() => onEditListing(item)}
-                        className="px-2.5 py-1 rounded-full bg-white/95 text-[11px] font-bold text-slate-800 shadow hover:bg-blue-50 hover:text-blue-600"
+                        className="px-2.5 py-1 rounded-full bg-white/95 text-[11px] font-bold text-[#181614] shadow hover:bg-[#FDF1E4] hover:text-[#DD6F2E]"
                       >
                         Edit
                       </button>
@@ -365,7 +367,7 @@ export function ProfilePage({
                       <button
                         type="button"
                         onClick={() => onToggleListingStatus(item.id)}
-                        className="px-2.5 py-1 rounded-full bg-white/95 text-[11px] font-bold text-slate-800 shadow hover:bg-blue-50 hover:text-blue-600"
+                        className="px-2.5 py-1 rounded-full bg-white/95 text-[11px] font-bold text-[#181614] shadow hover:bg-[#FDF1E4] hover:text-[#DD6F2E]"
                       >
                         {item.status === 'active' ? 'Move to draft' : 'Publish'}
                       </button>
@@ -384,7 +386,7 @@ export function ProfilePage({
                 </div>
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
+                    <h3 className="text-sm font-bold text-[#181614]">{item.title}</h3>
                     {item.verificationStatus === 'approved' ? (
                       <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full shrink-0">
                         Verified
@@ -405,20 +407,20 @@ export function ProfilePage({
                             level: item.verificationLevel,
                           })
                         }
-                        className="text-[10px] font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded-full shrink-0"
+                        className="text-[10px] font-bold text-[#DD6F2E] bg-[#FDF1E4] hover:bg-[#FAD8B5]/60 px-2.5 py-0.5 rounded-full shrink-0"
                       >
                         Verify Listing
                       </button>
                     )}
                   </div>
-                  <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
-                    <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                  <p className="text-xs text-[#646561] flex items-center gap-1 mt-1">
+                    <MapPin className="w-3.5 h-3.5 text-[#FAA75B]" />
                     <span>
                       {item.locality}, {item.city}
                     </span>
                   </p>
-                  <p className="text-xs text-slate-400 mt-1 line-clamp-1">{item.description}</p>
-                  <p className="text-xs font-extrabold text-blue-600 mt-2">
+                  <p className="text-xs text-[#8E8F8B] mt-1 line-clamp-1">{item.description}</p>
+                  <p className="text-xs font-extrabold text-[#DD6F2E] mt-2">
                     {item.price === 0 ? 'Free' : `₹${item.price.toLocaleString()} /month`}
                   </p>
 
@@ -431,18 +433,18 @@ export function ProfilePage({
                       inquiries: currentUser.isDemo ? 3 : 0,
                     };
                     return (
-                      <div className="mt-3 pt-2.5 border-t border-slate-100 grid grid-cols-3 gap-2 text-center text-[11px]">
-                        <div className="p-1.5 rounded-lg bg-slate-50">
-                          <p className="font-extrabold text-slate-900">{m.views}</p>
-                          <p className="text-[10px] text-slate-500">Views</p>
+                      <div className="mt-3 pt-2.5 border-t border-[#F1EFEA] grid grid-cols-3 gap-2 text-center text-[11px]">
+                        <div className="p-1.5 rounded-xl bg-[#FAFAFB]">
+                          <p className="font-extrabold text-[#181614]">{m.views}</p>
+                          <p className="text-[10px] text-[#8E8F8B]">Views</p>
                         </div>
-                        <div className="p-1.5 rounded-lg bg-slate-50">
-                          <p className="font-extrabold text-slate-900">{m.saves}</p>
-                          <p className="text-[10px] text-slate-500">Saves</p>
+                        <div className="p-1.5 rounded-xl bg-[#FAFAFB]">
+                          <p className="font-extrabold text-[#181614]">{m.saves}</p>
+                          <p className="text-[10px] text-[#8E8F8B]">Saves</p>
                         </div>
-                        <div className="p-1.5 rounded-lg bg-slate-50">
-                          <p className="font-extrabold text-blue-600">{m.inquiries}</p>
-                          <p className="text-[10px] text-slate-500">Inquiries</p>
+                        <div className="p-1.5 rounded-xl bg-[#FAFAFB]">
+                          <p className="font-extrabold text-[#DD6F2E]">{m.inquiries}</p>
+                          <p className="text-[10px] text-[#8E8F8B]">Inquiries</p>
                         </div>
                       </div>
                     );
@@ -455,24 +457,24 @@ export function ProfilePage({
 
         {/* Delete Account Confirmation Modal */}
         {showDeleteConfirm && (
-          <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-            <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl border border-slate-200 space-y-3.5 animate-fade-in">
+          <div className="fixed inset-0 z-[120] flex items-center justify-center bg-[#181614]/50 backdrop-blur-xs p-4">
+            <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-3.5 animate-fade-in">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2 text-rose-600">
                   <Trash2 className="w-4 h-4 shrink-0" />
-                  <h3 className="text-sm font-extrabold text-slate-900">
+                  <h3 className="text-sm font-extrabold text-[#181614]">
                     {currentUser.isDemo ? 'Log Demo Deletion Request?' : 'Permanently Delete Account?'}
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowDeleteConfirm(false)}
-                  className="p-1 rounded-full text-slate-400 hover:bg-slate-100"
+                  className="p-1 rounded-full text-[#8E8F8B] hover:bg-[#F5F4F2] hover:text-[#181614]"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-[#646561] leading-relaxed">
                 {currentUser.isDemo
                   ? 'This records a sample deletion request in your Demo history without removing demo preview profiles.'
                   : 'This will permanently delete your LivSync profile, preferences, listings, and messages. This action cannot be undone.'}
@@ -482,7 +484,7 @@ export function ProfilePage({
                   type="button"
                   disabled={deletingAccount}
                   onClick={() => setShowDeleteConfirm(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                  className="flex-1 py-2.5 rounded-xl bg-[#F5F4F2] hover:bg-[#EAE8E3] text-xs font-bold text-[#181614]"
                 >
                   Cancel
                 </button>
@@ -496,8 +498,12 @@ export function ProfilePage({
                       const { error } = await deleteCurrentAccount();
                       setDeletingAccount(false);
                       setShowDeleteConfirm(false);
-                      if (!error) onNavigateAuth('welcome');
-                      else setSaveError(error);
+                      if (!error) {
+                        if (onLogout) await onLogout();
+                        else onNavigateAuth('welcome');
+                      } else {
+                        setSaveError(error);
+                      }
                     } else {
                       setDeletingAccount(false);
                       setShowDeleteConfirm(false);
@@ -581,22 +587,22 @@ export function ProfilePage({
     };
 
     return (
-      <div className="min-h-screen bg-[#F4F7FA] pb-28 text-slate-900">
-        <div className="px-4 sm:px-6 pt-5 pb-3 bg-white border-b border-slate-200/80 flex items-center justify-between">
+      <div className="min-h-screen bg-[#FAFAFB] pb-28 text-[#181614]">
+        <div className="px-4 sm:px-6 pt-5 pb-3 bg-white border-b border-[#F1EFEA] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => setSubView('menu')}
-              className="p-1.5 -ml-1.5 rounded-xl text-slate-600 hover:bg-slate-100"
+              className="p-1.5 -ml-1.5 rounded-xl text-[#181614] hover:bg-[#F5F4F2]"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
-            <h1 className="text-lg font-extrabold text-slate-900">Trust, Privacy &amp; Filters</h1>
+            <h1 className="text-lg font-extrabold text-[#181614]">Trust, Privacy &amp; Filters</h1>
           </div>
           <button
             type="button"
             onClick={() => setShowPrivacyPreview(true)}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue-50 text-blue-600 text-xs font-bold"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FDF1E4] text-[#DD6F2E] text-xs font-bold"
           >
             <Eye className="w-3.5 h-3.5" />
             <span>Preview</span>
@@ -605,11 +611,11 @@ export function ProfilePage({
 
         <div className="px-4 sm:px-6 mt-4 space-y-5">
           {/* Profile Verification */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-3">
+          <div className="bg-white rounded-[24px] p-4 shadow-[0_10px_28px_rgba(24,22,20,0.05)] space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-blue-600" />
-                <h2 className="text-sm font-bold text-slate-900">Profile Verification</h2>
+                <ShieldCheck className="w-4 h-4 text-[#FAA75B]" />
+                <h2 className="text-sm font-bold text-[#181614]">Profile Verification</h2>
               </div>
               <span
                 className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full capitalize ${
@@ -617,13 +623,13 @@ export function ProfilePage({
                     ? 'bg-emerald-50 text-emerald-700'
                     : currentUser.verificationStatus === 'pending'
                     ? 'bg-amber-50 text-amber-700'
-                    : 'bg-slate-100 text-slate-600'
+                    : 'bg-[#F5F4F2] text-[#646561]'
                 }`}
               >
                 {currentUser.verificationStatus || 'unverified'}
               </span>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#646561]">
               Verify your contact or ID to display an explicit verification badge on Discover.
             </p>
             <button
@@ -637,7 +643,7 @@ export function ProfilePage({
                   level: currentUser.verificationLevel,
                 })
               }
-              className="w-full py-2.5 rounded-xl bg-[#1D7AFC] hover:bg-blue-700 text-white text-xs font-bold transition"
+              className="w-full py-2.5 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] text-xs font-bold shadow-[0_6px_16px_rgba(250,167,91,0.3)] transition"
             >
               {currentUser.verificationStatus === 'pending'
                 ? 'Update Verification Submission'
@@ -646,10 +652,10 @@ export function ProfilePage({
           </div>
 
           {/* Privacy Controls */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-3">
+          <div className="bg-white rounded-[24px] p-4 shadow-[0_10px_28px_rgba(24,22,20,0.05)] space-y-3">
             <div className="flex items-center gap-2">
-              <Lock className="w-4 h-4 text-blue-600" />
-              <h2 className="text-sm font-bold text-slate-900">Privacy Controls</h2>
+              <Lock className="w-4 h-4 text-[#FAA75B]" />
+              <h2 className="text-sm font-bold text-[#181614]">Privacy Controls</h2>
             </div>
             {(
               [
@@ -660,12 +666,12 @@ export function ProfilePage({
               ] as const
             ).map(([key, label]) => (
               <div key={key} className="flex items-center justify-between py-1">
-                <span className="text-xs text-slate-700 font-medium">{label}</span>
+                <span className="text-xs text-[#181614] font-medium">{label}</span>
                 <button
                   type="button"
                   onClick={() => updatePrivacy(key)}
                   className={`w-10 h-5 rounded-full transition-colors relative shrink-0 ${
-                    privacy[key] ? 'bg-[#1D7AFC]' : 'bg-slate-200'
+                    privacy[key] ? 'bg-[#FAA75B]' : 'bg-[#EAE8E3]'
                   }`}
                 >
                   <div
@@ -679,27 +685,27 @@ export function ProfilePage({
           </div>
 
           {/* Move-in Date & Dealbreakers */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-3">
+          <div className="bg-white rounded-[24px] p-4 shadow-[0_10px_28px_rgba(24,22,20,0.05)] space-y-3">
             <div className="flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-blue-600" />
-              <h2 className="text-sm font-bold text-slate-900">
+              <Sliders className="w-4 h-4 text-[#FAA75B]" />
+              <h2 className="text-sm font-bold text-[#181614]">
                 Move-In Timing &amp; Match Dealbreakers
               </h2>
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
+                <label className="text-[10px] font-bold uppercase text-[#8E8F8B] block mb-1">
                   Target Move-in Date
                 </label>
                 <input
                   type="date"
                   value={currentUser.moveInDate || ''}
                   onChange={(e) => onUpdateUser({ ...currentUser, moveInDate: e.target.value })}
-                  className="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs outline-none"
+                  className="w-full px-2.5 py-2 rounded-xl border border-[#EAE8E3] text-xs outline-none focus:border-[#FAA75B]"
                 />
               </div>
               <div>
-                <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
+                <label className="text-[10px] font-bold uppercase text-[#8E8F8B] block mb-1">
                   Stay Duration (mo)
                 </label>
                 <input
@@ -710,7 +716,7 @@ export function ProfilePage({
                   onChange={(e) =>
                     onUpdateUser({ ...currentUser, stayDurationMonths: Number(e.target.value) })
                   }
-                  className="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs outline-none"
+                  className="w-full px-2.5 py-2 rounded-xl border border-[#EAE8E3] text-xs outline-none focus:border-[#FAA75B]"
                 />
               </div>
             </div>
@@ -724,12 +730,12 @@ export function ProfilePage({
               ] as const
             ).map(([key, label]) => (
               <div key={key} className="flex items-center justify-between py-1">
-                <span className="text-xs text-slate-700 font-medium">{label}</span>
+                <span className="text-xs text-[#181614] font-medium">{label}</span>
                 <button
                   type="button"
                   onClick={() => updateDealbreaker(key)}
                   className={`w-10 h-5 rounded-full transition-colors relative shrink-0 ${
-                    dealbreakers[key] ? 'bg-[#1D7AFC]' : 'bg-slate-200'
+                    dealbreakers[key] ? 'bg-[#FAA75B]' : 'bg-[#EAE8E3]'
                   }`}
                 >
                   <div
@@ -743,26 +749,26 @@ export function ProfilePage({
           </div>
 
           {/* Blocked Users */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-2.5">
+          <div className="bg-white rounded-[24px] p-4 shadow-[0_10px_28px_rgba(24,22,20,0.05)] space-y-2.5">
             <div className="flex items-center gap-2">
               <Ban className="w-4 h-4 text-rose-600" />
-              <h2 className="text-sm font-bold text-slate-900">
+              <h2 className="text-sm font-bold text-[#181614]">
                 Blocked Users ({blockedUsers.length})
               </h2>
             </div>
             {blockedUsers.length === 0 ? (
-              <p className="text-xs text-slate-400">You have not blocked anyone.</p>
+              <p className="text-xs text-[#8E8F8B]">You have not blocked anyone.</p>
             ) : (
               blockedUsers.map((b) => (
                 <div
                   key={b.id}
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs"
+                  className="flex items-center justify-between p-2.5 rounded-xl bg-[#FAFAFB] text-xs"
                 >
-                  <span className="font-semibold text-slate-800">{b.name}</span>
+                  <span className="font-semibold text-[#181614]">{b.name}</span>
                   <button
                     type="button"
                     onClick={() => onUnblockUser?.(b.id)}
-                    className="text-blue-600 font-bold hover:underline"
+                    className="text-[#DD6F2E] font-bold hover:underline"
                   >
                     Unblock
                   </button>
@@ -772,17 +778,17 @@ export function ProfilePage({
           </div>
 
             {/* Account & Data Management (Feature 63) */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-3">
+            <div className="bg-white rounded-[24px] p-4 shadow-[0_10px_28px_rgba(24,22,20,0.05)] space-y-3">
               <div>
-                <h2 className="text-sm font-bold text-slate-900">Account &amp; Data Management</h2>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <h2 className="text-sm font-bold text-[#181614]">Account &amp; Data Management</h2>
+                <p className="text-[11px] text-[#646561] mt-0.5">
                   Manage your data consent preferences, export your authorized history, or request
                   account deletion.
                 </p>
               </div>
-              <div className="space-y-2 py-2 border-y border-slate-100">
+              <div className="space-y-2 py-2 border-y border-[#F1EFEA]">
                 <label className="flex items-center justify-between gap-3 cursor-pointer">
-                  <span className="text-xs font-medium text-slate-700">
+                  <span className="text-xs font-medium text-[#181614]">
                     Compatibility matching data consent
                   </span>
                   <input
@@ -794,11 +800,11 @@ export function ProfilePage({
                     onChange={(e) =>
                       localStorage.setItem('livsync_consent_matching', String(e.target.checked))
                     }
-                    className="w-4 h-4 accent-blue-600 rounded"
+                    className="w-4 h-4 accent-[#FAA75B] rounded"
                   />
                 </label>
                 <label className="flex items-center justify-between gap-3 cursor-pointer">
-                  <span className="text-xs font-medium text-slate-700">
+                  <span className="text-xs font-medium text-[#181614]">
                     Optional product analytics consent
                   </span>
                   <input
@@ -810,7 +816,7 @@ export function ProfilePage({
                     onChange={(e) =>
                       localStorage.setItem('livsync_consent_analytics', String(e.target.checked))
                     }
-                    className="w-4 h-4 accent-blue-600 rounded"
+                    className="w-4 h-4 accent-[#FAA75B] rounded"
                   />
                 </label>
               </div>
@@ -818,7 +824,7 @@ export function ProfilePage({
               <button
                 type="button"
                 onClick={() => onExportMyData?.()}
-                className="flex-1 py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 px-3 rounded-xl bg-[#FDF1E4] hover:bg-[#FAD8B5]/60 text-[#DD6F2E] text-xs font-bold flex items-center justify-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export My Data (JSON)</span>
@@ -834,10 +840,10 @@ export function ProfilePage({
             </div>
 
             {dataRequests.length > 0 && (
-              <div className="pt-2 border-t border-slate-100 space-y-1 text-[11px]">
-                <p className="font-bold text-slate-500">Recent Data Requests:</p>
+              <div className="pt-2 border-t border-[#F1EFEA] space-y-1 text-[11px]">
+                <p className="font-bold text-[#8E8F8B]">Recent Data Requests:</p>
                 {dataRequests.slice(0, 3).map((dr) => (
-                  <div key={dr.id} className="flex items-center justify-between text-slate-600">
+                  <div key={dr.id} className="flex items-center justify-between text-[#646561]">
                     <span className="capitalize">
                       {dr.requestType.replace('_', ' ')} — {dr.notes}
                     </span>
@@ -851,17 +857,17 @@ export function ProfilePage({
 
         {/* Privacy Preview Modal */}
         {showPrivacyPreview && (
-          <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/50 p-4">
-            <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-3">
+          <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#181614]/45 p-4">
+            <div className="w-full max-w-sm bg-white rounded-[28px] p-5 shadow-2xl space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-[#8E8F8B]">
                   Public Card Preview
                 </span>
                 <button type="button" onClick={() => setShowPrivacyPreview(false)}>
-                  <X className="w-4 h-4 text-slate-500" />
+                  <X className="w-4 h-4 text-[#646561]" />
                 </button>
               </div>
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+              <div className="p-4 rounded-2xl bg-[#FAFAFB] space-y-2">
                 <div className="flex items-center gap-3">
                   <Avatar
                     src={currentUser.avatarUrl || undefined}
@@ -870,24 +876,24 @@ export function ProfilePage({
                     className="rounded-full"
                   />
                   <div>
-                    <p className="text-sm font-bold text-slate-900">
+                    <p className="text-sm font-bold text-[#181614]">
                       {privacy.showExactAge
                         ? `${currentUser.displayName}, ${currentUser.age}`
                         : currentUser.displayName}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-[#646561]">
                       {privacy.showOccupation
                         ? `${currentUser.city} • ${currentUser.occupation}`
                         : currentUser.city}
                     </p>
                   </div>
                 </div>
-                <p className="text-xs font-bold text-blue-600">
+                <p className="text-xs font-bold text-[#DD6F2E]">
                   {privacy.showBudget
                     ? `Budget: ₹${currentUser.budget.toLocaleString()}/mo`
                     : 'Budget hidden'}
                 </p>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-[#8E8F8B]">
                   {privacy.hideExactAddress
                     ? 'Exact street address hidden until visit confirmation'
                     : 'Address visible'}
@@ -899,24 +905,24 @@ export function ProfilePage({
 
         {/* Delete Account Confirmation Modal */}
         {showDeleteConfirm && (
-          <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-            <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl border border-slate-200 space-y-3.5 animate-fade-in">
+          <div className="fixed inset-0 z-[120] flex items-center justify-center bg-[#181614]/50 backdrop-blur-xs p-4">
+            <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-3.5 animate-fade-in">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2 text-rose-600">
                   <Trash2 className="w-4 h-4 shrink-0" />
-                  <h3 className="text-sm font-extrabold text-slate-900">
+                  <h3 className="text-sm font-extrabold text-[#181614]">
                     {currentUser.isDemo ? 'Log Demo Deletion Request?' : 'Permanently Delete Account?'}
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowDeleteConfirm(false)}
-                  className="p-1 rounded-full text-slate-400 hover:bg-slate-100"
+                  className="p-1 rounded-full text-[#8E8F8B] hover:bg-[#F5F4F2] hover:text-[#181614]"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-[#646561] leading-relaxed">
                 {currentUser.isDemo
                   ? 'This records a sample deletion request in your Demo history without removing demo preview profiles.'
                   : 'This will permanently delete your LivSync profile, preferences, listings, and messages. This action cannot be undone.'}
@@ -926,7 +932,7 @@ export function ProfilePage({
                   type="button"
                   disabled={deletingAccount}
                   onClick={() => setShowDeleteConfirm(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                  className="flex-1 py-2.5 rounded-xl bg-[#F5F4F2] hover:bg-[#EAE8E3] text-xs font-bold text-[#181614]"
                 >
                   Cancel
                 </button>
@@ -940,8 +946,12 @@ export function ProfilePage({
                       const { error } = await deleteCurrentAccount();
                       setDeletingAccount(false);
                       setShowDeleteConfirm(false);
-                      if (!error) onNavigateAuth('welcome');
-                      else setSaveError(error);
+                      if (!error) {
+                        if (onLogout) await onLogout();
+                        else onNavigateAuth('welcome');
+                      } else {
+                        setSaveError(error);
+                      }
                     } else {
                       setDeletingAccount(false);
                       setShowDeleteConfirm(false);
@@ -987,24 +997,24 @@ export function ProfilePage({
   // ── ROOM VISITS MANAGEMENT VIEW ──
   if (subView === 'visits') {
     return (
-      <div className="min-h-screen bg-[#F4F7FA] pb-28 text-slate-900">
-        <div className="px-4 sm:px-6 pt-5 pb-3 bg-white border-b border-slate-200/80 flex items-center gap-2.5">
+      <div className="min-h-screen bg-[#FAFAFB] pb-28 text-[#181614]">
+        <div className="px-4 sm:px-6 pt-5 pb-3 bg-white border-b border-[#F1EFEA] flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => setSubView('menu')}
-            className="p-1.5 -ml-1.5 rounded-xl text-slate-600 hover:bg-slate-100"
+            className="p-1.5 -ml-1.5 rounded-xl text-[#181614] hover:bg-[#F5F4F2]"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <h1 className="text-lg font-extrabold text-slate-900">Scheduled Room Visits</h1>
+          <h1 className="text-lg font-extrabold text-[#181614]">Scheduled Room Visits</h1>
         </div>
 
         <div className="px-4 sm:px-6 mt-4 space-y-3">
           {visitRequests.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-10 text-center space-y-2">
-              <Calendar className="w-8 h-8 text-slate-300 mx-auto" />
-              <p className="text-sm font-bold text-slate-800">No scheduled room visits yet</p>
-              <p className="text-xs text-slate-500">
+            <div className="bg-white rounded-[24px] p-10 text-center space-y-2 shadow-[0_10px_28px_rgba(24,22,20,0.05)]">
+              <Calendar className="w-8 h-8 text-[#D6D3CB] mx-auto" />
+              <p className="text-sm font-bold text-[#181614]">No scheduled room visits yet</p>
+              <p className="text-xs text-[#646561]">
                 Open any Room listing and tap &ldquo;Schedule Visit&rdquo; to book an in-person or virtual tour.
               </p>
             </div>
@@ -1014,30 +1024,30 @@ export function ProfilePage({
               return (
                 <div
                   key={v.id}
-                  className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-2.5 shadow-2xs"
+                  className="bg-white rounded-[24px] p-4 space-y-2.5 shadow-[0_10px_28px_rgba(24,22,20,0.05)]"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h3 className="text-sm font-bold text-slate-900">{v.listingTitle}</h3>
-                      <p className="text-xs text-slate-500">
+                      <h3 className="text-sm font-bold text-[#181614]">{v.listingTitle}</h3>
+                      <p className="text-xs text-[#646561]">
                         {isOwner ? `Requested by ${v.requesterName}` : `Host: ${v.ownerName}`} •{' '}
                         <span className="capitalize">{v.visitMode}</span>
                       </p>
                     </div>
                     <span
-                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                      className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full ${
                         v.status === 'confirmed'
                           ? 'bg-emerald-50 text-emerald-700'
                           : v.status === 'rejected' || v.status === 'cancelled'
                           ? 'bg-rose-50 text-rose-600'
-                          : 'bg-amber-50 text-amber-700'
+                          : 'bg-[#FDF1E4] text-[#DD6F2E]'
                       }`}
                     >
                       {v.status}
                     </span>
                   </div>
-                  <p className="text-xs font-semibold text-blue-600">{v.proposedSlot}</p>
-                  {v.note && <p className="text-xs text-slate-500">&ldquo;{v.note}&rdquo;</p>}
+                  <p className="text-xs font-semibold text-[#DD6F2E]">{v.proposedSlot}</p>
+                  {v.note && <p className="text-xs text-[#646561]">&ldquo;{v.note}&rdquo;</p>}
 
                   {v.status === 'pending' && (
                     <div className="flex gap-2 pt-1">
@@ -1046,14 +1056,14 @@ export function ProfilePage({
                           <button
                             type="button"
                             onClick={() => onUpdateVisitStatus?.(v.id, 'confirmed')}
-                            className="flex-1 py-2 rounded-xl bg-[#1D7AFC] text-white text-xs font-bold"
+                            className="flex-1 py-2 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] text-xs font-bold"
                           >
                             Confirm Visit
                           </button>
                           <button
                             type="button"
                             onClick={() => onUpdateVisitStatus?.(v.id, 'rejected')}
-                            className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600"
+                            className="px-4 py-2 rounded-xl bg-[#F5F4F2] text-xs font-semibold text-[#181614]"
                           >
                             Decline
                           </button>
@@ -1062,7 +1072,7 @@ export function ProfilePage({
                         <button
                           type="button"
                           onClick={() => onUpdateVisitStatus?.(v.id, 'cancelled')}
-                          className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-rose-600"
+                          className="px-4 py-2 rounded-xl bg-[#F5F4F2] text-xs font-semibold text-rose-600"
                         >
                           Cancel Request
                         </button>
@@ -1078,23 +1088,23 @@ export function ProfilePage({
     );
   }
 
-  // ── PROFILE MENU VIEW (Reference Image 3 Top-Center-Right) ──
+  // ── PROFILE MENU VIEW ──
   if (subView === 'menu') {
     return (
-      <div className="min-h-screen bg-[#F4F7FA] pb-28 text-slate-900">
+      <div className="min-h-screen bg-[#FAFAFB] pb-28 text-[#181614]">
         <div className="px-4 sm:px-6 pt-5 space-y-5">
           {/* Page Header Strip */}
           <div className="flex items-center justify-between">
-            <span className="text-base font-extrabold text-slate-900 tracking-tight">
+            <span className="text-base font-extrabold text-[#181614] tracking-tight">
               My Account
             </span>
-            <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white border border-slate-200/80 text-slate-600">
+            <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-white shadow-[0_4px_12px_rgba(24,22,20,0.04)] text-[#646561]">
               {currentUser.intent === 'has-place' ? 'Room Host' : 'Looking for Room'}
             </span>
           </div>
 
           {/* Top User Card */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] flex items-center gap-4">
+          <div className="bg-white rounded-[26px] p-5 shadow-[0_10px_28px_rgba(24,22,20,0.05)] flex items-center gap-4">
             <Avatar
               src={currentUser.avatarUrl || undefined}
               name={currentUser.displayName}
@@ -1103,18 +1113,18 @@ export function ProfilePage({
             />
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5">
-                <h1 className="text-base sm:text-lg font-extrabold text-slate-900 truncate">
+                <h1 className="text-base sm:text-lg font-extrabold text-[#181614] truncate">
                   {currentUser.displayName}
                 </h1>
-                <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
+                <ShieldCheck className="w-4 h-4 text-[#FAA75B] shrink-0" />
               </div>
-              <p className="text-xs text-slate-500 truncate">
+              <p className="text-xs text-[#646561] truncate">
                 {currentUser.email || `${currentUser.city} • ${currentUser.occupation}`}
               </p>
               <button
                 type="button"
                 onClick={() => setSubView('detail')}
-                className="mt-2.5 px-4 py-1.5 rounded-lg border border-blue-200 bg-blue-50/40 hover:bg-blue-50 text-blue-600 text-xs font-bold transition"
+                className="mt-2.5 px-4 py-1.5 rounded-xl bg-[#FDF1E4] hover:bg-[#FAD8B5]/60 text-[#DD6F2E] text-xs font-bold transition"
               >
                 View profile
               </button>
@@ -1136,38 +1146,38 @@ export function ProfilePage({
             };
 
             return (
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs space-y-2.5">
+              <div className="bg-white rounded-[24px] p-4 shadow-[0_10px_28px_rgba(24,22,20,0.05)] space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-xs font-extrabold text-slate-900">
+                    <h2 className="text-xs font-extrabold text-[#181614]">
                       Profile Completion ({progress.percent}%)
                     </h2>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-[#646561]">
                       {progress.completedCount} of {progress.totalCount} optional &amp; lifestyle sections filled
                     </p>
                   </div>
-                  <span className="text-[11px] font-extrabold text-blue-600">
+                  <span className="text-[11px] font-extrabold text-[#DD6F2E]">
                     {progress.percent === 100 ? 'Complete ✓' : 'Optional'}
                   </span>
                 </div>
 
-                <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div className="h-2 rounded-full bg-[#F5F4F2] overflow-hidden">
                   <div
-                    className="h-full bg-[#1D7AFC] rounded-full transition-all duration-300"
+                    className="h-full bg-[#FAA75B] rounded-full transition-all duration-300"
                     style={{ width: `${progress.percent}%` }}
                   />
                 </div>
 
                 {progress.nextRecommended && (
                   <div className="flex items-center justify-between gap-3 pt-0.5">
-                    <p className="text-[11px] text-slate-600 leading-snug">
+                    <p className="text-[11px] text-[#646561] leading-snug">
                       <strong>Next tip:</strong> {progress.nextRecommended.label} —{' '}
                       {progress.nextRecommended.benefit}
                     </p>
                     <button
                       type="button"
                       onClick={jumpToAction}
-                      className="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold shrink-0"
+                      className="px-3 py-1.5 rounded-xl bg-[#FDF1E4] hover:bg-[#FAD8B5]/60 text-[#DD6F2E] text-[11px] font-bold shrink-0"
                     >
                       Open
                     </button>
@@ -1178,178 +1188,181 @@ export function ProfilePage({
           })()}
 
           {/* Menu List */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_12px_rgba(15,23,42,0.03)] divide-y divide-slate-100 overflow-hidden">
+          <div className="bg-white rounded-[26px] shadow-[0_10px_28px_rgba(24,22,20,0.05)] divide-y divide-[#F1EFEA] overflow-hidden">
             <button
               type="button"
               onClick={() => onNavigatePage?.('discover')}
-              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FAFAFB] transition text-left"
             >
               <div className="flex items-center gap-3">
-                <Search className="w-4 h-4 text-slate-500" />
-                <span className="text-sm font-medium text-slate-800">Switch to search page</span>
+                <Search className="w-4 h-4 text-[#646561]" />
+                <span className="text-sm font-medium text-[#181614]">Switch to search page</span>
               </div>
-              <ChevronRight className="w-4 h-4 text-slate-400" />
+              <ChevronRight className="w-4 h-4 text-[#B8B6B0]" />
             </button>
 
             <button
               type="button"
               onClick={() => onOpenCreatePost?.()}
-              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FAFAFB] transition text-left"
             >
               <div className="flex items-center gap-3">
-                <PlusSquare className="w-4 h-4 text-slate-500" />
-                <span className="text-sm font-medium text-slate-800">Add your post</span>
+                <PlusSquare className="w-4 h-4 text-[#646561]" />
+                <span className="text-sm font-medium text-[#181614]">Add your post</span>
               </div>
-              <ChevronRight className="w-4 h-4 text-slate-400" />
+              <ChevronRight className="w-4 h-4 text-[#B8B6B0]" />
             </button>
 
             <button
               type="button"
               onClick={() => setSubView('listings')}
-              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FAFAFB] transition text-left"
             >
               <div className="flex items-center gap-3">
-                <ListChecks className="w-4 h-4 text-slate-500" />
-                <span className="text-sm font-medium text-slate-800">My listings</span>
+                <ListChecks className="w-4 h-4 text-[#646561]" />
+                <span className="text-sm font-medium text-[#181614]">My listings</span>
               </div>
               <div className="flex items-center gap-2">
                 {userListings.length > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 text-[11px] font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-[#FDF1E4] text-[#DD6F2E] text-[11px] font-bold">
                     {userListings.length}
                   </span>
                 )}
-                <ChevronRight className="w-4 h-4 text-slate-400" />
+                <ChevronRight className="w-4 h-4 text-[#B8B6B0]" />
               </div>
             </button>
 
             <button
               type="button"
               onClick={() => setSubView('visits')}
-              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FAFAFB] transition text-left"
             >
               <div className="flex items-center gap-3">
-                <Calendar className="w-4 h-4 text-slate-500" />
-                <span className="text-sm font-medium text-slate-800">Scheduled room visits</span>
+                <Calendar className="w-4 h-4 text-[#646561]" />
+                <span className="text-sm font-medium text-[#181614]">Scheduled room visits</span>
               </div>
               <div className="flex items-center gap-2">
                 {visitRequests.length > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 text-[11px] font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-[#FDF1E4] text-[#DD6F2E] text-[11px] font-bold">
                     {visitRequests.length}
                   </span>
                 )}
-                <ChevronRight className="w-4 h-4 text-slate-400" />
+                <ChevronRight className="w-4 h-4 text-[#B8B6B0]" />
               </div>
             </button>
 
             <button
               type="button"
               onClick={() => setSubView('trust')}
-              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FAFAFB] transition text-left"
             >
               <div className="flex items-center gap-3">
-                <Lock className="w-4 h-4 text-slate-500" />
-                <span className="text-sm font-medium text-slate-800">
+                <Lock className="w-4 h-4 text-[#646561]" />
+                <span className="text-sm font-medium text-[#181614]">
                   Trust, Verification &amp; Privacy
                 </span>
               </div>
-              <ChevronRight className="w-4 h-4 text-slate-400" />
+              <ChevronRight className="w-4 h-4 text-[#B8B6B0]" />
             </button>
 
             <button
               type="button"
               onClick={() => onOpenNotifications?.()}
-              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FAFAFB] transition text-left"
             >
               <div className="flex items-center gap-3">
-                <Bell className="w-4 h-4 text-slate-500" />
-                <span className="text-sm font-medium text-slate-800">
+                <Bell className="w-4 h-4 text-[#646561]" />
+                <span className="text-sm font-medium text-[#181614]">
                   Smart Notification Center
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 {unreadNotificationCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-[#FAA75B] text-[#181614] text-[11px] font-bold">
                     {unreadNotificationCount}
                   </span>
                 )}
-                <ChevronRight className="w-4 h-4 text-slate-400" />
+                <ChevronRight className="w-4 h-4 text-[#B8B6B0]" />
               </div>
             </button>
 
             <button
               type="button"
               onClick={() => (onOpenMyHome ? onOpenMyHome() : onNavigatePage?.('groups'))}
-              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FAFAFB] transition text-left"
             >
               <div className="flex items-center gap-3">
-                <Home className="w-4 h-4 text-blue-600" />
-                <span className="text-sm font-medium text-slate-800">
+                <Home className="w-4 h-4 text-[#F2923E]" />
+                <span className="text-sm font-medium text-[#181614]">
                   My Home (Expenses, Chores &amp; Agreement)
                 </span>
               </div>
-              <ChevronRight className="w-4 h-4 text-slate-400" />
+              <ChevronRight className="w-4 h-4 text-[#B8B6B0]" />
             </button>
 
             <button
               type="button"
               onClick={() => onNavigatePage?.('groups')}
-              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FAFAFB] transition text-left"
             >
               <div className="flex items-center gap-3">
-                <Users className="w-4 h-4 text-slate-500" />
-                <span className="text-sm font-medium text-slate-800">
+                <Users className="w-4 h-4 text-[#646561]" />
+                <span className="text-sm font-medium text-[#181614]">
                   Community Feed, Polls &amp; Groups
                 </span>
               </div>
-              <ChevronRight className="w-4 h-4 text-slate-400" />
+              <ChevronRight className="w-4 h-4 text-[#B8B6B0]" />
             </button>
 
             <button
               type="button"
               onClick={() => onNavigatePage?.('saved')}
-              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FAFAFB] transition text-left"
             >
               <div className="flex items-center gap-3">
-                <Heart className="w-4 h-4 text-slate-500" />
-                <span className="text-sm font-medium text-slate-800">Favourite</span>
+                <Heart className="w-4 h-4 text-[#646561]" />
+                <span className="text-sm font-medium text-[#181614]">Saved</span>
               </div>
-              <ChevronRight className="w-4 h-4 text-slate-400" />
+              <ChevronRight className="w-4 h-4 text-[#B8B6B0]" />
             </button>
 
             <button
               type="button"
               onClick={() => onNavigateAuth('vibe-quiz')}
-              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FAFAFB] transition text-left"
             >
               <div className="flex items-center gap-3">
-                <Sparkles className="w-4 h-4 text-slate-500" />
-                <span className="text-sm font-medium text-slate-800">Vibe Quiz &amp; Preferences</span>
+                <Sparkles className="w-4 h-4 text-[#646561]" />
+                <span className="text-sm font-medium text-[#181614]">Vibe Quiz &amp; Preferences</span>
               </div>
-              <ChevronRight className="w-4 h-4 text-slate-400" />
+              <ChevronRight className="w-4 h-4 text-[#B8B6B0]" />
             </button>
 
             <button
               type="button"
               onClick={() => onNavigateAuth('intent-select')}
-              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FAFAFB] transition text-left"
             >
               <div className="flex items-center gap-3">
-                <Bell className="w-4 h-4 text-slate-500" />
-                <span className="text-sm font-medium text-slate-800">Switch Living Intent</span>
+                <Bell className="w-4 h-4 text-[#646561]" />
+                <span className="text-sm font-medium text-[#181614]">Switch Living Intent</span>
               </div>
-              <ChevronRight className="w-4 h-4 text-slate-400" />
+              <ChevronRight className="w-4 h-4 text-[#B8B6B0]" />
             </button>
 
             {/* Visibility Toggle Row */}
             <div className="px-4 py-3.5 flex items-center justify-between">
-              <span className="text-sm font-medium text-slate-800">
+              <span className="text-sm font-medium text-[#181614]">
                 Allow others to see your profile
               </span>
               <button
                 type="button"
+                role="switch"
+                aria-checked={isPublic}
+                aria-label="Allow others to see your profile"
                 onClick={handleToggleVisibility}
                 className={`w-11 h-6 rounded-full transition-colors relative shrink-0 ${
-                  isPublic ? 'bg-[#1D7AFC]' : 'bg-slate-200'
+                  isPublic ? 'bg-[#FAA75B]' : 'bg-[#EAE8E3]'
                 }`}
               >
                 <div
@@ -1363,61 +1376,61 @@ export function ProfilePage({
             <button
               type="button"
               onClick={() => onOpenAIAssistant?.()}
-              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FAFAFB] transition text-left"
             >
               <div className="flex items-center gap-3">
-                <Bot className="w-4 h-4 text-blue-600" />
-                <span className="text-sm font-medium text-slate-800">LivSync AI Assistant</span>
+                <Bot className="w-4 h-4 text-[#F2923E]" />
+                <span className="text-sm font-medium text-[#181614]">LivSync AI Assistant</span>
               </div>
-              <ChevronRight className="w-4 h-4 text-slate-400" />
+              <ChevronRight className="w-4 h-4 text-[#B8B6B0]" />
             </button>
 
             <button
               type="button"
               onClick={() => onOpenSubscriptions?.()}
-              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FAFAFB] transition text-left"
             >
               <div className="flex items-center gap-3">
-                <CreditCard className="w-4 h-4 text-slate-500" />
-                <span className="text-sm font-medium text-slate-800">Plans &amp; Subscription</span>
+                <CreditCard className="w-4 h-4 text-[#646561]" />
+                <span className="text-sm font-medium text-[#181614]">Plans &amp; Subscription</span>
               </div>
               <div className="flex items-center gap-2">
                 {subscription && (
-                  <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold uppercase">
+                  <span className="px-2 py-0.5 rounded-full bg-[#F5F4F2] text-[#181614] text-[10px] font-bold uppercase">
                     {subscription.planId.replace('_', ' ')}
                   </span>
                 )}
-                <ChevronRight className="w-4 h-4 text-slate-400" />
+                <ChevronRight className="w-4 h-4 text-[#B8B6B0]" />
               </div>
             </button>
 
             <button
               type="button"
               onClick={() => onOpenFeedback?.()}
-              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FAFAFB] transition text-left"
             >
               <div className="flex items-center gap-3">
-                <MessageSquarePlus className="w-4 h-4 text-slate-500" />
-                <span className="text-sm font-medium text-slate-800">Feedback &amp; Suggestions</span>
+                <MessageSquarePlus className="w-4 h-4 text-[#646561]" />
+                <span className="text-sm font-medium text-[#181614]">Feedback &amp; Suggestions</span>
               </div>
-              <ChevronRight className="w-4 h-4 text-slate-400" />
+              <ChevronRight className="w-4 h-4 text-[#B8B6B0]" />
             </button>
 
             {(currentUser.isDemo || actorRole === 'admin' || actorRole === 'moderator') && (
               <button
                 type="button"
                 onClick={() => onOpenOperationsConsole?.()}
-                className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left"
+                className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FAFAFB] transition text-left"
               >
                 <div className="flex items-center gap-3">
-                  <Shield className="w-4 h-4 text-slate-500" />
-                  <span className="text-sm font-medium text-slate-800">
+                  <Shield className="w-4 h-4 text-[#646561]" />
+                  <span className="text-sm font-medium text-[#181614]">
                     Admin, Moderation &amp; Analytics
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <BarChart2 className="w-3.5 h-3.5 text-blue-600" />
-                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                  <BarChart2 className="w-3.5 h-3.5 text-[#F2923E]" />
+                  <ChevronRight className="w-4 h-4 text-[#B8B6B0]" />
                 </div>
               </button>
             )}
@@ -1425,12 +1438,16 @@ export function ProfilePage({
             <button
               type="button"
               onClick={async () => {
-                await signOut();
-                onNavigateAuth('welcome');
+                if (onLogout) {
+                  await onLogout();
+                } else {
+                  await signOut();
+                  onNavigateAuth('welcome');
+                }
               }}
-              className="w-full px-4 py-3.5 flex items-center gap-3 hover:bg-slate-50 transition text-left text-slate-700"
+              className="w-full px-4 py-3.5 flex items-center gap-3 hover:bg-[#FAFAFB] transition text-left text-[#646561]"
             >
-              <LogOut className="w-4 h-4 text-slate-500" />
+              <LogOut className="w-4 h-4 text-[#646561]" />
               <span className="text-sm font-medium">Log out</span>
             </button>
           </div>
@@ -1441,13 +1458,13 @@ export function ProfilePage({
 
   // ── FULL PROFILE & EDIT VIEW ──
   return (
-    <div className="min-h-screen bg-[#F4F7FA] pb-28 text-slate-900">
+    <div className="min-h-screen bg-[#FAFAFB] pb-28 text-[#181614]">
       {/* Hero Banner */}
-      <div className="relative h-40 bg-gradient-to-r from-[#1D7AFC] via-blue-600 to-sky-500 flex items-start justify-between px-5 pt-5 shadow-sm">
+      <div className="relative h-44 bg-gradient-to-br from-[#FAA75B] via-[#F2923E] to-[#DD6F2E] flex items-start justify-between px-5 pt-5 shadow-sm">
         <button
           type="button"
           onClick={() => setSubView('menu')}
-          className="px-3 py-1.5 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white text-xs font-semibold border border-white/30 flex items-center gap-1 transition"
+          className="px-3.5 py-1.5 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white text-xs font-semibold border border-white/30 flex items-center gap-1 transition"
         >
           <ChevronLeft className="w-4 h-4" />
           <span>Menu</span>
@@ -1484,7 +1501,7 @@ export function ProfilePage({
                 size="3xl"
                 className="rounded-3xl border-4 border-white shadow-lg"
               />
-              <span className="absolute bottom-1 right-1 w-7 h-7 rounded-lg bg-[#1D7AFC] text-white flex items-center justify-center border-2 border-white shadow-sm">
+              <span className="absolute bottom-1 right-1 w-7 h-7 rounded-lg bg-[#363E47] text-white flex items-center justify-center border-2 border-white shadow-sm">
                 <Camera className="w-3.5 h-3.5" />
               </span>
             </div>
@@ -1493,7 +1510,7 @@ export function ProfilePage({
               <button
                 type="button"
                 onClick={() => photoInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold transition w-fit"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#FDF1E4] hover:bg-[#FAD8B5]/60 text-[#DD6F2E] text-[11px] font-bold transition w-fit"
               >
                 <Camera className="w-3 h-3" />
                 <span>{currentUser.avatarUrl ? 'Change Photo' : 'Add Photo'}</span>
@@ -1502,7 +1519,7 @@ export function ProfilePage({
                 <button
                   type="button"
                   onClick={handleRemoveAvatar}
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 text-slate-500 hover:text-rose-600 text-[11px] font-medium transition w-fit"
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 text-[#646561] hover:text-rose-600 text-[11px] font-medium transition w-fit"
                 >
                   <Trash2 className="w-3 h-3" />
                   <span>Use Initial</span>
@@ -1514,7 +1531,7 @@ export function ProfilePage({
           <button
             disabled={saving}
             onClick={() => (editing ? handleSave() : setEditing(true))}
-            className="px-4 py-2 rounded-xl bg-[#1D7AFC] hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl bg-[#363E47] hover:bg-[#282E35] disabled:opacity-60 text-white text-xs font-bold transition-all shadow-[0_6px_16px_rgba(54,62,71,0.22)] flex items-center gap-1.5"
           >
             {editing ? (
               <>
@@ -1531,102 +1548,102 @@ export function ProfilePage({
         </div>
 
         {saveError && (
-          <div className="mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium text-center shadow-sm">
+          <div className="mt-3 p-3 rounded-xl bg-rose-50 text-rose-700 text-xs font-medium text-center shadow-sm">
             {saveError}
           </div>
         )}
 
         {savedSuccess && (
-          <div className="mt-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium text-center shadow-sm">
+          <div className="mt-3 p-3 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-medium text-center shadow-sm">
             Profile updated successfully
           </div>
         )}
 
         <div className="mt-4">
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-2xl font-black text-[#181614] tracking-tight">
               {currentUser.displayName}
             </h1>
-            <span className="text-slate-500 text-lg font-medium">, {currentUser.age}</span>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">
+            <span className="text-[#646561] text-lg font-medium">, {currentUser.age}</span>
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold">
               <ShieldCheck className="w-3 h-3" /> Verified
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 mt-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-100 text-blue-700 text-xs font-bold">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF1E4] text-[#DD6F2E] text-xs font-bold">
               {currentUser.intent === 'has-place' ? (
                 <>
-                  <Home className="w-3.5 h-3.5 text-blue-600" />
+                  <Home className="w-3.5 h-3.5 text-[#F2923E]" />
                   <span>Has a Place</span>
                 </>
               ) : (
                 <>
-                  <Search className="w-3.5 h-3.5 text-blue-600" />
+                  <Search className="w-3.5 h-3.5 text-[#F2923E]" />
                   <span>Seeking a Room</span>
                 </>
               )}
             </span>
-            <span className="text-xs text-slate-600 flex items-center gap-1 font-medium bg-white px-2.5 py-1 rounded-full border border-slate-200/80">
-              <MapPin className="w-3.5 h-3.5 text-slate-400" />
+            <span className="text-xs text-[#646561] flex items-center gap-1 font-medium bg-white px-3 py-1 rounded-full shadow-[0_4px_12px_rgba(24,22,20,0.04)]">
+              <MapPin className="w-3.5 h-3.5 text-[#FAA75B]" />
               <span>{currentUser.city}</span>
             </span>
-            <span className="text-xs text-slate-600 flex items-center gap-1 font-medium bg-white px-2.5 py-1 rounded-full border border-slate-200/80">
-              <Briefcase className="w-3.5 h-3.5 text-slate-400" />
+            <span className="text-xs text-[#646561] flex items-center gap-1 font-medium bg-white px-3 py-1 rounded-full shadow-[0_4px_12px_rgba(24,22,20,0.04)]">
+              <Briefcase className="w-3.5 h-3.5 text-[#8E8F8B]" />
               <span>{currentUser.occupation}</span>
             </span>
           </div>
 
           {editing ? (
-            <div className="mt-4 space-y-3 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div className="mt-4 space-y-3 bg-white p-5 rounded-[24px] shadow-[0_10px_28px_rgba(24,22,20,0.05)]">
               <div>
-                <label className="text-xs font-semibold text-slate-600 block mb-1">Display Name</label>
+                <label className="text-xs font-semibold text-[#646561] block mb-1">Display Name</label>
                 <input
                   type="text"
                   value={form.displayName}
                   onChange={(e) => setForm({ ...form, displayName: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-600"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAE8E3] bg-[#FAFAFB] text-[#181614] text-sm focus:outline-none focus:ring-2 focus:ring-[#FDF1E4] focus:border-[#FAA75B]"
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-600 block mb-1">City</label>
+                <label className="text-xs font-semibold text-[#646561] block mb-1">City</label>
                 <input
                   type="text"
                   value={form.city}
                   onChange={(e) => setForm({ ...form, city: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-600"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAE8E3] bg-[#FAFAFB] text-[#181614] text-sm focus:outline-none focus:ring-2 focus:ring-[#FDF1E4] focus:border-[#FAA75B]"
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-600 block mb-1">Occupation</label>
+                <label className="text-xs font-semibold text-[#646561] block mb-1">Occupation</label>
                 <input
                   type="text"
                   value={form.occupation}
                   onChange={(e) => setForm({ ...form, occupation: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-600"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAE8E3] bg-[#FAFAFB] text-[#181614] text-sm focus:outline-none focus:ring-2 focus:ring-[#FDF1E4] focus:border-[#FAA75B]"
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-600 block mb-1">Bio</label>
+                <label className="text-xs font-semibold text-[#646561] block mb-1">Bio</label>
                 <textarea
                   rows={3}
                   value={form.bio}
                   onChange={(e) => setForm({ ...form, bio: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-600"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAE8E3] bg-[#FAFAFB] text-[#181614] text-sm focus:outline-none focus:ring-2 focus:ring-[#FDF1E4] focus:border-[#FAA75B]"
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-600 block mb-1">Monthly Budget (₹)</label>
+                <label className="text-xs font-semibold text-[#646561] block mb-1">Monthly Budget (₹)</label>
                 <input
                   type="number"
                   value={form.budget}
                   onChange={(e) => setForm({ ...form, budget: Number(e.target.value) })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-600"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAE8E3] bg-[#FAFAFB] text-[#181614] text-sm focus:outline-none focus:ring-2 focus:ring-[#FDF1E4] focus:border-[#FAA75B]"
                 />
               </div>
             </div>
           ) : (
-            <p className="mt-3 text-slate-600 text-sm leading-relaxed max-w-2xl bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+            <p className="mt-3 text-[#646561] text-sm leading-relaxed max-w-2xl bg-white p-4 rounded-[24px] shadow-[0_8px_22px_rgba(24,22,20,0.04)]">
               {currentUser.bio || 'No bio added yet.'}
             </p>
           )}
@@ -1635,69 +1652,69 @@ export function ProfilePage({
 
       {/* Vibe DNA Grid */}
       <div className="px-5 mt-6 max-w-4xl mx-auto">
-        <h2 className="text-xs font-bold tracking-wider uppercase text-slate-500 mb-3">
+        <h2 className="text-xs font-bold tracking-wider uppercase text-[#8E8F8B] mb-3">
           Your Lifestyle Profile
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
-            <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 mb-2">
+          <div className="p-4 rounded-[22px] bg-white shadow-[0_8px_22px_rgba(24,22,20,0.04)]">
+            <div className="w-8 h-8 rounded-lg bg-[#FDF1E4] flex items-center justify-center text-[#F2923E] mb-2">
               <Sparkles className="w-4 h-4" />
             </div>
-            <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Personality</div>
-            <div className="text-sm font-bold capitalize text-slate-900 mt-0.5">
+            <div className="text-[11px] font-semibold text-[#8E8F8B] uppercase tracking-wider">Personality</div>
+            <div className="text-sm font-bold capitalize text-[#181614] mt-0.5">
               {currentUser.personality}
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
+          <div className="p-4 rounded-[22px] bg-white shadow-[0_8px_22px_rgba(24,22,20,0.04)]">
             <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center text-amber-600 mb-2">
               <Zap className="w-4 h-4" />
             </div>
-            <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Energy Level</div>
-            <div className="text-sm font-bold capitalize text-slate-900 mt-0.5">
+            <div className="text-[11px] font-semibold text-[#8E8F8B] uppercase tracking-wider">Energy Level</div>
+            <div className="text-sm font-bold capitalize text-[#181614] mt-0.5">
               {currentUser.energyLevel}
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
-            <div className="w-8 h-8 rounded-lg bg-sky-50 flex items-center justify-center text-sky-600 mb-2">
+          <div className="p-4 rounded-[22px] bg-white shadow-[0_8px_22px_rgba(24,22,20,0.04)]">
+            <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-[#363E47] mb-2">
               <Moon className="w-4 h-4" />
             </div>
-            <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Sleep Schedule</div>
-            <div className="text-sm font-bold capitalize text-slate-900 mt-0.5">
+            <div className="text-[11px] font-semibold text-[#8E8F8B] uppercase tracking-wider">Sleep Schedule</div>
+            <div className="text-sm font-bold capitalize text-[#181614] mt-0.5">
               {currentUser.sleepSchedule.replace('-', ' ')}
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
+          <div className="p-4 rounded-[22px] bg-white shadow-[0_8px_22px_rgba(24,22,20,0.04)]">
             <div className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600 mb-2">
               <Star className="w-4 h-4" />
             </div>
-            <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Cleanliness</div>
-            <div className="text-sm font-bold text-slate-900 mt-0.5 flex items-center gap-1">
+            <div className="text-[11px] font-semibold text-[#8E8F8B] uppercase tracking-wider">Cleanliness</div>
+            <div className="text-sm font-bold text-[#181614] mt-0.5 flex items-center gap-1">
               <span>{currentUser.cleanliness} / 5</span>
-              <span className="text-xs text-slate-400 font-normal">
+              <span className="text-xs text-[#8E8F8B] font-normal">
                 ({currentUser.cleanliness >= 4 ? 'Very Tidy' : currentUser.cleanliness === 3 ? 'Balanced' : 'Casual'})
               </span>
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
+          <div className="p-4 rounded-[22px] bg-white shadow-[0_8px_22px_rgba(24,22,20,0.04)]">
             <div className="w-8 h-8 rounded-lg bg-rose-50 flex items-center justify-center text-rose-600 mb-2">
               <Utensils className="w-4 h-4" />
             </div>
-            <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Food Preference</div>
-            <div className="text-sm font-bold capitalize text-slate-900 mt-0.5">
+            <div className="text-[11px] font-semibold text-[#8E8F8B] uppercase tracking-wider">Food Preference</div>
+            <div className="text-sm font-bold capitalize text-[#181614] mt-0.5">
               {currentUser.foodPreference}
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
-            <div className="w-8 h-8 rounded-lg bg-teal-50 flex items-center justify-center text-teal-600 mb-2">
+          <div className="p-4 rounded-[22px] bg-white shadow-[0_8px_22px_rgba(24,22,20,0.04)]">
+            <div className="w-8 h-8 rounded-lg bg-[#FDF1E4] flex items-center justify-center text-[#DD6F2E] mb-2">
               <CreditCard className="w-4 h-4" />
             </div>
-            <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Monthly Budget</div>
-            <div className="text-sm font-bold text-blue-600 mt-0.5">
+            <div className="text-[11px] font-semibold text-[#8E8F8B] uppercase tracking-wider">Monthly Budget</div>
+            <div className="text-sm font-bold text-[#DD6F2E] mt-0.5">
               ₹{currentUser.budget.toLocaleString()}/mo
             </div>
           </div>
@@ -1707,8 +1724,8 @@ export function ProfilePage({
       {/* Skills & Interests */}
       <div className="px-5 mt-6 max-w-4xl mx-auto">
         <div className="flex items-center gap-2 mb-3">
-          <Award className="w-4 h-4 text-blue-600" />
-          <h2 className="text-xs font-bold tracking-wider uppercase text-slate-500">
+          <Award className="w-4 h-4 text-[#FAA75B]" />
+          <h2 className="text-xs font-bold tracking-wider uppercase text-[#8E8F8B]">
             Household Contributions
           </h2>
         </div>
@@ -1717,22 +1734,22 @@ export function ProfilePage({
             currentUser.skills.map((skill) => (
               <span
                 key={skill}
-                className="px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs font-semibold flex items-center gap-1.5 shadow-2xs"
+                className="px-3.5 py-1.5 rounded-full bg-white text-[#181614] text-xs font-semibold flex items-center gap-1.5 shadow-[0_4px_12px_rgba(24,22,20,0.04)]"
               >
-                <Check className="w-3.5 h-3.5 text-blue-600" />
+                <Check className="w-3.5 h-3.5 text-[#FAA75B]" />
                 <span>{skill}</span>
               </span>
             ))
           ) : (
-            <span className="text-xs text-slate-500">No skills specified yet.</span>
+            <span className="text-xs text-[#646561]">No skills specified yet.</span>
           )}
         </div>
       </div>
 
       <div className="px-5 mt-6 max-w-4xl mx-auto">
         <div className="flex items-center gap-2 mb-3">
-          <Compass className="w-4 h-4 text-blue-600" />
-          <h2 className="text-xs font-bold tracking-wider uppercase text-slate-500">
+          <Compass className="w-4 h-4 text-[#FAA75B]" />
+          <h2 className="text-xs font-bold tracking-wider uppercase text-[#8E8F8B]">
             Passions &amp; Interests
           </h2>
         </div>
@@ -1741,39 +1758,111 @@ export function ProfilePage({
             currentUser.interests.map((interest) => (
               <span
                 key={interest}
-                className="px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-medium shadow-2xs"
+                className="px-3.5 py-1.5 rounded-full bg-[#FDF1E4] text-[#9A471A] text-xs font-medium"
               >
                 {interest}
               </span>
             ))
           ) : (
-            <span className="text-xs text-slate-500">No interests added yet.</span>
+            <span className="text-xs text-[#646561]">No interests added yet.</span>
           )}
         </div>
       </div>
 
       {/* Danger / Account Actions */}
       <div className="px-5 mt-8 max-w-4xl mx-auto">
-        <div className="rounded-2xl bg-white border border-slate-200 shadow-xs divide-y divide-slate-100 overflow-hidden">
+        <div className="rounded-[24px] bg-white shadow-[0_10px_28px_rgba(24,22,20,0.05)] divide-y divide-[#F1EFEA] overflow-hidden">
           <button
-            onClick={async () => {
-              try {
-                await deleteCurrentAccount();
-              } catch (e) {
-                console.warn(e);
-              }
-              onNavigateAuth('welcome');
-            }}
+            type="button"
+            onClick={() => setShowDeleteConfirm(true)}
             className="w-full p-4 flex items-center justify-between text-left hover:bg-red-50/50 transition-colors text-red-600"
           >
             <div>
-              <div className="text-sm font-semibold text-red-600">Delete Account &amp; Clear Data</div>
-              <div className="text-xs text-red-500/80">Permanently delete account and reset app</div>
+              <div className="text-sm font-semibold text-red-600">
+                {currentUser.isDemo ? 'Log Deletion Request' : 'Delete Account & Clear Data'}
+              </div>
+              <div className="text-xs text-red-500/80">
+                {currentUser.isDemo
+                  ? 'Preview account deletion workflow safely'
+                  : 'Permanently delete account and reset app'}
+              </div>
             </div>
             <RotateCcw className="w-4 h-4 text-red-500" />
           </button>
         </div>
       </div>
+
+      {/* Delete Account Confirmation Modal */}
+      {showDeleteConfirm && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm Account Deletion"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !deletingAccount) setShowDeleteConfirm(false);
+          }}
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-[#181614]/50 backdrop-blur-xs p-4"
+        >
+          <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-3.5 animate-fade-in">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2 text-rose-600">
+                <Trash2 className="w-4 h-4 shrink-0" />
+                <h3 className="text-sm font-extrabold text-[#181614]">
+                  {currentUser.isDemo ? 'Log Demo Deletion Request?' : 'Permanently Delete Account?'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                aria-label="Close confirmation"
+                onClick={() => setShowDeleteConfirm(false)}
+                className="p-1 rounded-full text-[#8E8F8B] hover:bg-[#F5F4F2] hover:text-[#181614]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-[#646561] leading-relaxed">
+              {currentUser.isDemo
+                ? 'This records a sample deletion request in your Demo history without removing demo preview profiles.'
+                : 'This will permanently delete your LivSync profile, preferences, listings, and messages. This action cannot be undone.'}
+            </p>
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                disabled={deletingAccount}
+                onClick={() => setShowDeleteConfirm(false)}
+                className="flex-1 py-2.5 rounded-xl bg-[#F5F4F2] hover:bg-[#EAE8E3] text-xs font-bold text-[#181614]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deletingAccount}
+                onClick={async () => {
+                  setDeletingAccount(true);
+                  onRequestDataDeletion?.();
+                  if (!currentUser.isDemo) {
+                    const { error } = await deleteCurrentAccount();
+                    setDeletingAccount(false);
+                    setShowDeleteConfirm(false);
+                    if (!error) onNavigateAuth('welcome');
+                    else setSaveError(error);
+                  } else {
+                    setDeletingAccount(false);
+                    setShowDeleteConfirm(false);
+                  }
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-bold"
+              >
+                {deletingAccount
+                  ? 'Deleting...'
+                  : currentUser.isDemo
+                  ? 'Confirm Log'
+                  : 'Delete Forever'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

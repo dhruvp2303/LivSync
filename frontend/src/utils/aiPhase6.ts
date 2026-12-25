@@ -151,7 +151,11 @@ export function generateListingDraftFromFacts(facts: ListingDraftFacts): {
   description: string;
   amenitySummary: string;
 } {
-  const loc = facts.locality.trim() || facts.city.trim() || 'Central area';
+  const cityName = facts.city.trim() || 'city center';
+  const loc = facts.locality.trim() || cityName;
+  const locationPhrase = loc.toLowerCase().includes(cityName.toLowerCase())
+    ? loc
+    : `${loc}, ${cityName}`;
   const furnishLabel = (facts.furnishing || 'fully-furnished').replace('-', ' ');
   const amenList = facts.amenities.map((a) => a.trim()).filter(Boolean);
 
@@ -166,16 +170,16 @@ export function generateListingDraftFromFacts(facts: ListingDraftFacts): {
 
     return {
       title,
-      description: `Owner-provided listing facts: ${roomLabel.toLowerCase()} with ${bathLabel} located in ${loc}, ${
-        facts.city || 'city center'
-      }. Monthly rent is ₹${Number(facts.price || 0).toLocaleString()}. ${amenityPart} ${availPart}`.trim(),
+      description: `Owner-provided listing facts: ${roomLabel.toLowerCase()} with ${bathLabel} located in ${locationPhrase}. Monthly rent is ₹${Number(
+        facts.price || 0
+      ).toLocaleString()}. ${amenityPart} ${availPart}`.trim(),
       amenitySummary: amenList.length > 0 ? amenList.join(' • ') : 'No amenities selected yet',
     };
   }
 
   return {
     title: `Looking for compatible flatmate near ${loc}`,
-    description: `Seeking a compatible roommate around ${loc}, ${facts.city} with an expected monthly budget of ₹${Number(
+    description: `Seeking a compatible roommate around ${locationPhrase} with an expected monthly budget of ₹${Number(
       facts.price || 0
     ).toLocaleString()}. ${amenList.length > 0 ? `Preferred features: ${amenList.join(', ')}.` : ''}`.trim(),
     amenitySummary: amenList.join(' • '),

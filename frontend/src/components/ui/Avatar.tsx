@@ -19,9 +19,9 @@ const SIZE_MAP = {
 
 // Curated soft gradient palettes derived from name so different users get distinct subtle tones
 const PALETTES = [
-  'from-[#1D7AFC] to-blue-700 text-white',
-  'from-sky-600 to-blue-700 text-white',
-  'from-slate-700 to-slate-800 text-white',
+  'from-[#FAA75B] to-[#DD6F2E] text-white',
+  'from-[#363E47] to-[#181614] text-white',
+  'from-[#D97736] to-[#9A471A] text-white',
   'from-emerald-600 to-teal-700 text-white',
   'from-amber-600 to-orange-700 text-white',
 ];

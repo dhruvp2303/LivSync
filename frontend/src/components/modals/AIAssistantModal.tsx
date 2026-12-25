@@ -79,15 +79,15 @@ export function AIAssistantModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-[95] bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
+      className="fixed inset-0 z-[95] bg-[#181614]/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
     >
-      <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl max-h-[88vh] flex flex-col overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between">
+      <div className="w-full max-w-md bg-white rounded-t-[28px] sm:rounded-[28px] shadow-2xl max-h-[88vh] flex flex-col overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#F1EFEA] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <LogoIcon size={36} />
             <div>
-              <h2 className="text-sm font-extrabold text-slate-900">LivSync AI Assistant</h2>
-              <p className="text-[10px] text-slate-500 flex items-center gap-1">
+              <h2 className="text-sm font-extrabold text-[#181614]">LivSync AI Assistant</h2>
+              <p className="text-[10px] text-[#646561] flex items-center gap-1">
                 <ShieldCheck className="w-3 h-3 text-emerald-600" />
                 <span>Scoped strictly to your own account context</span>
               </p>
@@ -95,29 +95,30 @@ export function AIAssistantModal({
           </div>
           <button
             type="button"
+            aria-label="Close AI Assistant"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"
+            className="w-8 h-8 rounded-full bg-[#F5F4F2] text-[#181614] flex items-center justify-center"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#F4F7FA]">
+        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#FAFAFB]">
           {turns.map((t) => (
             <div
               key={t.id}
               className={`flex flex-col ${t.sender === 'user' ? 'items-end' : 'items-start'}`}
             >
               <div
-                className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-2xs ${
+                className={`max-w-[85%] rounded-[20px] px-3.5 py-2.5 text-xs leading-relaxed ${
                   t.sender === 'user'
-                    ? 'bg-[#1D7AFC] text-white'
-                    : 'bg-white border border-slate-200/80 text-slate-800 space-y-2'
+                    ? 'bg-[#363E47] text-white shadow-xs'
+                    : 'bg-white text-[#181614] shadow-[0_6px_18px_rgba(24,22,20,0.04)] space-y-2'
                 }`}
               >
                 <p>{t.text}</p>
                 {t.reply?.clarifyingQuestion && (
-                  <p className="text-[11px] text-slate-500 italic">{t.reply.clarifyingQuestion}</p>
+                  <p className="text-[11px] text-[#646561] italic">{t.reply.clarifyingQuestion}</p>
                 )}
                 {t.reply?.suggestedAction && (
                   <button
@@ -126,14 +127,14 @@ export function AIAssistantModal({
                       onNavigatePage(t.reply!.suggestedAction!.targetPage);
                       onClose();
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FDF1E4] hover:bg-[#FAD8B5]/60 text-[#DD6F2E] text-[11px] font-bold"
                   >
                     <span>{t.reply.suggestedAction.label}</span>
                     <ArrowRight className="w-3 h-3" />
                   </button>
                 )}
                 {t.reply && t.reply.basedOnFacts.length > 0 && (
-                  <p className="text-[10px] text-slate-400 border-t border-slate-100 pt-1.5">
+                  <p className="text-[10px] text-[#8E8F8B] border-t border-[#F1EFEA] pt-1.5">
                     Verified context: {t.reply.basedOnFacts.join(' • ')}
                   </p>
                 )}
@@ -143,15 +144,15 @@ export function AIAssistantModal({
         </div>
 
         {/* Starter Prompts */}
-        <div className="px-3 py-2 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto scrollbar-none">
+        <div className="px-3 py-2 bg-white border-t border-[#F1EFEA] flex flex-wrap gap-1.5">
           {SUGGESTED_PROMPTS.map((p) => (
             <button
               key={p}
               type="button"
               onClick={() => askQuestion(p)}
-              className="px-2.5 py-1 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-bold shrink-0 flex items-center gap-1"
+              className="px-2.5 py-1 rounded-full bg-[#FDF1E4] hover:bg-[#FAD8B5]/60 text-[#9A471A] text-[10px] font-bold flex items-center gap-1 text-left"
             >
-              <Sparkles className="w-2.5 h-2.5" />
+              <Sparkles className="w-2.5 h-2.5 text-[#F2923E] shrink-0" />
               <span>{p}</span>
             </button>
           ))}
@@ -162,19 +163,21 @@ export function AIAssistantModal({
             e.preventDefault();
             askQuestion(input);
           }}
-          className="p-3 bg-white border-t border-slate-200/80 flex items-center gap-2"
+          className="p-3 bg-white border-t border-[#F1EFEA] flex items-center gap-2"
         >
           <input
             type="text"
+            aria-label="Ask LivSync Assistant"
             placeholder="Ask LivSync Assistant..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            className="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs outline-none focus:border-blue-500"
+            className="flex-1 px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs outline-none focus:border-[#FAA75B]"
           />
           <button
             type="submit"
+            aria-label="Send message"
             disabled={!input.trim()}
-            className="p-2.5 rounded-xl bg-[#1D7AFC] hover:bg-blue-700 disabled:opacity-40 text-white"
+            className="p-2.5 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] disabled:opacity-40 text-[#181614]"
           >
             <Send className="w-4 h-4" />
           </button>

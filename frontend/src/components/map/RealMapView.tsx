@@ -81,9 +81,9 @@ export function RealMapView({ candidates, selectedId, onSelectPin }: Props) {
       if (isSelected) {
         L.circle([coords.lat, coords.lng], {
           radius: 450,
-          color: '#1D7AFC',
-          fillColor: '#1D7AFC',
-          fillOpacity: 0.14,
+          color: '#FAA75B',
+          fillColor: '#FAA75B',
+          fillOpacity: 0.16,
           weight: 1.5,
         }).addTo(group);
       }
@@ -94,22 +94,22 @@ export function RealMapView({ candidates, selectedId, onSelectPin }: Props) {
           display:inline-flex;
           align-items:center;
           justify-content:center;
-          min-width:68px;
-          height:28px;
-          background:${isSelected ? '#1D7AFC' : '#FFFFFF'};
-          color:${isSelected ? '#FFFFFF' : '#0F172A'};
-          border:2px solid ${isSelected ? '#FFFFFF' : '#CBD5E1'};
+          min-width:70px;
+          height:30px;
+          background:${isSelected ? '#FAA75B' : '#FFFFFF'};
+          color:${isSelected ? '#181614' : '#181614'};
+          border:2px solid #181614;
           border-radius:9999px;
-          padding:0 10px;
+          padding:0 11px;
           font-weight:800;
           font-size:11px;
           line-height:1;
           white-space:nowrap;
-          box-shadow:0 4px 12px rgba(15,23,42,0.18);
+          box-shadow:${isSelected ? '0 8px 20px rgba(250,167,91,0.45)' : '0 4px 14px rgba(24,22,20,0.12)'};
           cursor:pointer;
         ">₹${price.toLocaleString()}</div>`,
-        iconSize: [78, 28],
-        iconAnchor: [39, 14],
+        iconSize: [80, 30],
+        iconAnchor: [40, 15],
       });
 
       const marker = L.marker([coords.lat, coords.lng], { icon });
@@ -126,10 +126,10 @@ export function RealMapView({ candidates, selectedId, onSelectPin }: Props) {
   }, [candidates, selectedId, onSelectPin]);
 
   return (
-    <div className="relative w-full h-full">
+    <div className="relative w-full h-full dribbble-map-tiles">
       <div ref={containerRef} className="w-full h-full z-0" />
-      <div className="absolute top-3 right-3 z-[400] px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 shadow-xs text-[10px] font-semibold text-slate-600 flex items-center gap-1 pointer-events-none">
-        <ShieldCheck className="w-3 h-3 text-blue-600 shrink-0" />
+      <div className="absolute top-3 right-3 z-[400] px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-md shadow-[0_6px_18px_rgba(24,22,20,0.08)] text-[10px] font-semibold text-[#646561] flex items-center gap-1.5 pointer-events-none">
+        <ShieldCheck className="w-3.5 h-3.5 text-[#F2923E] shrink-0" />
         <span className="hidden sm:inline">Approximate area shown for privacy</span>
         <span className="sm:hidden">Approx. area</span>
       </div>

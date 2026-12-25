@@ -23,10 +23,10 @@ export function Button({
 
   const variants = {
     primary:
-      'bg-[#1D7AFC] text-white hover:bg-blue-700 focus:ring-blue-500 shadow-sm hover:shadow-md active:scale-[0.98]',
+      'bg-[#FAA75B] text-[#181614] hover:bg-[#F2923E] focus:ring-[#FAA75B]/50 shadow-[0_10px_24px_rgba(250,167,91,0.32)] active:scale-[0.98]',
     secondary:
-      'bg-white text-[#1D7AFC] border-2 border-[#1D7AFC] hover:bg-blue-50 focus:ring-blue-500 active:scale-[0.98]',
-    ghost: 'bg-transparent text-[#647488] hover:bg-gray-100 focus:ring-gray-300',
+      'bg-[#363E47] text-white hover:bg-[#282E35] focus:ring-[#363E47]/40 shadow-[0_8px_20px_rgba(54,62,71,0.24)] active:scale-[0.98]',
+    ghost: 'bg-transparent text-[#646561] hover:bg-[#F5F4F2] focus:ring-[#E4E3E1]',
     danger: 'bg-[#EF4444] text-white hover:bg-red-600 focus:ring-red-400 active:scale-[0.98]',
   };
 

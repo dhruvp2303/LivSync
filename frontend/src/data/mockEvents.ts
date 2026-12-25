@@ -30,7 +30,7 @@ export const SEED_EVENTS: CommunityEvent[] = [
     attendeesCount: 14,
     photoUrl: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=900&auto=format&fit=crop&q=80',
     organizerName: 'Ishaan Roy',
-    organizerAvatar: 'https://images.unsplash.com/photo-1480429370139-e0132c086e2a?w=200&auto=format&fit=crop&q=80',
+    organizerAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80',
     description:
       'Tour two sunlit master rooms in Indiranagar, inspect the kitchen and fiber workspace setup, and meet current flatmates before deciding.',
     tags: ['Open House', 'No Brokerage', 'Walk-in Tour'],

@@ -21,23 +21,25 @@ export function SplashPage({ onNavigate }: Props) {
   }, [onNavigate]);
 
   return (
-    <div className="min-h-screen bg-[#FEFBF5] flex flex-col items-center justify-center relative overflow-hidden select-none">
+    <div className="min-h-screen bg-[#FAFAFB] flex flex-col items-center justify-center relative overflow-hidden select-none">
+      <div className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-[#FCEAD7]/60 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-[#FDF1E4]/70 blur-3xl" />
       {/* Brand Icon & Title */}
       <div
-        className={`flex flex-col items-center gap-4 transition-all duration-700 ease-out ${
+        className={`relative z-10 flex flex-col items-center gap-4 transition-all duration-700 ease-out ${
           phase >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
         }`}
       >
-        <div className="shadow-[0_12px_32px_rgba(97,69,38,0.16)] rounded-[22px]">
+        <div className="shadow-[0_14px_34px_rgba(250,167,91,0.24)] rounded-[24px]">
           <LogoIcon size={88} />
         </div>
 
         <div className="text-center">
-          <h1 className="text-3xl font-extrabold text-[#614526] tracking-[0.18em]">
+          <h1 className="text-3xl font-extrabold text-[#181614] tracking-[0.18em]">
             LIVSYNC
           </h1>
           <p
-            className={`mt-1.5 text-[#8C7255] text-xs font-semibold tracking-wide uppercase transition-all duration-700 delay-200 ${
+            className={`mt-1.5 text-[#646561] text-xs font-semibold tracking-wide uppercase transition-all duration-700 delay-200 ${
               phase >= 2 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
             }`}
           >
@@ -48,14 +50,14 @@ export function SplashPage({ onNavigate }: Props) {
 
       {/* Subtle Loading Indicator */}
       <div
-        className={`flex gap-1.5 mt-8 transition-all duration-500 delay-300 ${
+        className={`relative z-10 flex gap-1.5 mt-8 transition-all duration-500 delay-300 ${
           phase >= 1 ? 'opacity-100' : 'opacity-0'
         }`}
       >
         {[0, 1, 2].map((i) => (
           <div
             key={i}
-            className="w-1.5 h-1.5 rounded-full bg-[#614526] animate-pulse"
+            className="w-2 h-2 rounded-full bg-[#FAA75B] animate-pulse"
             style={{ animationDelay: `${i * 0.15}s`, animationDuration: '1s' }}
           />
         ))}

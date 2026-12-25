@@ -624,7 +624,7 @@ export const SEED_CANDIDATES: UserProfile[] = [
     displayName: 'Ishaan Roy',
     age: 26,
     gender: 'male',
-    avatarUrl: 'https://images.unsplash.com/photo-1480429370139-e0132c086e2a?w=800&auto=format&fit=crop&q=80',
+    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&auto=format&fit=crop&q=80',
     city: 'Bengaluru',
     occupation: 'Principal DevOps Architect',
     bio: 'Lease holder for a 3BHK luxury flat in Indiranagar 100ft road. Walking distance to metro and brewpubs. Seeking an organized, tech-savvy flatmate.',

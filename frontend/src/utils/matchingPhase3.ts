@@ -103,7 +103,7 @@ export function getDailyMatchSuggestions(
     const reasons = candidate.vibeMatch.recommendationReasons.slice(0, 2);
     const reasonText =
       reasons.length > 0
-        ? `Suggested for ${reasons.join(' & ').toLowerCase()}`
+        ? reasons.join(' · ')
         : 'Aligned preferences and city availability';
 
     return {
