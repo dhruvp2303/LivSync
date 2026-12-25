@@ -46,47 +46,51 @@ export function WelcomePage({ onNavigate, onExploreDemo }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAFB] flex flex-col justify-between py-4 px-4 sm:py-6 sm:px-6 relative overflow-hidden">
+    <div className="min-h-screen bg-[#FAFAFB] flex flex-col justify-between py-3 px-4 sm:py-4 sm:px-6 relative overflow-hidden">
       <div className="pointer-events-none fixed top-0 inset-x-0 h-72 bg-gradient-to-b from-[#FCEAD7]/45 to-transparent z-0" />
       {/* Top Header / Skip */}
       <div className="relative z-10 flex items-center justify-between max-w-md mx-auto w-full pt-1">
         <Logo size="md" />
 
-        <button
-          onClick={() => onNavigate('register')}
-          className="text-xs font-bold text-[#646561] hover:text-[#181614] px-3 py-1.5 rounded-xl hover:bg-white transition-colors"
-        >
-          Skip
-        </button>
+        {slide < SLIDES.length - 1 ? (
+          <button
+            onClick={() => onNavigate('register')}
+            className="text-xs font-bold text-[#646561] hover:text-[#181614] px-3 py-1.5 rounded-xl hover:bg-white transition-colors"
+          >
+            Skip
+          </button>
+        ) : (
+          <div className="w-12" aria-hidden="true" />
+        )}
       </div>
 
       {/* Main Slide Card Area */}
-      <div className="relative z-10 max-w-md mx-auto w-full my-auto py-4">
-        <div className="bg-white rounded-[28px] p-6 sm:p-8 shadow-[0_14px_34px_rgba(24,22,20,0.06)] flex flex-col items-center text-center">
+      <div className="relative z-10 max-w-md mx-auto w-full my-auto py-3">
+        <div className="bg-white rounded-[28px] p-6 sm:p-7 shadow-[0_14px_34px_rgba(24,22,20,0.06)] flex flex-col items-center text-center">
           {/* Badge */}
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF1E4] text-[#DD6F2E] text-xs font-bold mb-6">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF1E4] text-[#DD6F2E] text-xs font-bold mb-5">
             <CheckCircle2 className="w-3.5 h-3.5 text-[#F2923E]" />
             <span>{current.tag}</span>
           </div>
 
           {/* Icon Circle */}
-          <div className="w-20 h-20 rounded-[22px] bg-[#FDF1E4] flex items-center justify-center text-[#FAA75B] mb-6 shadow-[0_8px_20px_rgba(250,167,91,0.18)]">
-            <IconComponent className="w-9 h-9" strokeWidth={1.8} />
+          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-[22px] bg-[#FDF1E4] flex items-center justify-center text-[#FAA75B] mb-5 shadow-[0_8px_20px_rgba(250,167,91,0.18)]">
+            <IconComponent className="w-8 h-8 sm:w-9 sm:h-9" strokeWidth={1.8} />
           </div>
 
           {/* Headline & Subtitle */}
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#181614] tracking-tight leading-snug">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#181614] tracking-tight leading-snug text-balance">
             {current.title}
             <br />
             <span className="text-[#F2923E] font-extrabold">{current.subtitle}</span>
           </h1>
 
-          <p className="mt-3 text-sm text-[#646561] leading-relaxed max-w-xs">
+          <p className="mt-3 text-sm text-[#646561] leading-relaxed max-w-sm text-balance">
             {current.description}
           </p>
 
           {/* Slide dots */}
-          <div className="flex items-center gap-2 mt-8">
+          <div className="flex items-center gap-2 mt-6">
             {SLIDES.map((_, i) => (
               <button
                 key={i}
@@ -102,7 +106,7 @@ export function WelcomePage({ onNavigate, onExploreDemo }: Props) {
       </div>
 
       {/* Action Buttons Section */}
-      <div className="relative z-10 max-w-md mx-auto w-full space-y-3 pb-4">
+      <div className="relative z-10 max-w-md mx-auto w-full space-y-2.5 pb-2">
         {/* Next / Get Started */}
         <button
           onClick={handleNext}
@@ -118,18 +122,18 @@ export function WelcomePage({ onNavigate, onExploreDemo }: Props) {
             onClick={onExploreDemo}
             className="w-full py-3 px-6 rounded-2xl bg-white hover:bg-[#F5F4F2] text-[#181614] font-bold text-xs transition-all shadow-[0_6px_18px_rgba(24,22,20,0.05)]"
           >
-            Explore Demo Profiles
+            Continue as Demo Profile
           </button>
         )}
 
-        {/* Sign In link */}
-        <p className="text-center text-xs text-[#646561] pt-2">
+        {/* Log in link */}
+        <p className="text-center text-xs text-[#646561] pt-1">
           Already have an account?{' '}
           <button
             onClick={() => onNavigate('login')}
             className="text-[#DD6F2E] font-bold hover:underline"
           >
-            Sign in
+            Log in
           </button>
         </p>
       </div>

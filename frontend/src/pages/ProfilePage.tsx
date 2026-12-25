@@ -493,7 +493,6 @@ export function ProfilePage({
                   disabled={deletingAccount}
                   onClick={async () => {
                     setDeletingAccount(true);
-                    onRequestDataDeletion?.();
                     if (!currentUser.isDemo) {
                       const { error } = await deleteCurrentAccount();
                       setDeletingAccount(false);
@@ -505,6 +504,7 @@ export function ProfilePage({
                         setSaveError(error);
                       }
                     } else {
+                      onRequestDataDeletion?.();
                       setDeletingAccount(false);
                       setShowDeleteConfirm(false);
                     }
@@ -941,7 +941,6 @@ export function ProfilePage({
                   disabled={deletingAccount}
                   onClick={async () => {
                     setDeletingAccount(true);
-                    onRequestDataDeletion?.();
                     if (!currentUser.isDemo) {
                       const { error } = await deleteCurrentAccount();
                       setDeletingAccount(false);
@@ -953,6 +952,7 @@ export function ProfilePage({
                         setSaveError(error);
                       }
                     } else {
+                      onRequestDataDeletion?.();
                       setDeletingAccount(false);
                       setShowDeleteConfirm(false);
                     }
@@ -1196,7 +1196,7 @@ export function ProfilePage({
             >
               <div className="flex items-center gap-3">
                 <Search className="w-4 h-4 text-[#646561]" />
-                <span className="text-sm font-medium text-[#181614]">Switch to search page</span>
+                <span className="text-sm font-medium text-[#181614]">Explore Discover</span>
               </div>
               <ChevronRight className="w-4 h-4 text-[#B8B6B0]" />
             </button>
@@ -1839,14 +1839,18 @@ export function ProfilePage({
                 disabled={deletingAccount}
                 onClick={async () => {
                   setDeletingAccount(true);
-                  onRequestDataDeletion?.();
                   if (!currentUser.isDemo) {
                     const { error } = await deleteCurrentAccount();
                     setDeletingAccount(false);
                     setShowDeleteConfirm(false);
-                    if (!error) onNavigateAuth('welcome');
-                    else setSaveError(error);
+                    if (!error) {
+                      if (onLogout) await onLogout();
+                      else onNavigateAuth('welcome');
+                    } else {
+                      setSaveError(error);
+                    }
                   } else {
+                    onRequestDataDeletion?.();
                     setDeletingAccount(false);
                     setShowDeleteConfirm(false);
                   }

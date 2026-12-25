@@ -23,15 +23,10 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
   const [copiedLink, setCopiedLink] = useState(false);
 
   // Target download URL to encode in the QR code
-  const isLocalhost =
-    typeof window !== 'undefined' &&
-    (window.location.hostname === 'localhost' ||
-      window.location.hostname === '127.0.0.1' ||
-      window.location.hostname.startsWith('192.168.'));
-
-  const liveShareableUrl = isLocalhost
-    ? 'https://livsync-aashvi.vercel.app/#download'
-    : `${window.location.origin}/#download`;
+  const configuredPublicUrl = (import.meta.env.VITE_PUBLIC_APP_URL as string | undefined)?.trim();
+  const liveShareableUrl = configuredPublicUrl
+    ? `${configuredPublicUrl.replace(/\/$/, '')}/download`
+    : `${typeof window !== 'undefined' ? window.location.origin : ''}/download`;
 
   useEffect(() => {
     // Generate real, high-resolution scannable QR code
@@ -107,7 +102,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
 
         {/* Hero Headline & Subtitle */}
         <div className="text-center max-w-2xl mx-auto space-y-3">
-          <h1 className="text-4xl sm:text-5xl font-black text-[#181614] tracking-tight leading-tight">
+          <h1 className="text-4xl sm:text-5xl font-black text-[#181614] tracking-tight leading-tight text-balance">
             Download <span className="text-[#F2923E]">LivSync</span> for Android
           </h1>
           <p className="text-sm sm:text-base text-[#646561] max-w-xl mx-auto leading-relaxed">
@@ -137,13 +132,13 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
                 {/* Download APK Button */}
                 <button
                   onClick={handleDownload}
-                  className="flex-1 group inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-2xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] font-bold text-sm shadow-[0_8px_20px_rgba(250,167,91,0.32)] transition-all duration-200 active:scale-[0.98]"
+                  className="flex-1 group inline-flex items-center justify-center gap-3 px-5 py-3.5 rounded-2xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] font-bold text-sm shadow-[0_8px_20px_rgba(250,167,91,0.32)] transition-all duration-200 active:scale-[0.98] whitespace-nowrap"
                 >
                   <Download className="h-5 w-5 transition-transform group-hover:-translate-y-0.5 shrink-0" />
-                  <div className="flex flex-col items-start leading-tight">
+                  <div className="flex flex-col items-start leading-tight text-left">
                     <span>{downloadStarted ? 'Downloading...' : 'Download APK'}</span>
                     <span className="text-[11px] text-[#363E47] font-medium">
-                      Direct APK File (Official)
+                      Official Direct APK
                     </span>
                   </div>
                 </button>
@@ -151,10 +146,10 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
                 {/* View on Web Button */}
                 <button
                   onClick={onOpenWebApp}
-                  className="flex-1 inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-2xl bg-[#363E47] hover:bg-[#282E35] text-white font-bold text-sm transition-all duration-200 active:scale-[0.98]"
+                  className="flex-1 inline-flex items-center justify-center gap-3 px-5 py-3.5 rounded-2xl bg-[#363E47] hover:bg-[#282E35] text-white font-bold text-sm transition-all duration-200 active:scale-[0.98] whitespace-nowrap"
                 >
                   <Globe className="h-5 w-5 text-[#FAA75B] shrink-0" />
-                  <div className="flex flex-col items-start leading-tight">
+                  <div className="flex flex-col items-start leading-tight text-left">
                     <span>Open Web App</span>
                     <span className="text-[11px] text-[#CBD0D6] font-normal">
                       Runs in Any Browser
@@ -164,17 +159,15 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
               </div>
 
               {/* Verified Badges */}
-              <div className="pt-2 flex items-center justify-center md:justify-start gap-4 text-xs text-[#646561] flex-wrap">
-                <span className="flex items-center gap-1.5 font-medium">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Android 7.0+
+              <div className="pt-2 flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-2 text-xs text-[#646561]">
+                <span className="inline-flex items-center gap-1.5 font-medium whitespace-nowrap">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Android 7.0+
                 </span>
-                <span>•</span>
-                <span className="flex items-center gap-1.5 font-medium">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> No Google Play Login Required
+                <span className="inline-flex items-center gap-1.5 font-medium whitespace-nowrap">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> No Google Play Required
                 </span>
-                <span>•</span>
-                <span className="flex items-center gap-1.5 font-medium">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Safe &amp; Verified
+                <span className="inline-flex items-center gap-1.5 font-medium whitespace-nowrap">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Safe &amp; Verified
                 </span>
               </div>
             </div>
@@ -308,18 +301,16 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onOpenWebApp }) => {
       <footer className="border-t border-[#F1EFEA] bg-white py-6 text-center text-xs text-[#646561]">
         <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p>© 2026 LivSync Technologies. All rights reserved.</p>
-          <div className="flex items-center gap-4 text-[#646561] font-medium">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[#646561] font-medium">
             <button
               type="button"
               onClick={onOpenWebApp}
-              className="hover:text-[#DD6F2E] transition"
+              className="hover:text-[#DD6F2E] transition whitespace-nowrap"
             >
               Open Web App
             </button>
-            <span>•</span>
-            <span>Private Street Address Protection</span>
-            <span>•</span>
-            <span>Android 7.0+ Supported</span>
+            <span className="whitespace-nowrap">Private Address Protection</span>
+            <span className="whitespace-nowrap">Android 7.0+</span>
           </div>
         </div>
       </footer>

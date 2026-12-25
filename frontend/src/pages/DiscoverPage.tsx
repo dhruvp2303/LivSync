@@ -686,7 +686,9 @@ export function DiscoverPage({
             <div className="flex items-center gap-2 min-w-0">
               <Sparkles className="w-3.5 h-3.5 text-[#F2923E] shrink-0" />
               <span className="truncate">
-                <strong>Demo Mode:</strong> Exploring curated profiles &amp; smart recommendations.
+                <strong>Demo Mode:</strong>{' '}
+                <span className="hidden sm:inline">Exploring curated profiles &amp; smart matches.</span>
+                <span className="sm:hidden">Curated profiles preview</span>
               </span>
             </div>
             {onNavigateAuth && (
@@ -722,8 +724,11 @@ export function DiscoverPage({
           <div className="relative flex-1">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#FAA75B]" />
             <input
+              id="discover-search"
+              name="search"
               type="text"
-              placeholder="Search neighborhood, room, roommate, interest..."
+              aria-label="Search rooms, roommates, or cities"
+              placeholder="Search city, room, or roommate..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-11 pr-9 py-3 rounded-[18px] bg-white text-[#181614] placeholder:text-[#8E8F8B] text-sm focus:ring-4 focus:ring-[#FDF1E4] outline-none transition shadow-[0_8px_24px_rgba(24,22,20,0.05)]"
@@ -1125,9 +1130,11 @@ export function DiscoverPage({
             </h2>
             {tab !== 'events' ? (
               <select
+                id="discover-sort"
+                name="sort"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as 'smart' | 'budget-asc' | 'availability')}
-                className="text-[11px] font-bold text-[#181614] bg-white border border-[#EAE8E3] rounded-xl px-2.5 py-1.5 outline-none shadow-2xs"
+                className="text-[11px] font-bold text-[#181614] bg-white border border-[#EAE8E3] rounded-xl pl-3 pr-7 py-1.5 outline-none shadow-2xs cursor-pointer"
                 aria-label="Sort results"
               >
                 <option value="smart">Smart Match</option>

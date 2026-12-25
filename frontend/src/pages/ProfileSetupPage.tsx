@@ -59,7 +59,6 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
     }
     setValidationError('');
     onSaveProfile({ ...form, city: form.city.trim() });
-    onNavigate('vibe-quiz');
   };
 
   const update = (key: keyof ProfileData, value: string | number) => {
@@ -69,6 +68,7 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     setPhotoError('');
     setUploadingPhoto(true);
@@ -89,9 +89,8 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
     <div className="min-h-screen bg-[#FAFAFB] flex flex-col justify-between text-[#181614] relative">
       <div className="pointer-events-none fixed top-0 inset-x-0 h-72 bg-gradient-to-b from-[#FCEAD7]/45 to-transparent z-0" />
       {/* Header */}
-      <div className="relative z-10 px-6 pt-10 pb-4 max-w-xl mx-auto w-full">
+      <div className="relative z-10 px-6 pt-7 pb-3 max-w-xl mx-auto w-full">
         <div className="flex items-center justify-between mb-4">
-          <Logo size="sm" />
           <button
             onClick={() => onNavigate('intent-select')}
             className="text-[#646561] text-sm flex items-center gap-2 hover:text-[#181614] transition-colors font-medium"
@@ -99,6 +98,7 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
             <ArrowLeft className="w-4 h-4" />
             <span>Back</span>
           </button>
+          <Logo size="sm" />
         </div>
 
         <div className="flex items-center gap-2 mb-3">
@@ -119,12 +119,12 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
       </div>
 
       {/* Form */}
-      <div className="relative z-10 flex-1 px-6 pb-6 overflow-y-auto max-w-xl mx-auto w-full space-y-5">
+      <div className="relative z-10 flex-1 px-6 pb-4 overflow-y-auto max-w-xl mx-auto w-full space-y-4">
         {/* Profile Picture Upload Section */}
-        <div className="bg-white p-5 rounded-[24px] shadow-[0_10px_28px_rgba(24,22,20,0.05)]">
-          <label className="text-[#646561] text-xs font-bold uppercase tracking-wider mb-3 block">
+        <div className="bg-white p-4 rounded-[24px] shadow-[0_10px_28px_rgba(24,22,20,0.05)]">
+          <span className="text-[#646561] text-xs font-bold uppercase tracking-wider mb-3 block">
             Profile Picture
-          </label>
+          </span>
           <div className="flex items-center gap-4">
             {/* Avatar Preview with Camera badge */}
             <div className="relative group cursor-pointer" onClick={() => fileInputRef.current?.click()} title="Click to upload profile picture">
@@ -137,14 +137,14 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
               />
               <Avatar
                 src={form.avatarUrl || undefined}
-                name={form.displayName || 'Dhruv'}
+                name={form.displayName || 'U'}
                 size="2xl"
                 className="rounded-2xl border-2 border-[#FDF1E4] shadow-sm"
               />
               <div className="absolute inset-0 bg-black/25 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
                 <Camera className="w-5 h-5" />
               </div>
-              <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-lg bg-[#FAA75B] text-white flex items-center justify-center shadow-xs border-2 border-white">
+              <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-lg bg-[#FAA75B] text-[#181614] flex items-center justify-center shadow-xs border-2 border-white">
                 <Camera className="w-3.5 h-3.5" />
               </div>
             </div>
@@ -180,7 +180,7 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
                     type="button"
                     disabled={uploadingPhoto}
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-white text-xs font-bold transition shadow-xs disabled:opacity-60"
+                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] text-xs font-bold transition shadow-xs disabled:opacity-60"
                   >
                     <Camera className="w-3.5 h-3.5" />
                     <span>{uploadingPhoto ? 'Uploading...' : 'Add your profile picture'}</span>
@@ -199,14 +199,16 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
 
         {/* Name */}
         <div>
-          <label className="text-[#646561] text-xs font-bold uppercase tracking-wider mb-1.5 block">
+          <label htmlFor="setup-display-name" className="text-[#646561] text-xs font-bold uppercase tracking-wider mb-1.5 block">
             Full Name
           </label>
           <div className="relative">
             <User className="w-4 h-4 text-[#FAA75B] absolute left-3.5 top-3.5" />
             <input
+              id="setup-display-name"
+              name="displayName"
               type="text"
-              placeholder="e.g. Dhruv Chandreshbhai Patel"
+              placeholder="e.g. Rohan Verma"
               value={form.displayName}
               onChange={e => update('displayName', e.target.value)}
               className="w-full pl-10 pr-4 py-3 rounded-2xl bg-white border border-[#EAE8E3] text-[#181614] placeholder:text-[#8E8F8B] focus:border-[#FAA75B] focus:ring-2 focus:ring-[#FDF1E4] outline-none transition-all text-sm shadow-[0_4px_14px_rgba(24,22,20,0.03)]"
@@ -217,12 +219,14 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
         {/* Age & Gender row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="text-[#646561] text-xs font-bold uppercase tracking-wider mb-1.5 block">
+            <label htmlFor="setup-age" className="text-[#646561] text-xs font-bold uppercase tracking-wider mb-1.5 block">
               Age
             </label>
             <div className="relative">
               <Calendar className="w-4 h-4 text-[#FAA75B] absolute left-3.5 top-3.5" />
               <input
+                id="setup-age"
+                name="age"
                 type="number"
                 min={18}
                 max={60}
@@ -234,9 +238,9 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
             </div>
           </div>
           <div>
-            <label className="text-[#646561] text-xs font-bold uppercase tracking-wider mb-1.5 block">
+            <span className="text-[#646561] text-xs font-bold uppercase tracking-wider mb-1.5 block">
               Gender
-            </label>
+            </span>
             <div className="flex gap-1.5">
               {(['male', 'female', 'non-binary'] as const).map(g => (
                 <button
@@ -258,12 +262,14 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
 
         {/* Occupation */}
         <div>
-          <label className="text-[#646561] text-xs font-bold uppercase tracking-wider mb-1.5 block">
+          <label htmlFor="setup-occupation" className="text-[#646561] text-xs font-bold uppercase tracking-wider mb-1.5 block">
             Profession / Occupation
           </label>
           <div className="relative">
             <Briefcase className="w-4 h-4 text-[#FAA75B] absolute left-3.5 top-3.5" />
             <input
+              id="setup-occupation"
+              name="occupation"
               type="text"
               placeholder="e.g. Software Engineer, Architecture Student, Designer"
               value={form.occupation}
@@ -275,7 +281,7 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
 
         {/* City */}
         <div>
-          <label className="text-[#646561] text-xs font-bold uppercase tracking-wider mb-1.5 block">
+          <label htmlFor="setup-custom-city" className="text-[#646561] text-xs font-bold uppercase tracking-wider mb-1.5 block">
             Target City
           </label>
           <div className="flex flex-wrap gap-2">
@@ -295,6 +301,8 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
             ))}
           </div>
           <input
+            id="setup-custom-city"
+            name="customCity"
             type="text"
             placeholder="Or enter another city (e.g. Surat, Vadodara, Kochi)"
             value={CITIES.includes(form.city) ? '' : form.city}
@@ -305,12 +313,14 @@ export function ProfileSetupPage({ onNavigate, onSaveProfile, initialData }: Pro
 
         {/* Bio */}
         <div>
-          <label className="text-[#646561] text-xs font-bold uppercase tracking-wider mb-1.5 block">
+          <label htmlFor="setup-bio" className="text-[#646561] text-xs font-bold uppercase tracking-wider mb-1.5 block">
             Short Bio (Optional)
           </label>
           <div className="relative">
             <textarea
-              rows={3}
+              id="setup-bio"
+              name="bio"
+              rows={2}
               placeholder="Tell future flatmates about your daily routine, habits, hobbies, and vibe..."
               value={form.bio}
               onChange={e => update('bio', e.target.value)}

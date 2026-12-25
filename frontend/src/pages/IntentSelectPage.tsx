@@ -15,7 +15,6 @@ export function IntentSelectPage({ onNavigate, onSelectIntent }: Props) {
   const handleContinue = () => {
     if (selected) {
       onSelectIntent(selected);
-      onNavigate('profile-setup');
     }
   };
 
@@ -23,9 +22,8 @@ export function IntentSelectPage({ onNavigate, onSelectIntent }: Props) {
     <div className="min-h-screen bg-[#FAFAFB] flex flex-col justify-between text-[#181614] relative">
       <div className="pointer-events-none fixed top-0 inset-x-0 h-72 bg-gradient-to-b from-[#FCEAD7]/45 to-transparent z-0" />
       {/* Header */}
-      <div className="relative z-10 px-6 pt-10 pb-6 max-w-xl mx-auto w-full">
-        <div className="flex items-center justify-between mb-6">
-          <Logo size="sm" />
+      <div className="relative z-10 px-6 pt-8 pb-4 max-w-xl mx-auto w-full">
+        <div className="flex items-center justify-between mb-5">
           <button
             onClick={() => onNavigate('welcome')}
             className="text-[#646561] text-sm flex items-center gap-2 hover:text-[#181614] transition-colors font-medium"
@@ -33,22 +31,28 @@ export function IntentSelectPage({ onNavigate, onSelectIntent }: Props) {
             <ArrowLeft className="w-4 h-4" />
             <span>Back</span>
           </button>
+          <Logo size="sm" />
         </div>
 
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF1E4] text-[#DD6F2E] text-xs font-bold mb-3">
-          Step 1 of 3 • Living Intent
+        <div className="flex items-center gap-2 mb-3">
+          <div className="flex gap-1.5">
+            <div className="w-8 h-1.5 rounded-full bg-[#FAA75B]" />
+            <div className="w-8 h-1.5 rounded-full bg-[#EAE8E3]" />
+            <div className="w-8 h-1.5 rounded-full bg-[#EAE8E3]" />
+          </div>
+          <span className="text-[#646561] text-xs font-semibold">Step 1 of 3 • Living Intent</span>
         </div>
 
         <h1 className="text-3xl font-black text-[#181614] tracking-tight leading-tight">
           What are you looking for?
         </h1>
-        <p className="mt-2 text-[#646561] text-sm leading-relaxed">
+        <p className="mt-1.5 text-[#646561] text-sm leading-relaxed">
           Select your goal so we can configure your feed with relevant roommate and room profiles.
         </p>
       </div>
 
       {/* Intent cards */}
-      <div className="relative z-10 flex-1 px-6 flex flex-col gap-4 max-w-xl mx-auto w-full justify-center">
+      <div className="relative z-10 px-6 py-2 flex flex-col gap-3.5 max-w-xl mx-auto w-full">
         {/* Seeking Room */}
         <button
           onClick={() => setSelected('seeking-room')}

@@ -15,7 +15,8 @@ interface AuthContextValue {
   signUp: (
     email: string,
     password: string,
-    name: string
+    name: string,
+    phone?: string
   ) => Promise<{ error: string | null; isExistingLogin?: boolean; needsEmailConfirmation?: boolean }>;
   signOut: () => Promise<void>;
   deleteCurrentAccount: () => Promise<{ error: string | null }>;
@@ -75,43 +76,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
+    let mounted = true;
+    let initialLoadedUid: string | null = null;
+
     supabase.auth
       .getSession()
       .then(({ data: { session: s } }) => {
+        if (!mounted) return;
         setSession(s);
         setUser(s?.user ?? null);
         if (s?.user) {
-          Promise.all([fetchProfile(s.user.id), fetchPreferences(s.user.id)]).finally(() =>
-            setLoading(false)
-          );
+          initialLoadedUid = s.user.id;
+          Promise.all([fetchProfile(s.user.id), fetchPreferences(s.user.id)]).finally(() => {
+            if (mounted) setLoading(false);
+          });
         } else {
           setLoading(false);
         }
       })
       .catch(() => {
-        setLoading(false);
+        if (mounted) setLoading(false);
       });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, s) => {
+      if (!mounted) return;
       if (event === 'PASSWORD_RECOVERY') {
         setIsPasswordRecovery(true);
       }
       setSession(s);
       setUser(s?.user ?? null);
       if (s?.user) {
-        Promise.all([fetchProfile(s.user.id), fetchPreferences(s.user.id)]).finally(() =>
-          setLoading(false)
-        );
+        // Avoid duplicate initial fetch if getSession already started loading this user
+        if (event === 'INITIAL_SESSION' && initialLoadedUid === s.user.id) {
+          return;
+        }
+        initialLoadedUid = s.user.id;
+        Promise.all([fetchProfile(s.user.id), fetchPreferences(s.user.id)]).finally(() => {
+          if (mounted) setLoading(false);
+        });
       } else {
+        initialLoadedUid = null;
         setProfile(null);
         setPreferences(null);
         setLoading(false);
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const clearClientStorage = () => {
@@ -143,6 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       'livsync_feedback',
       'livsync_data_requests',
       'livsync_subscription',
+      'livsync_demo_active',
     ];
     keysToRemove.forEach((k) => localStorage.removeItem(k));
     sessionStorage.clear();
@@ -162,13 +179,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUp = async (
     email: string,
     password: string,
-    name: string
+    name: string,
+    phone?: string
   ): Promise<{ error: string | null; isExistingLogin?: boolean; needsEmailConfirmation?: boolean }> => {
     try {
+      const cleanPhone = phone?.trim() || undefined;
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
-        options: { data: { display_name: name.trim() } },
+        options: {
+          data: {
+            display_name: name.trim(),
+            ...(cleanPhone ? { phone: cleanPhone } : {}),
+          },
+        },
       });
 
       if (error) {
@@ -215,29 +239,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const deleteCurrentAccount = async (): Promise<{ error: string | null }> => {
     try {
+      let deletedViaRpc = false;
       if (user) {
-        await supabase.from('notification_preferences').delete().eq('user_id', user.id);
-        await supabase.from('subscriptions').delete().eq('user_id', user.id);
-        await supabase.from('feedback_submissions').delete().eq('user_id', user.id);
-        await supabase.from('data_requests').delete().eq('user_id', user.id);
-        await supabase.from('notifications').delete().eq('user_id', user.id);
-        await supabase.from('event_rsvps').delete().eq('user_id', user.id);
-        await supabase.from('living_group_members').delete().eq('user_id', user.id);
-        await supabase.from('saved_profiles').delete().eq('user_id', user.id);
-        await supabase
-          .from('roommate_requests')
-          .delete()
-          .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`);
-        await supabase.from('listings').delete().eq('user_id', user.id);
-        await supabase.from('preferences').delete().eq('user_id', user.id);
-        await supabase.from('profiles').delete().eq('id', user.id);
+        const { error: rpcErr } = await supabase.rpc('delete_my_account');
+        if (!rpcErr) {
+          deletedViaRpc = true;
+        } else {
+          // Fallback cleanup for schemas without the delete_my_account RPC deployed yet
+          await supabase.from('notifications').delete().eq('user_id', user.id);
+          await supabase.from('event_rsvps').delete().eq('user_id', user.id);
+          await supabase.from('living_group_members').delete().eq('user_id', user.id);
+          await supabase.from('saved_profiles').delete().eq('user_id', user.id);
+          await supabase
+            .from('roommate_requests')
+            .delete()
+            .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`);
+          await supabase.from('listings').delete().eq('user_id', user.id);
+          await supabase.from('preferences').delete().eq('user_id', user.id);
+          await supabase.from('profiles').delete().eq('id', user.id);
+        }
       }
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: deletedViaRpc ? 'local' : 'global' });
       clearClientStorage();
       setUser(null);
       setSession(null);
       setProfile(null);
       setPreferences(null);
+      setIsPasswordRecovery(false);
       return { error: null };
     } catch (err) {
       return {

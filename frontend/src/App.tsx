@@ -38,6 +38,7 @@ import {
   createLivingGroupInDb,
   createVisitInDb,
   deleteListingInDb,
+  deleteMatchSwipeInDb,
   deleteRequestInDb,
   fetchAuditLogsFromDb,
   fetchBlockedIdsFromDb,
@@ -349,7 +350,12 @@ export default function App() {
   const [authPage, setAuthPage] = useState<AuthPage>('splash');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
-  const [mainPage, setMainPage] = useState<Page>('discover');
+  const [mainPage, setMainPage] = useState<Page>(() => {
+    if (typeof window === 'undefined') return 'discover';
+    const hash = window.location.hash.replace('#', '').toLowerCase();
+    const validPages: Page[] = ['discover', 'saved', 'connections', 'groups', 'profile'];
+    return validPages.includes(hash as Page) ? (hash as Page) : 'discover';
+  });
   const [selectedCandidate, setSelectedCandidate] = useState<CandidateCard | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<CommunityEvent | null>(null);
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
@@ -501,6 +507,10 @@ export default function App() {
         });
         setAuthPage('intent-select');
       }
+    } else if (localStorage.getItem('livsync_demo_active') === '1') {
+      setCurrentUser((prev) => ({ ...prev, isDemo: true }));
+      setIsAuthenticated(true);
+      setMainPage('discover');
     }
   }, [authLoading, sessionRestored, sbUser, sbProfile, sbPrefs]);
 
@@ -903,15 +913,17 @@ export default function App() {
         return [
           {
             profile,
-            online: true,
-            messages: [
-              {
-                id: `welcome-${Date.now()}`,
-                sender: 'them',
-                text: `Hi ${currentUser.displayName.split(' ')[0]}! Feel free to ask anything about living preferences or schedule a visit.`,
-                time: 'Just now',
-              },
-            ],
+            online: Boolean(currentUser.isDemo),
+            messages: currentUser.isDemo
+              ? [
+                  {
+                    id: `welcome-${Date.now()}`,
+                    sender: 'them',
+                    text: `Hi ${currentUser.displayName.split(' ')[0]}! Feel free to ask anything about living preferences or schedule a visit.`,
+                    time: 'Just now',
+                  },
+                ]
+              : [],
           },
           ...prev,
         ];
@@ -921,7 +933,7 @@ export default function App() {
       setSelectedCandidate(null);
       setMainPage('connections');
     },
-    [currentUser.displayName]
+    [currentUser.displayName, currentUser.isDemo]
   );
 
   const handleSendMessage = async (profileId: string, text: string, imageUrl?: string) => {
@@ -950,6 +962,13 @@ export default function App() {
       const { error } = await sendMessageInDb(sbUser.id, profileId, text, imageUrl);
       if (error) {
         setSyncBannerError(error);
+        setChatThreads((prev) =>
+          prev.map((t) =>
+            t.profile.id === profileId
+              ? { ...t, messages: t.messages.filter((m) => m.id !== outgoing.id) }
+              : t
+          )
+        );
       }
       return;
     }
@@ -1134,6 +1153,10 @@ export default function App() {
       status: 'pending',
       createdAt: new Date().toISOString(),
     };
+    const prevUserStatus = currentUser.verificationStatus;
+    const prevUserLevel = currentUser.verificationLevel;
+    const targetListing = userListings.find((l) => l.id === targetId);
+
     setVerificationRequests((prev) => [newVerif, ...prev]);
 
     if (entityType === 'profile') {
@@ -1165,7 +1188,29 @@ export default function App() {
         evidenceUrl: data.evidenceUrl,
         notes: data.notes,
       });
-      if (error) setSyncBannerError(error);
+      if (error) {
+        setSyncBannerError(error);
+        setVerificationRequests((prev) => prev.filter((v) => v.id !== newVerif.id));
+        if (entityType === 'profile') {
+          setCurrentUser((prev) => ({
+            ...prev,
+            verificationStatus: prevUserStatus,
+            verificationLevel: prevUserLevel,
+          }));
+        } else if (targetListing) {
+          setUserListings((prev) =>
+            prev.map((l) =>
+              l.id === targetId
+                ? {
+                    ...l,
+                    verificationStatus: targetListing.verificationStatus,
+                    verificationLevel: targetListing.verificationLevel,
+                  }
+                : l
+            )
+          );
+        }
+      }
     }
   };
 
@@ -1244,9 +1289,19 @@ export default function App() {
     }
   };
 
-  const handleUndoSwipe = (targetId: string) => {
+  const handleUndoSwipe = async (targetId: string) => {
+    const wasSkipped = skippedIds.includes(targetId);
+    const wasInterested = interestedIds.includes(targetId);
     setSkippedIds((prev) => prev.filter((id) => id !== targetId));
     setInterestedIds((prev) => prev.filter((id) => id !== targetId));
+    if (!currentUser.isDemo && sbUser) {
+      const { error } = await deleteMatchSwipeInDb(sbUser.id, targetId);
+      if (error) {
+        setSyncBannerError(error);
+        if (wasSkipped) setSkippedIds((prev) => [...prev, targetId]);
+        if (wasInterested) setInterestedIds((prev) => [...prev, targetId]);
+      }
+    }
   };
 
   const handleResetSkippedSwipes = async () => {
@@ -1868,6 +1923,7 @@ export default function App() {
   };
 
   const enterDemoMode = () => {
+    localStorage.setItem('livsync_demo_active', '1');
     setIsUpdatingProfile(false);
     setCurrentUser({ ...DEMO_USER, isDemo: true });
     setUserListings(loadStorage<UserListingPost[]>('livsync_user_listings', INITIAL_LISTINGS));
@@ -1941,6 +1997,7 @@ export default function App() {
 
   const resetWorkspaceSession = useCallback(
     (nextAuthPage: AuthPage = 'welcome') => {
+      localStorage.removeItem('livsync_demo_active');
       clearTransientWorkspace();
       setCurrentUser({ ...DEMO_USER, isDemo: false });
       setLiveCandidates([]);
@@ -1983,6 +2040,32 @@ export default function App() {
   const pendingReceivedCount = connectionRequests.filter(
     (r) => r.direction === 'received' && r.status === 'pending'
   ).length;
+
+  // Keep URL hash in sync with mainPage so refresh & browser Back/Forward work
+  useEffect(() => {
+    if (!isAuthenticated || isDownloadView) return;
+    const targetHash = `#${mainPage}`;
+    if (window.location.hash !== targetHash) {
+      window.history.pushState(null, '', targetHash);
+    }
+  }, [isAuthenticated, isDownloadView, mainPage]);
+
+  useEffect(() => {
+    const onHashOrPop = () => {
+      const hash = window.location.hash.replace('#', '').toLowerCase();
+      const validPages: Page[] = ['discover', 'saved', 'connections', 'groups', 'profile'];
+      if (validPages.includes(hash as Page)) {
+        setSelectedCandidate(null);
+        setMainPage(hash as Page);
+      }
+    };
+    window.addEventListener('hashchange', onHashOrPop);
+    window.addEventListener('popstate', onHashOrPop);
+    return () => {
+      window.removeEventListener('hashchange', onHashOrPop);
+      window.removeEventListener('popstate', onHashOrPop);
+    };
+  }, []);
 
   // Scroll to top cleanly when switching auth pages, detail pages, or download view
   useEffect(() => {
@@ -2173,6 +2256,7 @@ export default function App() {
         return (
           <RegisterPage
             onNavigate={(page) => setAuthPage(page)}
+            onDemoLogin={enterDemoMode}
             onSuccess={(userData) => {
               clearTransientWorkspace();
               setIsUpdatingProfile(false);
@@ -2312,7 +2396,7 @@ export default function App() {
               if (!isStillDemo && sbUser) {
                 const { error } = await saveUserProfileAndPreferences(sbUser.id, newUser, true);
                 if (error) {
-                  setSyncBannerError(`Profile save failed: ${error}`);
+                  return error;
                 }
               }
 
@@ -2457,10 +2541,12 @@ export default function App() {
               if (!currentUser.isDemo) {
                 enterDemoMode();
               } else if (sbUser && sbProfile) {
+                localStorage.removeItem('livsync_demo_active');
                 setCurrentUser(
                   mapDbToUserProfile(sbProfile, sbPrefs, { email: sbUser.email, isDemo: false })
                 );
                 setIsAuthenticated(true);
+                void syncLiveWorkspace(sbUser.id);
               }
             }}
             onNavigateAuth={(page) => {

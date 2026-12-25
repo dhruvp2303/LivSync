@@ -19,19 +19,21 @@ export function LoginPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
   const [loading, setLoading] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [resetMessage, setResetMessage] = useState('');
 
   const validate = () => {
-    if (!email.trim()) return 'Email is required';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return 'Enter a valid email';
-    if (!password) return 'Password is required';
-    return null;
+    const next: { email?: string; password?: string } = {};
+    if (!email.trim()) next.email = 'Email is required';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = 'Enter a valid email address';
+    if (!password) next.password = 'Password is required';
+    setFieldErrors(next);
+    return Object.keys(next).length === 0;
   };
 
   const handleLogin = async () => {
-    const err = validate();
-    if (err) {
-      setError(err);
+    if (!validate()) {
+      setError('');
       return;
     }
     setError('');
@@ -55,8 +57,20 @@ export function LoginPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
   };
 
   const handleForgotPassword = async () => {
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError('Enter your email address above first so we can send a reset link.');
+    if (!email.trim()) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        email: 'Enter your email address above first so we can send a reset link.',
+      }));
+      setError('');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        email: 'Enter a valid email address first.',
+      }));
+      setError('');
       return;
     }
     setError('');
@@ -87,14 +101,14 @@ export function LoginPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
       <div className="pointer-events-none fixed top-0 inset-x-0 h-72 bg-gradient-to-b from-[#FCEAD7]/45 to-transparent z-0" />
       {/* Header */}
       <div className="relative z-10 max-w-md mx-auto w-full px-6 pt-7 pb-2 flex items-center justify-between">
-        <Logo size="md" />
         <button
           onClick={() => onNavigate('welcome')}
-          className="p-2 rounded-xl text-[#646561] hover:text-[#181614] hover:bg-white transition-colors inline-flex items-center gap-1 text-xs font-semibold"
+          className="p-2 -ml-2 rounded-xl text-[#646561] hover:text-[#181614] hover:bg-white transition-colors inline-flex items-center gap-1 text-xs font-semibold"
         >
           <ChevronLeft size={18} />
           <span>Back</span>
         </button>
+        <Logo size="md" />
       </div>
 
       <div className="relative z-10 flex-1 flex flex-col px-6 pt-3 pb-10 gap-5 max-w-md mx-auto w-full justify-center">
@@ -106,6 +120,7 @@ export function LoginPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
         </div>
 
         <form
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
             handleLogin();
@@ -118,8 +133,10 @@ export function LoginPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
             type="email"
             icon={<Mail size={16} />}
             value={email}
+            error={fieldErrors.email}
             onChange={(e) => {
               setEmail(e.target.value);
+              setFieldErrors((prev) => ({ ...prev, email: undefined }));
               setError('');
             }}
             autoComplete="email"
@@ -131,8 +148,10 @@ export function LoginPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
               type="password"
               icon={<Lock size={16} />}
               value={password}
+              error={fieldErrors.password}
               onChange={(e) => {
                 setPassword(e.target.value);
+                setFieldErrors((prev) => ({ ...prev, password: undefined }));
                 setError('');
               }}
               autoComplete="current-password"

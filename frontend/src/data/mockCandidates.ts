@@ -749,12 +749,12 @@ export const SEED_CANDIDATES: UserProfile[] = [
 
 // Clean, realistic current user profile for demo & immediate matching
 export const DEMO_USER: UserProfile = {
-  id: 'demo-user-rohan',
-  displayName: 'Demo User (Rohan Verma)',
+  id: 'demo-user-siddharth',
+  displayName: 'Demo User (Siddharth Nair)',
   isDemo: true,
   age: 24,
   gender: 'male',
-  avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&auto=format&fit=crop&q=80',
+  avatarUrl: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=800&auto=format&fit=crop&q=80',
   city: 'Ahmedabad',
   occupation: 'Product Designer & UI Engineer',
   bio: 'Moving to Ahmedabad for a senior design role at an ed-tech studio. Early bird on weekdays, weekend coffee explorer, and design perfectionist. Need clean flatmates who respect downtime and enjoy healthy shared cooking.',

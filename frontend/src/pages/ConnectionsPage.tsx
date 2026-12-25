@@ -20,7 +20,6 @@ import {
 } from 'lucide-react';
 import type { ChatThread, UserConnectionRequest, UserProfile } from '@/types';
 import { Avatar } from '@/components/ui/Avatar';
-import { LogoIcon } from '@/components/ui/Logo';
 import { uploadMediaImage } from '@/services/storageService';
 import { generateConversationIcebreakers } from '@/utils/communityPhase4';
 
@@ -353,20 +352,17 @@ export function ConnectionsPage({
   return (
     <div className="min-h-screen bg-[#FAFAFB] pb-24 text-[#181614]">
       <div className="px-4 sm:px-6 pt-6 pb-3">
-        <div className="flex items-center gap-2.5">
-          <LogoIcon size={36} />
-          <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#181614] tracking-tight">
-              Messages &amp; Requests
-            </h1>
-            <p className="text-[#646561] text-xs mt-0.5">
-              Chat with compatible roommates and manage your match requests
-            </p>
-          </div>
+        <div>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-[#181614] tracking-tight">
+            Messages &amp; Requests
+          </h1>
+          <p className="text-[#646561] text-xs mt-0.5">
+            Chat with compatible roommates and manage your match requests
+          </p>
         </div>
 
         {/* Top Segmented Control */}
-        <div className="mt-4 grid grid-cols-2 gap-1.5 p-1 bg-white rounded-2xl shadow-[0_6px_18px_rgba(24,22,20,0.04)] max-w-xs">
+        <div className="mt-4 grid grid-cols-2 gap-1.5 p-1 bg-white rounded-2xl shadow-[0_6px_18px_rgba(24,22,20,0.04)] w-full sm:max-w-xs">
           <button
             onClick={() => setSection('messages')}
             className={`py-2 px-3 rounded-xl text-xs font-bold transition ${

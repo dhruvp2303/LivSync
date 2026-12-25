@@ -3,52 +3,66 @@ import { User, Mail, Lock, Phone, ChevronLeft, Sparkles, ArrowRight, X } from 'l
 import { Logo } from '@/components/ui/Logo';
 import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/context/AuthContext';
+import { useModalA11y } from '@/hooks/useModalA11y';
 import type { AuthPage } from '@/types/navigation';
 
 interface Props {
   onNavigate: (page: AuthPage) => void;
   onSuccess: (userData?: { name: string; email: string }) => void;
+  onDemoLogin?: () => void;
 }
 
-export function RegisterPage({ onNavigate, onSuccess }: Props) {
+export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
   const { signUp } = useAuth();
   const [form, setForm] = useState({
     name: '',
     email: '',
     phone: '',
     password: '',
+    confirmPassword: '',
   });
-  const [agreed, setAgreed] = useState(true);
+  const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<'name' | 'email' | 'password' | 'confirmPassword' | 'terms', string>>
+  >({});
   const [infoNotice, setInfoNotice] = useState('');
   const [policyModal, setPolicyModal] = useState<'terms' | 'privacy' | null>(null);
 
+  useModalA11y(Boolean(policyModal), () => setPolicyModal(null));
+
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
+    if (key in fieldErrors) {
+      setFieldErrors((prev) => ({ ...prev, [key]: undefined }));
+    }
     setError('');
   };
 
   const validate = () => {
-    if (!form.name.trim()) return 'Full name is required';
-    if (!form.email.trim()) return 'Email is required';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return 'Enter a valid email address';
-    if (!form.password) return 'Password is required';
-    if (form.password.length < 6) return 'Password must be at least 6 characters';
-    if (!agreed) return 'Please agree to the Terms & Conditions';
-    return null;
+    const next: Partial<Record<'name' | 'email' | 'password' | 'confirmPassword' | 'terms', string>> = {};
+    if (!form.name.trim()) next.name = 'Full name is required';
+    if (!form.email.trim()) next.email = 'Email is required';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) next.email = 'Enter a valid email address';
+    if (!form.password) next.password = 'Password is required';
+    else if (form.password.length < 6) next.password = 'Password must be at least 6 characters';
+    if (!form.confirmPassword) next.confirmPassword = 'Please confirm your password';
+    else if (form.password !== form.confirmPassword) next.confirmPassword = 'Passwords do not match';
+    if (!agreed) next.terms = 'Please agree to the Terms & Conditions and Privacy Policy';
+    setFieldErrors(next);
+    return Object.keys(next).length === 0;
   };
 
   const handleRegister = async () => {
-    const err = validate();
-    if (err) {
-      setError(err);
+    if (!validate()) {
+      setError('');
       return;
     }
     setError('');
     setInfoNotice('');
     setLoading(true);
-    const result = await signUp(form.email, form.password, form.name);
+    const result = await signUp(form.email, form.password, form.name, form.phone);
     setLoading(false);
     if (result.error) {
       if (
@@ -72,24 +86,25 @@ export function RegisterPage({ onNavigate, onSuccess }: Props) {
     <div className="min-h-screen bg-[#FAFAFB] text-[#181614] flex flex-col justify-between relative">
       <div className="pointer-events-none fixed top-0 inset-x-0 h-72 bg-gradient-to-b from-[#FCEAD7]/45 to-transparent z-0" />
       {/* Header */}
-      <div className="relative z-10 max-w-md mx-auto w-full px-6 pt-8 pb-2 flex items-center justify-between">
-        <Logo size="md" />
+      <div className="relative z-10 max-w-md mx-auto w-full px-6 pt-7 pb-2 flex items-center justify-between">
         <button
           onClick={() => onNavigate('welcome')}
-          className="p-2 rounded-xl text-[#646561] hover:text-[#181614] hover:bg-white transition-colors inline-flex items-center gap-1 text-sm font-medium"
+          className="p-2 -ml-2 rounded-xl text-[#646561] hover:text-[#181614] hover:bg-white transition-colors inline-flex items-center gap-1 text-xs font-semibold"
         >
-          <ChevronLeft size={20} />
+          <ChevronLeft size={18} />
           <span>Back</span>
         </button>
+        <Logo size="md" />
       </div>
 
-      <div className="relative z-10 flex-1 flex flex-col px-6 pt-2 pb-10 gap-6 max-w-md mx-auto w-full justify-center">
-        <div>
-          <h1 className="text-3xl font-black text-[#181614] tracking-tight">Create Account</h1>
-          <p className="mt-1 text-[#646561] text-sm">Join the verified roommate community</p>
+      <div className="relative z-10 flex-1 flex flex-col px-6 pt-2 pb-8 gap-5 max-w-md mx-auto w-full justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-extrabold text-[#181614] tracking-tight">Create Account</h1>
+          <p className="mt-1 text-[#646561] text-xs">Join the verified roommate community</p>
         </div>
 
         <form
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
             handleRegister();
@@ -101,6 +116,7 @@ export function RegisterPage({ onNavigate, onSuccess }: Props) {
             placeholder="e.g. Rohan Verma"
             icon={<User size={16} />}
             value={form.name}
+            error={fieldErrors.name}
             onChange={set('name')}
             autoComplete="name"
           />
@@ -110,6 +126,7 @@ export function RegisterPage({ onNavigate, onSuccess }: Props) {
             type="email"
             icon={<Mail size={16} />}
             value={form.email}
+            error={fieldErrors.email}
             onChange={set('email')}
             autoComplete="email"
           />
@@ -128,56 +145,75 @@ export function RegisterPage({ onNavigate, onSuccess }: Props) {
             type="password"
             icon={<Lock size={16} />}
             value={form.password}
+            error={fieldErrors.password}
             onChange={set('password')}
             autoComplete="new-password"
           />
+          <Input
+            label="Confirm Password"
+            placeholder="Re-enter your password"
+            type="password"
+            icon={<Lock size={16} />}
+            value={form.confirmPassword}
+            error={fieldErrors.confirmPassword}
+            onChange={set('confirmPassword')}
+            autoComplete="new-password"
+          />
 
-          <label htmlFor="register-terms" className="flex items-start gap-3 cursor-pointer select-none pt-1">
-            <div className="relative mt-0.5 flex-shrink-0">
-              <input
-                id="register-terms"
-                name="register-terms"
-                type="checkbox"
-                checked={agreed}
-                onChange={() => setAgreed((v) => !v)}
-                className="sr-only"
-              />
-              <div
-                className={`w-4 h-4 rounded border flex items-center justify-center transition-colors
-                  ${agreed ? 'bg-[#FAA75B] border-[#FAA75B]' : 'border-[#D6D3CB] bg-white'}`}
-              >
-                {agreed && (
-                  <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
-                    <path
-                      d="M1 4l3 3 5-6"
-                      stroke="white"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                )}
+          <div>
+            <label htmlFor="register-terms" className="flex items-start gap-3 cursor-pointer select-none pt-1">
+              <div className="relative mt-0.5 flex-shrink-0">
+                <input
+                  id="register-terms"
+                  name="register-terms"
+                  type="checkbox"
+                  checked={agreed}
+                  onChange={() => {
+                    setAgreed((v) => !v);
+                    setFieldErrors((prev) => ({ ...prev, terms: undefined }));
+                  }}
+                  className="sr-only"
+                />
+                <div
+                  className={`w-4 h-4 rounded border flex items-center justify-center transition-colors
+                    ${agreed ? 'bg-[#FAA75B] border-[#FAA75B]' : 'border-[#D6D3CB] bg-white'}`}
+                >
+                  {agreed && (
+                    <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
+                      <path
+                        d="M1 4l3 3 5-6"
+                        stroke="white"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  )}
+                </div>
               </div>
-            </div>
-            <p className="text-xs text-[#646561] leading-relaxed">
-              I agree to the{' '}
-              <button
-                type="button"
-                onClick={() => setPolicyModal('terms')}
-                className="text-[#DD6F2E] font-semibold hover:underline"
-              >
-                Terms &amp; Conditions
-              </button>{' '}
-              and{' '}
-              <button
-                type="button"
-                onClick={() => setPolicyModal('privacy')}
-                className="text-[#DD6F2E] font-semibold hover:underline"
-              >
-                Privacy Policy
-              </button>
-            </p>
-          </label>
+              <p className="text-xs text-[#646561] leading-relaxed">
+                I agree to the{' '}
+                <button
+                  type="button"
+                  onClick={() => setPolicyModal('terms')}
+                  className="text-[#DD6F2E] font-semibold hover:underline"
+                >
+                  Terms &amp; Conditions
+                </button>{' '}
+                and{' '}
+                <button
+                  type="button"
+                  onClick={() => setPolicyModal('privacy')}
+                  className="text-[#DD6F2E] font-semibold hover:underline"
+                >
+                  Privacy Policy
+                </button>
+              </p>
+            </label>
+            {fieldErrors.terms && (
+              <p className="text-xs text-red-600 mt-1">{fieldErrors.terms}</p>
+            )}
+          </div>
 
           {infoNotice && (
             <div className="bg-[#FDF1E4] rounded-xl p-3.5 text-xs text-[#9A471A] font-medium space-y-2">
@@ -206,10 +242,10 @@ export function RegisterPage({ onNavigate, onSuccess }: Props) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => onSuccess({ name: form.name, email: form.email })}
+                    onClick={() => (onDemoLogin ? onDemoLogin() : onSuccess())}
                     className="flex-1 py-2 px-3 rounded-lg bg-white border border-[#EAE8E3] hover:bg-[#FAFAFB] text-[#181614] text-xs font-semibold transition text-center"
                   >
-                    Continue in Demo
+                    Continue as Demo Profile
                   </button>
                 </div>
               )}
@@ -225,14 +261,14 @@ export function RegisterPage({ onNavigate, onSuccess }: Props) {
             <ArrowRight size={16} />
           </button>
 
-          {/* Instant Continue / Skip to Setup */}
+          {/* Instant Demo Mode explore button */}
           <button
             type="button"
-            onClick={() => onSuccess()}
+            onClick={() => (onDemoLogin ? onDemoLogin() : onSuccess())}
             className="w-full py-2.5 rounded-2xl bg-[#FDF1E4] hover:bg-[#FAD8B5]/60 text-xs text-[#9A471A] font-bold transition flex items-center justify-center gap-1.5"
           >
             <Sparkles size={14} className="text-[#F2923E]" />
-            <span>Continue as Guest</span>
+            <span>Continue as Demo Profile</span>
           </button>
         </form>
 
@@ -242,7 +278,7 @@ export function RegisterPage({ onNavigate, onSuccess }: Props) {
             onClick={() => onNavigate('login')}
             className="text-[#DD6F2E] font-bold hover:underline"
           >
-            Log In
+            Log in
           </button>
         </p>
       </div>
@@ -252,7 +288,12 @@ export function RegisterPage({ onNavigate, onSuccess }: Props) {
       </div>
 
       {policyModal && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#181614]/50 backdrop-blur-xs p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={policyModal === 'terms' ? 'LivSync Terms & Conditions' : 'LivSync Privacy Policy'}
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-[#181614]/50 backdrop-blur-xs p-4"
+        >
           <div className="w-full max-w-md bg-white rounded-[28px] p-5 shadow-2xl space-y-3 animate-fade-in">
             <div className="flex items-center justify-between border-b border-[#F1EFEA] pb-2.5">
               <h2 className="text-base font-extrabold text-[#181614]">

@@ -23,7 +23,7 @@ import { Logo } from '@/components/ui/Logo';
 
 interface Props {
   onNavigate: (page: AuthPage) => void;
-  onComplete: (vibeData: VibeData) => void;
+  onComplete: (vibeData: VibeData) => void | Promise<string | void>;
   isHasPlace: boolean;
 }
 
@@ -208,6 +208,8 @@ export function VibeQuizPage({ onNavigate, onComplete }: Props) {
 
   const [customInterestInput, setCustomInterestInput] = useState('');
   const [customSkillInput, setCustomSkillInput] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   const update = <K extends keyof VibeData>(key: K, value: VibeData[K]) => {
     setData(prev => ({ ...prev, [key]: value }));
@@ -258,9 +260,23 @@ export function VibeQuizPage({ onNavigate, onComplete }: Props) {
     }
   };
 
-  const handleNext = () => {
-    if (step < STEPS.length - 1) setStep(step + 1);
-    else onComplete(data);
+  const handleNext = async () => {
+    if (step < STEPS.length - 1) {
+      setStep(step + 1);
+      return;
+    }
+    setSaving(true);
+    setSaveError('');
+    try {
+      const err = await onComplete(data);
+      if (typeof err === 'string' && err) {
+        setSaveError(err);
+      }
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Unable to save your profile right now.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleBack = () => {
@@ -738,12 +754,24 @@ export function VibeQuizPage({ onNavigate, onComplete }: Props) {
       </div>
 
       {/* CTA Footer */}
-      <div className="relative z-10 px-6 py-5 max-w-xl mx-auto w-full border-t border-[#F1EFEA] bg-white sm:bg-transparent">
+      <div className="relative z-10 px-6 py-5 max-w-xl mx-auto w-full border-t border-[#F1EFEA] bg-white sm:bg-transparent space-y-2.5">
+        {saveError && (
+          <div className="p-3 rounded-xl bg-rose-50 text-rose-700 text-xs font-medium text-center">
+            {saveError}
+          </div>
+        )}
         <button
           onClick={handleNext}
-          className="w-full py-3.5 px-6 rounded-2xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] font-bold text-sm shadow-[0_8px_20px_rgba(250,167,91,0.32)] transition-all flex items-center justify-center gap-2"
+          disabled={saving}
+          className="w-full py-3.5 px-6 rounded-2xl bg-[#FAA75B] hover:bg-[#F2923E] disabled:opacity-60 text-[#181614] font-bold text-sm shadow-[0_8px_20px_rgba(250,167,91,0.32)] transition-all flex items-center justify-center gap-2"
         >
-          <span>{step < STEPS.length - 1 ? 'Save & Continue' : 'Finish & Discover Roommates'}</span>
+          <span>
+            {saving
+              ? 'Saving Profile...'
+              : step < STEPS.length - 1
+              ? 'Save & Continue'
+              : 'Finish & Discover Roommates'}
+          </span>
           <ArrowRight className="w-4 h-4" />
         </button>
         <p className="text-center text-[11px] text-[#8E8F8B] mt-2 font-medium">

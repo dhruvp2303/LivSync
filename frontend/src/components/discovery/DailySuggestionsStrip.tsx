@@ -1,6 +1,13 @@
-import { Calendar, Heart, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { useRef } from 'react';
+import { Calendar, ChevronLeft, ChevronRight, Heart, ShieldCheck, Sparkles, X } from 'lucide-react';
 import type { CandidateCard, DailySuggestionItem } from '@/types';
 import { Avatar } from '@/components/ui/Avatar';
+
+function formatReadableDate(dateKey: string): string {
+  const parsed = new Date(`${dateKey}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return dateKey;
+  return parsed.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
 
 interface Props {
   dateKey: string;
@@ -23,23 +30,51 @@ export function DailySuggestionsStrip({
   onDismiss,
   onToggleCompare,
 }: Props) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const scrollByCards = (dir: -1 | 1) => {
+    scrollRef.current?.scrollBy({ left: dir * 276, behavior: 'smooth' });
+  };
+
   return (
     <section className="px-4 sm:px-6 mt-3">
       <div className="bg-white rounded-[24px] p-4 shadow-[0_10px_28px_rgba(24,22,20,0.05)]">
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <div>
+        <div className="flex items-start justify-between gap-2 mb-3">
+          <div className="min-w-0">
             <h2 className="text-xs font-extrabold text-[#181614] flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#F2923E]" />
+              <Sparkles className="w-3.5 h-3.5 text-[#F2923E] shrink-0" />
               <span>Daily Match Suggestions</span>
             </h2>
-            <p className="text-[11px] text-[#646561] flex items-center gap-1 mt-0.5">
-              <Calendar className="w-3 h-3 text-[#8E8F8B]" />
-              <span>Refreshed for {dateKey} based on compatibility &amp; move-in fit</span>
+            <p className="text-[11px] text-[#646561] flex items-start gap-1 mt-0.5 leading-snug">
+              <Calendar className="w-3 h-3 text-[#8E8F8B] shrink-0 mt-0.5" />
+              <span>Refreshed {formatReadableDate(dateKey)} based on compatibility &amp; move-in fit</span>
             </p>
           </div>
-          <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#FDF1E4] text-[#DD6F2E] shrink-0">
-            {suggestions.length} picks
-          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {suggestions.length > 1 && (
+              <div className="hidden sm:flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-label="Scroll suggestions left"
+                  onClick={() => scrollByCards(-1)}
+                  className="w-6 h-6 rounded-full bg-[#FAFAFB] hover:bg-[#F1EFEA] border border-[#EAE8E3] flex items-center justify-center text-[#646561]"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Scroll suggestions right"
+                  onClick={() => scrollByCards(1)}
+                  className="w-6 h-6 rounded-full bg-[#FAFAFB] hover:bg-[#F1EFEA] border border-[#EAE8E3] flex items-center justify-center text-[#646561]"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+            <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#FDF1E4] text-[#DD6F2E] shrink-0">
+              {suggestions.length} picks
+            </span>
+          </div>
         </div>
 
         {suggestions.length === 0 ? (
@@ -47,7 +82,7 @@ export function DailySuggestionsStrip({
             You&apos;ve reviewed today&apos;s daily suggestions. A fresh set is curated every day based on your updated preferences.
           </div>
         ) : (
-          <div className="flex gap-3 overflow-x-auto pb-1 scrollbar-none">
+          <div ref={scrollRef} className="flex gap-3 overflow-x-auto pb-1 scrollbar-none">
             {suggestions.map(({ candidate, suggestionReason }) => {
               const { profile, vibeMatch } = candidate;
               const isHasPlace = profile.intent === 'has-place';

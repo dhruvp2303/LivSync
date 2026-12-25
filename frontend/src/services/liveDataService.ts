@@ -137,8 +137,12 @@ export async function saveUserProfileAndPreferences(
       room_info: user.roomInfo ?? null,
       move_in_date: user.moveInDate ?? null,
       stay_duration_months: user.stayDurationMonths ?? null,
-      privacy_settings: user.privacySettings ?? null,
-      dealbreakers: user.dealbreakers ?? null,
+      privacy_settings: user.privacySettings ?? {
+        showExactAge: true,
+        showOccupation: true,
+        showBudget: true,
+        hideExactAddress: true,
+      },
       profile_complete: true,
       is_visible: isVisible,
       updated_at: new Date().toISOString(),
@@ -195,7 +199,13 @@ export async function saveUserProfileAndPreferences(
         preferred_age_max: user.preferredAgeMax,
         move_in_date: user.moveInDate ?? null,
         stay_duration_months: user.stayDurationMonths ?? null,
-        dealbreakers: user.dealbreakers ?? null,
+        dealbreakers: user.dealbreakers ?? {
+          strictNonSmoking: false,
+          strictNoPets: false,
+          strictBudgetCeiling: false,
+          strictGenderMatch: false,
+          strictMoveInWindow: false,
+        },
         updated_at: new Date().toISOString(),
       },
       { onConflict: 'user_id' }
@@ -1059,6 +1069,22 @@ export async function clearSkippedSwipesInDb(userId: string): Promise<{ error: s
     return { error: error ? error.message : null };
   } catch (err) {
     return { error: err instanceof Error ? err.message : 'Unable to reset skipped profiles.' };
+  }
+}
+
+export async function deleteMatchSwipeInDb(
+  swiperId: string,
+  targetId: string
+): Promise<{ error: string | null }> {
+  try {
+    const { error } = await supabase
+      .from('match_swipes')
+      .delete()
+      .eq('swiper_id', swiperId)
+      .eq('target_id', targetId);
+    return { error: error ? error.message : null };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Unable to undo swipe.' };
   }
 }
 

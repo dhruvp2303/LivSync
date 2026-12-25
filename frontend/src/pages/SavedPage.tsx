@@ -5,7 +5,6 @@ import { SEED_CANDIDATES } from '@/data/mockCandidates';
 import { SEED_EVENTS } from '@/data/mockEvents';
 import { calculateVibeMatch } from '@/utils/vibeEngine';
 import { Avatar } from '@/components/ui/Avatar';
-import { LogoIcon } from '@/components/ui/Logo';
 import { EmptyState } from '@/components/ui/EmptyState';
 
 interface Props {
@@ -124,21 +123,18 @@ export function SavedPage({
     <div className="min-h-screen bg-[#FAFAFB] pb-24 text-[#181614]">
       <div className="px-4 sm:px-6 pt-6 pb-3">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <LogoIcon size={34} />
-            <div className="min-w-0">
-              <h1 className="text-xl sm:text-2xl font-extrabold text-[#181614] tracking-tight">
-                Saved
-              </h1>
-              <p className="text-[#646561] text-xs mt-0.5 truncate">
-                {totalSaved > 0
-                  ? `${totalSaved} saved room, roommate & event${totalSaved > 1 ? 's' : ''}`
-                  : 'Rooms, roommates, and events you bookmark appear here'}
-              </p>
-            </div>
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[#181614] tracking-tight">
+              Saved
+            </h1>
+            <p className="text-[#646561] text-xs mt-0.5">
+              {totalSaved > 0
+                ? `${totalSaved} saved room, roommate & event${totalSaved > 1 ? 's' : ''}`
+                : 'Your bookmarked rooms, roommates & events'}
+            </p>
           </div>
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {compareIds.length > 0 && (
+          {compareIds.length > 0 && (
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => onOpenCompareModal?.()}
@@ -152,11 +148,8 @@ export function SavedPage({
                 <Scale className="w-3.5 h-3.5 shrink-0" />
                 <span>Compare ({compareIds.length}/3)</span>
               </button>
-            )}
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#FDF1E4] flex items-center justify-center text-[#FAA75B] shadow-[0_4px_12px_rgba(24,22,20,0.04)] shrink-0">
-              <Heart className="w-4 h-4 sm:w-5 sm:h-5 fill-[#FAA75B]" />
             </div>
-          </div>
+          )}
         </div>
 
         {/* Category Filter Tabs (Rooms / Roommates / Events) */}

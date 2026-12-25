@@ -5,7 +5,7 @@ export const SEED_EVENTS: CommunityEvent[] = [
     id: 'event-ahmedabad-mixer',
     title: 'Ahmedabad Flatmate Coffee Mixer',
     city: 'Ahmedabad',
-    locality: 'Navrangpura, Roastery Cultur',
+    locality: 'Navrangpura, Roastery Culture',
     dateLabel: 'Saturday',
     timeLabel: '5:30 PM',
     price: 0,
