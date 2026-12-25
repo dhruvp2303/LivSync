@@ -59,20 +59,6 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlanSpec[] = [
 ];
 
 /**
- * Checks whether a subscription provides valid active entitlement.
- */
-export function hasActiveEntitlement(
-  sub: SubscriptionRecord,
-  requiredTier: PlanTier
-): boolean {
-  if (sub.status === 'cancelled' || sub.status === 'past_due') {
-    return requiredTier === 'free';
-  }
-  const rank: Record<PlanTier, number> = { free: 0, plus: 1, household_pro: 2 };
-  return rank[sub.planId] >= rank[requiredTier];
-}
-
-/**
  * Computes aggregated privacy-safe platform analytics for authorized admin/moderator views.
  */
 export function computeAggregatedAnalytics(params: {

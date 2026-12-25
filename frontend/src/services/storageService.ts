@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase';
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-export function validateImageFile(file: File): string | null {
+function validateImageFile(file: File): string | null {
   if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
     return 'Unsupported image format. Please choose a JPEG, PNG, or WebP image.';
   }

@@ -343,45 +343,6 @@ export interface Preferences {
   updated_at?: string;
 }
 
-export interface CompatibilityFactor {
-  name: string;
-  score: number;
-  weight: number;
-  match: 'similar' | 'different' | 'unknown';
-  description: string;
-}
-
-export interface CompatibilityResult {
-  score: number;
-  label: string;
-  factors: CompatibilityFactor[];
-  availableWeight: number;
-  isPartial: boolean;
-  strengths: string[];
-  differences: string[];
-  missingFactors: string[];
-}
-
-export interface CandidateProfile {
-  profile: Profile;
-  preferences: Preferences | null;
-  compatibility: CompatibilityResult;
-  isSaved: boolean;
-  requestStatus?: 'none' | 'pending' | 'sent' | 'received' | 'accepted' | 'rejected';
-  requestId?: string;
-  requestMessage?: string;
-}
-
-export interface RoommateRequest {
-  id: string;
-  sender_id: string;
-  recipient_id: string;
-  status: 'pending' | 'accepted' | 'rejected';
-  message?: string;
-  created_at: string;
-  updated_at: string;
-}
-
 // ── Compatibility ────────────────────────────────────────────
 export type VibeLabel = 'Excellent Match' | 'High Compatibility' | 'Good Match' | 'Potential Match';
 
