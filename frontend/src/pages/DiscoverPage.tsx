@@ -719,6 +719,8 @@ export function DiscoverPage({
           </div>
         )}
 
+        {/* ── SEARCH & CITY HUB (Elevated website card on desktop, compact app layout on mobile) ── */}
+        <div className="md:bg-white md:rounded-[28px] md:p-5 md:shadow-[0_14px_38px_rgba(24,22,20,0.06)] md:border md:border-[#EFECE8]">
         {/* ── SEARCH BAR + ADVANCED FILTER TOGGLE ── */}
         <div className="flex items-center gap-2.5">
           <div className="relative flex-1">
@@ -846,6 +848,7 @@ export function DiscoverPage({
             </div>
           </div>
         )}
+        </div>
 
         {/* Natural Language Search Interpretation Confirmation (Feature 56) */}
         {parsedNl.interpretedSummary.length > 0 && (
@@ -891,7 +894,7 @@ export function DiscoverPage({
         {/* Filters drawer moved outside z-10 wrapper to root z-[120] */}
 
         {/* ── CATEGORY TABS ── */}
-        <div className="mt-4 grid grid-cols-4 gap-1.5 sm:gap-2.5">
+        <div className="mt-4 flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none sm:grid sm:grid-cols-4 sm:gap-2.5 sm:overflow-visible">
           {[
             { key: 'all' as const, label: 'All', icon: Sparkles },
             { key: 'room' as const, label: 'Room', icon: Home },
@@ -1204,8 +1207,8 @@ export function DiscoverPage({
             />
           )}
 
-          {/* ── ROOM & ROOMMATE FEED CARDS (Dribbble Scrim Composition) ── */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* ── ROOM & ROOMMATE FEED CARDS (1-col mobile app, 2-3 col desktop website) ── */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredCandidates.map((candidate) => {
               const { profile, vibeMatch } = candidate;
               const isHasPlace = profile.intent === 'has-place';

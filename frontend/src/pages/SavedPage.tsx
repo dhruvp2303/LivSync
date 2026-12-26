@@ -198,7 +198,7 @@ export function SavedPage({
           />
         </div>
       ) : (
-        <div className="px-4 sm:px-6 space-y-3.5 mt-2">
+        <div className="px-4 sm:px-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 mt-2">
           {visibleCandidates.map((candidate) => {
             const { profile, vibeMatch } = candidate;
             const isHasPlace = profile.intent === 'has-place';

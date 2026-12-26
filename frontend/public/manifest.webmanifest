@@ -2,11 +2,13 @@
   "name": "LivSync — Roommate Compatibility",
   "short_name": "LivSync",
   "description": "Find a roommate who matches the way you live. Compatibility before commitment.",
+  "id": "/",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#FEFBF5",
+  "background_color": "#FAFAFB",
   "theme_color": "#FAA75B",
-  "orientation": "portrait",
+  "orientation": "any",
   "icons": [
     {
       "src": "/icon-192.png",

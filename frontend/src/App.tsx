@@ -508,9 +508,16 @@ export default function App() {
         setAuthPage('intent-select');
       }
     } else if (localStorage.getItem('livsync_demo_active') === '1') {
-      setCurrentUser((prev) => ({ ...prev, isDemo: true }));
-      setIsAuthenticated(true);
-      setMainPage('discover');
+      const hash = window.location.hash.replace('#', '').toLowerCase();
+      const validPages: Page[] = ['discover', 'saved', 'connections', 'groups', 'profile'];
+      if (validPages.includes(hash as Page)) {
+        setCurrentUser((prev) => ({ ...prev, isDemo: true }));
+        setIsAuthenticated(true);
+        setMainPage(hash as Page);
+      } else {
+        // Fresh visit to root "/" should show Splash -> Welcome landing page
+        localStorage.removeItem('livsync_demo_active');
+      }
     }
   }, [authLoading, sessionRestored, sbUser, sbProfile, sbPrefs]);
 
@@ -1998,6 +2005,9 @@ export default function App() {
   const resetWorkspaceSession = useCallback(
     (nextAuthPage: AuthPage = 'welcome') => {
       localStorage.removeItem('livsync_demo_active');
+      if (window.location.hash) {
+        window.history.replaceState(null, '', window.location.pathname);
+      }
       clearTransientWorkspace();
       setCurrentUser({ ...DEMO_USER, isDemo: false });
       setLiveCandidates([]);
