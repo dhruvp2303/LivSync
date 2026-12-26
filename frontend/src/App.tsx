@@ -346,8 +346,17 @@ export default function App() {
     };
   }, []);
 
+  // Show the 2s responsive splash on fresh visits to root "/" even when logged in;
+  // skip it when reloading directly on a specific tab hash like "#saved".
+  const [showSplash, setShowSplash] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const hash = window.location.hash.replace('#', '').toLowerCase();
+    const validPages: Page[] = ['discover', 'saved', 'connections', 'groups', 'profile'];
+    return !validPages.includes(hash as Page);
+  });
+
   // Navigation states
-  const [authPage, setAuthPage] = useState<AuthPage>('splash');
+  const [authPage, setAuthPage] = useState<AuthPage>('welcome');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
   const [mainPage, setMainPage] = useState<Page>(() => {
@@ -2053,12 +2062,12 @@ export default function App() {
 
   // Keep URL hash in sync with mainPage so refresh & browser Back/Forward work
   useEffect(() => {
-    if (!isAuthenticated || isDownloadView) return;
+    if (!isAuthenticated || isDownloadView || showSplash) return;
     const targetHash = `#${mainPage}`;
     if (window.location.hash !== targetHash) {
       window.history.pushState(null, '', targetHash);
     }
-  }, [isAuthenticated, isDownloadView, mainPage]);
+  }, [isAuthenticated, isDownloadView, showSplash, mainPage]);
 
   useEffect(() => {
     const onHashOrPop = () => {
@@ -2185,6 +2194,11 @@ export default function App() {
   }
 
   const renderContent = () => {
+    // ── FRESH-LOAD RESPONSIVE SPLASH ────────────────────────────────────
+    if (showSplash) {
+      return <SplashPage onNavigate={() => setShowSplash(false)} />;
+    }
+
     // ── ONBOARDING / AUTH FLOW ──────────────────────────────────────────
     if (!isAuthenticated) {
       if (authPage === 'splash') {
@@ -2739,7 +2753,7 @@ export default function App() {
       onBackPress={handleBackPress}
       pendingRequestsCount={pendingReceivedCount}
       savedCount={savedIds.length}
-      isAuthenticated={isAuthenticated}
+      isAuthenticated={isAuthenticated && !showSplash}
     >
       {renderContent()}
 

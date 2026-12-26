@@ -72,7 +72,7 @@ export function DailySuggestionsStrip({
               </div>
             )}
             <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#FDF1E4] text-[#DD6F2E] shrink-0">
-              {suggestions.length} picks
+              {suggestions.length} {suggestions.length === 1 ? 'pick' : 'picks'}
             </span>
           </div>
         </div>
