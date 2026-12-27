@@ -158,13 +158,13 @@ export function HouseholdHub({
     return (
       <div className="space-y-4">
         <div className="bg-white rounded-[26px] p-8 text-center shadow-[0_10px_28px_rgba(24,22,20,0.05)] space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-[#FDF1E4] text-[#F2923E] flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 rounded-2xl bg-[#FFF1F3] text-[#E00B41] flex items-center justify-center mx-auto">
             <Home className="w-6 h-6" />
           </div>
-          <h2 className="text-base font-extrabold text-[#181614]">
+          <h2 className="text-base font-extrabold text-[#222222]">
             Create Your Private Living Space
           </h2>
-          <p className="text-xs text-[#646561] max-w-md mx-auto leading-relaxed">
+          <p className="text-xs text-[#6A6A6A] max-w-md mx-auto leading-relaxed">
             Move from matching into living together. Manage shared expenses, chores, groceries,
             move-in checklists, and roommate expectations in a private space only visible to
             household members.
@@ -172,7 +172,7 @@ export function HouseholdHub({
           <button
             type="button"
             onClick={() => setShowCreateModal(true)}
-            className="px-5 py-2.5 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-[0_6px_16px_rgba(250,167,91,0.3)]"
+            className="px-5 py-2.5 rounded-xl bg-[#FF385C] hover:bg-[#E00B41] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-[0_6px_16px_rgba(250,167,91,0.3)]"
           >
             <Plus className="w-4 h-4" />
             <span>Create Household Space</span>
@@ -218,13 +218,13 @@ export function HouseholdHub({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-base font-extrabold text-[#181614]">{activeHousehold.name}</h2>
+              <h2 className="text-base font-extrabold text-[#222222]">{activeHousehold.name}</h2>
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">
                 <Lock className="w-3 h-3" />
                 <span>Private Members Only</span>
               </span>
             </div>
-            <p className="text-xs text-[#646561] mt-0.5">
+            <p className="text-xs text-[#6A6A6A] mt-0.5">
               {activeHousehold.addressLabel || activeHousehold.city} •{' '}
               {activeHousehold.members.length} roommate{activeHousehold.members.length > 1 ? 's' : ''}
             </p>
@@ -235,7 +235,7 @@ export function HouseholdHub({
               <select
                 value={activeHousehold.id}
                 onChange={(e) => setSelectedHouseholdId(e.target.value)}
-                className="px-2.5 py-1.5 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs font-bold"
+                className="px-2.5 py-1.5 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs font-bold"
               >
                 {authorizedHouseholds.map((hh) => (
                   <option key={hh.id} value={hh.id}>
@@ -247,7 +247,7 @@ export function HouseholdHub({
             <button
               type="button"
               onClick={() => setShowCreateModal(true)}
-              className="px-3 py-1.5 rounded-xl bg-[#FDF1E4] hover:bg-[#FAD8B5]/60 text-[#DD6F2E] text-xs font-bold flex items-center gap-1"
+              className="px-3 py-1.5 rounded-xl bg-[#FFF1F3] hover:bg-[#FFD6DE]/60 text-[#FF385C] text-xs font-bold flex items-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>New Home</span>
@@ -272,7 +272,7 @@ export function HouseholdHub({
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-[11px] font-bold shrink-0 transition ${
                 subTab === id
                   ? 'bg-[#363E47] text-white shadow-xs'
-                  : 'bg-[#F5F4F2] text-[#646561] hover:bg-[#EAE8E3] hover:text-[#181614]'
+                  : 'bg-[#F7F7F7] text-[#6A6A6A] hover:bg-[#EBEBEB] hover:text-[#222222]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -287,14 +287,14 @@ export function HouseholdHub({
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="bg-white rounded-[22px] p-4 shadow-[0_8px_22px_rgba(24,22,20,0.04)]">
-              <p className="text-[11px] font-bold text-[#8E8F8B] uppercase">Your Balance</p>
+              <p className="text-[11px] font-bold text-[#6A6A6A] uppercase">Your Balance</p>
               <p
                 className={`text-lg font-extrabold mt-1 ${
                   myBalance > 0
                     ? 'text-emerald-600'
                     : myBalance < 0
                     ? 'text-rose-600'
-                    : 'text-[#181614]'
+                    : 'text-[#222222]'
                 }`}
               >
                 {myBalance > 0
@@ -305,14 +305,14 @@ export function HouseholdHub({
               </p>
             </div>
             <div className="bg-white rounded-[22px] p-4 shadow-[0_8px_22px_rgba(24,22,20,0.04)]">
-              <p className="text-[11px] font-bold text-[#8E8F8B] uppercase">Open Chores</p>
-              <p className="text-lg font-extrabold text-[#181614] mt-1">
+              <p className="text-[11px] font-bold text-[#6A6A6A] uppercase">Open Chores</p>
+              <p className="text-lg font-extrabold text-[#222222] mt-1">
                 {pendingChoresCount} pending
               </p>
             </div>
             <div className="bg-white rounded-[22px] p-4 shadow-[0_8px_22px_rgba(24,22,20,0.04)]">
-              <p className="text-[11px] font-bold text-[#8E8F8B] uppercase">Grocery Items</p>
-              <p className="text-lg font-extrabold text-[#181614] mt-1">
+              <p className="text-[11px] font-bold text-[#6A6A6A] uppercase">Grocery Items</p>
+              <p className="text-lg font-extrabold text-[#222222] mt-1">
                 {openGroceriesCount} needed
               </p>
             </div>
@@ -321,10 +321,10 @@ export function HouseholdHub({
           {/* Household Members & Connected Invites */}
           <div className="bg-white rounded-[24px] p-4 shadow-[0_10px_28px_rgba(24,22,20,0.05)] space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-extrabold text-[#181614] uppercase tracking-wider">
+              <h3 className="text-xs font-extrabold text-[#222222] uppercase tracking-wider">
                 Authorized Household Members
               </h3>
-              <span className="text-[11px] text-[#646561]">
+              <span className="text-[11px] text-[#6A6A6A]">
                 Move-in: {activeHousehold.moveInDate || 'Flexible'}
               </span>
             </div>
@@ -332,7 +332,7 @@ export function HouseholdHub({
               {activeHousehold.members.map((m) => (
                 <span
                   key={m.userId}
-                  className="px-3 py-1.5 rounded-xl bg-[#FAFAFB] text-xs font-bold text-[#181614]"
+                  className="px-3 py-1.5 rounded-xl bg-[#F7F7F7] text-xs font-bold text-[#222222]"
                 >
                   {m.displayName} {m.role === 'owner' ? '• Admin' : ''}
                 </span>
@@ -342,8 +342,8 @@ export function HouseholdHub({
             {connectedProfiles.filter(
               (cp) => !activeHousehold.members.some((hm) => hm.userId === cp.id)
             ).length > 0 && (
-              <div className="pt-2 border-t border-[#F1EFEA] space-y-1.5">
-                <p className="text-[11px] font-bold text-[#8E8F8B]">
+              <div className="pt-2 border-t border-[#EBEBEB] space-y-1.5">
+                <p className="text-[11px] font-bold text-[#6A6A6A]">
                   Add Connected Roommates to Household:
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -354,7 +354,7 @@ export function HouseholdHub({
                         key={cp.id}
                         type="button"
                         onClick={() => onAddMember(activeHousehold.id, cp.id, cp.displayName)}
-                        className="px-2.5 py-1 rounded-lg bg-[#FDF1E4] hover:bg-[#FAD8B5]/60 text-[#DD6F2E] text-[11px] font-bold inline-flex items-center gap-1"
+                        className="px-2.5 py-1 rounded-lg bg-[#FFF1F3] hover:bg-[#FFD6DE]/60 text-[#FF385C] text-[11px] font-bold inline-flex items-center gap-1"
                       >
                         <UserPlus className="w-3 h-3" />
                         <span>Add {cp.displayName}</span>
@@ -367,8 +367,8 @@ export function HouseholdHub({
 
           {/* Announcements */}
           <div className="bg-white rounded-[24px] p-4 shadow-[0_10px_28px_rgba(24,22,20,0.05)] space-y-3">
-            <h3 className="text-xs font-extrabold text-[#181614] flex items-center gap-1.5">
-              <Megaphone className="w-4 h-4 text-[#FAA75B]" />
+            <h3 className="text-xs font-extrabold text-[#222222] flex items-center gap-1.5">
+              <Megaphone className="w-4 h-4 text-[#FF385C]" />
               <span>Household Announcements &amp; Upcoming Dates</span>
             </h3>
 
@@ -390,37 +390,37 @@ export function HouseholdHub({
                 placeholder="Announcement title (e.g., Plumber visit Friday 4 PM)"
                 value={annTitle}
                 onChange={(e) => setAnnTitle(e.target.value)}
-                className="flex-1 px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs outline-none focus:border-[#FAA75B]"
+                className="flex-1 px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs outline-none focus:border-[#FF385C]"
               />
               <input
                 type="text"
                 placeholder="Optional note..."
                 value={annBody}
                 onChange={(e) => setAnnBody(e.target.value)}
-                className="flex-1 px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs outline-none focus:border-[#FAA75B]"
+                className="flex-1 px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs outline-none focus:border-[#FF385C]"
               />
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-white text-xs font-bold shrink-0"
+                className="px-4 py-2 rounded-xl bg-[#FF385C] hover:bg-[#E00B41] text-white text-xs font-bold shrink-0"
               >
                 Post Notice
               </button>
             </form>
 
             {activeHousehold.announcements.length === 0 ? (
-              <p className="text-xs text-[#8E8F8B]">No announcements posted yet.</p>
+              <p className="text-xs text-[#6A6A6A]">No announcements posted yet.</p>
             ) : (
               <div className="space-y-2">
                 {activeHousehold.announcements.map((a) => (
                   <div
                     key={a.id}
-                    className="p-3 rounded-xl bg-[#FAFAFB] text-xs"
+                    className="p-3 rounded-xl bg-[#F7F7F7] text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-[#181614]">{a.title}</span>
-                      <span className="text-[10px] text-[#8E8F8B]">{a.authorName}</span>
+                      <span className="font-bold text-[#222222]">{a.title}</span>
+                      <span className="text-[10px] text-[#6A6A6A]">{a.authorName}</span>
                     </div>
-                    {a.body && <p className="text-[#646561] mt-1">{a.body}</p>}
+                    {a.body && <p className="text-[#6A6A6A] mt-1">{a.body}</p>}
                   </div>
                 ))}
               </div>
@@ -465,19 +465,19 @@ export function HouseholdHub({
             }}
             className="bg-white rounded-[24px] p-4 shadow-[0_10px_28px_rgba(24,22,20,0.05)] space-y-2.5"
           >
-            <h3 className="text-sm font-extrabold text-[#181614]">Assign Household Chore</h3>
+            <h3 className="text-sm font-extrabold text-[#222222]">Assign Household Chore</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input
                 type="text"
                 placeholder="Task title (e.g., Clean kitchen & mop floor)"
                 value={choreTitle}
                 onChange={(e) => setChoreTitle(e.target.value)}
-                className="px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs outline-none focus:border-[#FAA75B]"
+                className="px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs outline-none focus:border-[#FF385C]"
               />
               <select
                 value={choreAssigneeId}
                 onChange={(e) => setChoreAssigneeId(e.target.value)}
-                className="px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs"
+                className="px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs"
               >
                 {activeHousehold.members.map((m) => (
                   <option key={m.userId} value={m.userId}>
@@ -491,14 +491,14 @@ export function HouseholdHub({
                 type="date"
                 value={choreDue}
                 onChange={(e) => setChoreDue(e.target.value)}
-                className="px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs"
+                className="px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs"
               />
               <select
                 value={choreRotation}
                 onChange={(e) =>
                   setChoreRotation(e.target.value as HouseholdChore['rotation'])
                 }
-                className="px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs"
+                className="px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs"
               >
                 <option value="once">One-time</option>
                 <option value="daily">Daily</option>
@@ -507,7 +507,7 @@ export function HouseholdHub({
               </select>
               <button
                 type="submit"
-                className="py-2 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-white text-xs font-bold"
+                className="py-2 rounded-xl bg-[#FF385C] hover:bg-[#E00B41] text-white text-xs font-bold"
               >
                 Add Chore
               </button>
@@ -543,12 +543,12 @@ export function HouseholdHub({
                     <div className="min-w-0">
                       <p
                         className={`text-xs font-bold truncate ${
-                          done ? 'line-through text-[#8E8F8B]' : 'text-[#181614]'
+                          done ? 'line-through text-[#6A6A6A]' : 'text-[#222222]'
                         }`}
                       >
                         {ch.title}
                       </p>
-                      <p className="text-[11px] text-[#646561]">
+                      <p className="text-[11px] text-[#6A6A6A]">
                         {ch.assignedToName} • Due {ch.dueDate} •{' '}
                         <span className="capitalize">{ch.rotation}</span>
                       </p>
@@ -557,7 +557,7 @@ export function HouseholdHub({
                   <div className="flex items-center gap-2 shrink-0">
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        done ? 'bg-emerald-100 text-emerald-700' : 'bg-[#FDF1E4] text-[#DD6F2E]'
+                        done ? 'bg-emerald-100 text-emerald-700' : 'bg-[#FFF1F3] text-[#FF385C]'
                       }`}
                     >
                       {done ? 'Done' : 'Pending'}
@@ -567,7 +567,7 @@ export function HouseholdHub({
                         type="button"
                         onClick={() => onDeleteChore(activeHousehold.id, ch.id)}
                         aria-label={`Delete chore ${ch.title}`}
-                        className="p-1.5 rounded-lg text-[#8E8F8B] hover:text-rose-600 hover:bg-rose-50 transition"
+                        className="p-1.5 rounded-lg text-[#6A6A6A] hover:text-rose-600 hover:bg-rose-50 transition"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -599,26 +599,26 @@ export function HouseholdHub({
             }}
             className="bg-white rounded-[24px] p-4 shadow-[0_10px_28px_rgba(24,22,20,0.05)] space-y-2.5"
           >
-            <h3 className="text-sm font-extrabold text-[#181614]">Shared Grocery &amp; Supplies</h3>
+            <h3 className="text-sm font-extrabold text-[#222222]">Shared Grocery &amp; Supplies</h3>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
               <input
                 type="text"
                 placeholder="Item name (e.g., Oat Milk, Dishwash)"
                 value={grocName}
                 onChange={(e) => setGrocName(e.target.value)}
-                className="sm:col-span-2 px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs outline-none focus:border-[#FAA75B]"
+                className="sm:col-span-2 px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs outline-none focus:border-[#FF385C]"
               />
               <input
                 type="text"
                 placeholder="Qty (e.g., 2 L)"
                 value={grocQty}
                 onChange={(e) => setGrocQty(e.target.value)}
-                className="px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs"
+                className="px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs"
               />
               <select
                 value={grocCategory}
                 onChange={(e) => setGrocCategory(e.target.value)}
-                className="px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs"
+                className="px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs"
               >
                 <option value="Essentials">Essentials</option>
                 <option value="Produce">Produce</option>
@@ -631,7 +631,7 @@ export function HouseholdHub({
               <select
                 value={grocAssignee}
                 onChange={(e) => setGrocAssignee(e.target.value)}
-                className="flex-1 px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs"
+                className="flex-1 px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs"
               >
                 <option value="">Anyone can pick up</option>
                 {activeHousehold.members.map((m) => (
@@ -642,7 +642,7 @@ export function HouseholdHub({
               </select>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-white text-xs font-bold"
+                className="px-4 py-2 rounded-xl bg-[#FF385C] hover:bg-[#E00B41] text-white text-xs font-bold"
               >
                 Add Item
               </button>
@@ -676,19 +676,19 @@ export function HouseholdHub({
                   <div className="min-w-0">
                     <p
                       className={`text-xs font-bold truncate ${
-                        g.purchased ? 'line-through text-[#8E8F8B]' : 'text-[#181614]'
+                        g.purchased ? 'line-through text-[#6A6A6A]' : 'text-[#222222]'
                       }`}
                     >
-                      {g.name} • <span className="text-[#DD6F2E]">{g.quantity}</span>
+                      {g.name} • <span className="text-[#FF385C]">{g.quantity}</span>
                     </p>
-                    <p className="text-[11px] text-[#646561]">
+                    <p className="text-[11px] text-[#6A6A6A]">
                       {g.category}
                       {g.assignedToName ? ` • Assigned: ${g.assignedToName}` : ''}
                     </p>
                   </div>
                 </button>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[11px] font-bold text-[#646561]">
+                  <span className="text-[11px] font-bold text-[#6A6A6A]">
                     {g.purchased ? 'Purchased' : 'Needed'}
                   </span>
                   {onDeleteGrocery && (
@@ -696,7 +696,7 @@ export function HouseholdHub({
                       type="button"
                       onClick={() => onDeleteGrocery(activeHousehold.id, g.id)}
                       aria-label={`Delete grocery ${g.name}`}
-                      className="p-1.5 rounded-lg text-[#8E8F8B] hover:text-rose-600 hover:bg-rose-50 transition"
+                      className="p-1.5 rounded-lg text-[#6A6A6A] hover:text-rose-600 hover:bg-rose-50 transition"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -775,14 +775,14 @@ function CreateHouseholdModal(props: {
   onSubmit: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-[90] bg-[#181614]/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[90] bg-[#222222]/45 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-[28px] p-5 shadow-2xl space-y-3.5 animate-fade-in">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-extrabold text-[#181614]">Create Private Household</h3>
+          <h3 className="text-base font-extrabold text-[#222222]">Create Private Household</h3>
           <button
             type="button"
             onClick={props.onClose}
-            className="w-8 h-8 rounded-full bg-[#F5F4F2] text-[#181614] flex items-center justify-center"
+            className="w-8 h-8 rounded-full bg-[#F7F7F7] text-[#222222] flex items-center justify-center"
           >
             <X className="w-4 h-4" />
           </button>
@@ -790,43 +790,43 @@ function CreateHouseholdModal(props: {
 
         <div className="space-y-3 text-xs">
           <div>
-            <label className="block font-bold text-[#646561] mb-1">Household Name *</label>
+            <label className="block font-bold text-[#6A6A6A] mb-1">Household Name *</label>
             <input
               type="text"
               placeholder="e.g., Sunset 3BHK — Bodakdev"
               value={props.hhName}
               onChange={(e) => props.setHhName(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] outline-none focus:border-[#FAA75B]"
+              className="w-full px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] outline-none focus:border-[#FF385C]"
             />
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="block font-bold text-[#646561] mb-1">City</label>
+              <label className="block font-bold text-[#6A6A6A] mb-1">City</label>
               <input
                 type="text"
                 value={props.hhCity}
                 onChange={(e) => props.setHhCity(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3]"
+                className="w-full px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB]"
               />
             </div>
             <div>
-              <label className="block font-bold text-[#646561] mb-1">Move-in Date</label>
+              <label className="block font-bold text-[#6A6A6A] mb-1">Move-in Date</label>
               <input
                 type="date"
                 value={props.hhMoveIn}
                 onChange={(e) => props.setHhMoveIn(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3]"
+                className="w-full px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB]"
               />
             </div>
           </div>
           <div>
-            <label className="block font-bold text-[#646561] mb-1">Neighborhood / Flat Label</label>
+            <label className="block font-bold text-[#6A6A6A] mb-1">Neighborhood / Flat Label</label>
             <input
               type="text"
               placeholder="e.g., Navrangpura near Six Roads"
               value={props.hhAddress}
               onChange={(e) => props.setHhAddress(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3]"
+              className="w-full px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB]"
             />
           </div>
         </div>
@@ -834,7 +834,7 @@ function CreateHouseholdModal(props: {
         <button
           type="button"
           onClick={props.onSubmit}
-          className="w-full py-2.5 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-white text-sm font-bold shadow-[0_6px_16px_rgba(250,167,91,0.3)]"
+          className="w-full py-2.5 rounded-xl bg-[#FF385C] hover:bg-[#E00B41] text-white text-sm font-bold shadow-[0_6px_16px_rgba(250,167,91,0.3)]"
         >
           Create Private Living Space
         </button>

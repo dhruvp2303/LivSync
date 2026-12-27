@@ -65,19 +65,19 @@ export function CreateEventModal({ isOpen, defaultCity, onClose, onCreateEvent }
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-[120] bg-[#181614]/45 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-[120] bg-[#222222]/45 backdrop-blur-xs flex items-center justify-center p-4"
     >
       <div className="w-full max-w-md bg-white rounded-[28px] p-5 shadow-2xl space-y-3.5 animate-fade-in">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-extrabold text-[#181614] flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-[#FAA75B]" />
+          <h3 className="text-base font-extrabold text-[#222222] flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-[#FF385C]" />
             <span>Host a Local Community Event</span>
           </h3>
           <button
             type="button"
             aria-label="Close event creation modal"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#F5F4F2] text-[#181614] flex items-center justify-center"
+            className="w-8 h-8 rounded-full bg-[#F7F7F7] text-[#222222] flex items-center justify-center"
           >
             <X className="w-4 h-4" />
           </button>
@@ -91,7 +91,7 @@ export function CreateEventModal({ isOpen, defaultCity, onClose, onCreateEvent }
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
-            <label className="block text-[11px] font-bold text-[#646561] mb-1">
+            <label className="block text-[11px] font-bold text-[#6A6A6A] mb-1">
               Event Title *
             </label>
             <input
@@ -99,26 +99,26 @@ export function CreateEventModal({ isOpen, defaultCity, onClose, onCreateEvent }
               placeholder="e.g., Bodakdev Coliving Coffee Meetup"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs outline-none focus:border-[#FAA75B]"
+              className="w-full px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs outline-none focus:border-[#FF385C]"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="block text-[11px] font-bold text-[#646561] mb-1">City</label>
+              <label className="block text-[11px] font-bold text-[#6A6A6A] mb-1">City</label>
               <input
                 type="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs"
+                className="w-full px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-[#646561] mb-1">Category</label>
+              <label className="block text-[11px] font-bold text-[#6A6A6A] mb-1">Category</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as CommunityEvent['category'])}
-                className="w-full px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs"
+                className="w-full px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs"
               >
                 <option value="Mixer">Mixer</option>
                 <option value="Open House">Open House</option>
@@ -129,7 +129,7 @@ export function CreateEventModal({ isOpen, defaultCity, onClose, onCreateEvent }
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-[#646561] mb-1">
+            <label className="block text-[11px] font-bold text-[#6A6A6A] mb-1">
               Public Venue / Neighborhood *
             </label>
             <input
@@ -137,43 +137,43 @@ export function CreateEventModal({ isOpen, defaultCity, onClose, onCreateEvent }
               placeholder="e.g., Roastery Cultur, Navrangpura"
               value={locality}
               onChange={(e) => setLocality(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs outline-none focus:border-[#FAA75B]"
+              className="w-full px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs outline-none focus:border-[#FF385C]"
             />
           </div>
 
           <div className="grid grid-cols-3 gap-2">
             <div>
-              <label className="block text-[11px] font-bold text-[#646561] mb-1">Date</label>
+              <label className="block text-[11px] font-bold text-[#6A6A6A] mb-1">Date</label>
               <input
                 type="text"
                 value={dateLabel}
                 onChange={(e) => setDateLabel(e.target.value)}
-                className="w-full px-2.5 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs"
+                className="w-full px-2.5 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-[#646561] mb-1">Time</label>
+              <label className="block text-[11px] font-bold text-[#6A6A6A] mb-1">Time</label>
               <input
                 type="text"
                 value={timeLabel}
                 onChange={(e) => setTimeLabel(e.target.value)}
-                className="w-full px-2.5 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs"
+                className="w-full px-2.5 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-[#646561] mb-1">Entry (₹)</label>
+              <label className="block text-[11px] font-bold text-[#6A6A6A] mb-1">Entry (₹)</label>
               <input
                 type="number"
                 min={0}
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
-                className="w-full px-2.5 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs"
+                className="w-full px-2.5 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-[#646561] mb-1">
+            <label className="block text-[11px] font-bold text-[#6A6A6A] mb-1">
               Description
             </label>
             <textarea
@@ -181,13 +181,13 @@ export function CreateEventModal({ isOpen, defaultCity, onClose, onCreateEvent }
               placeholder="What flatmates or hosts should expect..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs outline-none resize-none"
+              className="w-full px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs outline-none resize-none"
             />
           </div>
 
           <button
             type="submit"
-            className="w-full py-2.5 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] text-sm font-bold shadow-[0_6px_16px_rgba(250,167,91,0.3)]"
+            className="w-full py-2.5 rounded-xl bg-[#FF385C] hover:bg-[#E00B41] text-white text-sm font-bold shadow-[0_6px_16px_rgba(250,167,91,0.3)]"
           >
             Publish Local Event
           </button>

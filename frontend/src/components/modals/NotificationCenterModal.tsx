@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Bell, CheckCheck, Settings, X } from 'lucide-react';
 import type { NotificationPreferences, SmartNotificationItem } from '@/types';
 import { useModalA11y } from '@/hooks/useModalA11y';
@@ -63,18 +63,18 @@ export function NotificationCenterModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-[120] bg-[#181614]/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
+      className="fixed inset-0 z-[120] bg-[#222222]/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
     >
       <div className="w-full max-w-md bg-white rounded-t-[28px] sm:rounded-[28px] shadow-2xl max-h-[88vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[#F1EFEA] flex items-center justify-between gap-2">
+        <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Bell className="w-4 h-4 text-[#FAA75B]" />
-            <h2 className="text-base font-extrabold text-[#181614]">
+            <Bell className="w-4 h-4 text-[#FF385C]" />
+            <h2 className="text-base font-extrabold text-[#222222]">
               Smart Notification Center
             </h2>
             {unreadIds.length > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-[#FAA75B] text-[#181614] text-[10px] font-extrabold">
+              <span className="px-2 py-0.5 rounded-full bg-[#FB7185] text-white text-[10px] font-extrabold">
                 {unreadIds.length}
               </span>
             )}
@@ -86,8 +86,8 @@ export function NotificationCenterModal({
               aria-label="Notification preferences"
               className={`p-2 rounded-xl text-xs font-bold flex items-center gap-1 transition ${
                 showPrefs
-                  ? 'bg-[#FDF1E4] text-[#DD6F2E]'
-                  : 'bg-[#F5F4F2] text-[#646561] hover:bg-[#EAE8E3]'
+                  ? 'bg-[#FFF1F3] text-[#FF385C]'
+                  : 'bg-[#F8FAFC] text-[#6A6A6A] hover:bg-[#E2E8F0]/50'
               }`}
             >
               <Settings className="w-3.5 h-3.5" />
@@ -96,7 +96,7 @@ export function NotificationCenterModal({
               type="button"
               aria-label="Close notifications"
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-[#F5F4F2] text-[#181614] flex items-center justify-center"
+              className="w-8 h-8 rounded-full bg-[#F7F7F7] text-[#222222] flex items-center justify-center"
             >
               <X className="w-4 h-4" />
             </button>
@@ -108,19 +108,19 @@ export function NotificationCenterModal({
           {showPrefs ? (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-extrabold uppercase tracking-wider text-[#8E8F8B]">
+                <p className="text-xs font-extrabold uppercase tracking-wider text-[#6A6A6A]">
                   Delivery Channels (Email, Push &amp; In-App)
                 </p>
                 <button
                   type="button"
                   onClick={() => setShowPrefs(false)}
-                  className="text-xs font-bold text-[#DD6F2E] hover:underline"
+                  className="text-xs font-bold text-[#FF385C] hover:underline"
                 >
                   Back to inbox
                 </button>
               </div>
 
-              <div className="p-3 rounded-2xl bg-[#FDF1E4]/75 space-y-2.5 text-xs">
+              <div className="p-3 rounded-2xl bg-[#FFF1F3]/75 space-y-2.5 text-xs">
                 {[
                   {
                     key: 'inAppEnabled' as const,
@@ -146,8 +146,8 @@ export function NotificationCenterModal({
                 ].map((ch) => (
                   <div key={ch.key} className="flex items-center justify-between gap-3">
                     <div>
-                      <p className="font-bold text-[#181614]">{ch.label}</p>
-                      <p className="text-[11px] text-[#646561]">{ch.desc}</p>
+                      <p className="font-bold text-[#222222]">{ch.label}</p>
+                      <p className="text-[11px] text-[#6A6A6A]">{ch.desc}</p>
                     </div>
                     <button
                       type="button"
@@ -171,7 +171,7 @@ export function NotificationCenterModal({
                         onUpdatePrefs({ ...prefs, [ch.key]: !ch.val });
                       }}
                       className={`w-10 h-5 rounded-full transition-colors relative shrink-0 ${
-                        ch.val ? 'bg-[#FAA75B]' : 'bg-[#D6D3CB]'
+                        ch.val ? 'bg-[#FF385C]' : 'bg-[#D6D3CB]'
                       }`}
                     >
                       <span
@@ -183,7 +183,7 @@ export function NotificationCenterModal({
                   </div>
                 ))}
 
-                <div className="pt-2 border-t border-[#FAD8B5]/60 flex items-center justify-between">
+                <div className="pt-2 border-t border-[#FFD6DE]/60 flex items-center justify-between">
                   <span className="font-bold text-rose-700">Unsubscribe from all optional alerts</span>
                   <button
                     type="button"
@@ -203,7 +203,7 @@ export function NotificationCenterModal({
                 </div>
               </div>
 
-              <p className="text-xs font-extrabold uppercase tracking-wider text-[#8E8F8B] pt-1">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-[#6A6A6A] pt-1">
                 Activity Categories
               </p>
               {PREF_ROWS.map((row) => {
@@ -211,17 +211,17 @@ export function NotificationCenterModal({
                 return (
                   <div
                     key={row.key}
-                    className="p-3 rounded-2xl bg-[#FAFAFB] flex items-center justify-between gap-3"
+                    className="p-3 rounded-2xl bg-[#F7F7F7] flex items-center justify-between gap-3"
                   >
                     <div>
-                      <p className="text-xs font-bold text-[#181614]">{row.label}</p>
-                      <p className="text-[11px] text-[#646561]">{row.desc}</p>
+                      <p className="text-xs font-bold text-[#222222]">{row.label}</p>
+                      <p className="text-[11px] text-[#6A6A6A]">{row.desc}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => onUpdatePrefs({ ...prefs, [row.key]: !enabled })}
                       className={`w-10 h-5 rounded-full transition-colors relative shrink-0 ${
-                        enabled ? 'bg-[#FAA75B]' : 'bg-[#D6D3CB]'
+                        enabled ? 'bg-[#FF385C]' : 'bg-[#D6D3CB]'
                       }`}
                     >
                       <span
@@ -241,7 +241,7 @@ export function NotificationCenterModal({
                   <button
                     type="button"
                     onClick={() => onMarkRead(unreadIds)}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-[#DD6F2E] hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-[#FF385C] hover:underline"
                   >
                     <CheckCheck className="w-3.5 h-3.5" />
                     <span>Mark all read</span>
@@ -251,9 +251,9 @@ export function NotificationCenterModal({
 
               {notifications.length === 0 ? (
                 <div className="py-10 text-center space-y-2">
-                  <Bell className="w-8 h-8 text-[#D6D3CB] mx-auto" />
-                  <p className="text-sm font-bold text-[#181614]">All caught up</p>
-                  <p className="text-xs text-[#646561]">
+                  <Bell className="w-8 h-8 text-[#CBD5E1] mx-auto" />
+                  <p className="text-sm font-bold text-[#222222]">All caught up</p>
+                  <p className="text-xs text-[#6A6A6A]">
                     Relevant matches, messages, and opted-in event reminders appear here.
                   </p>
                 </div>
@@ -268,19 +268,19 @@ export function NotificationCenterModal({
                         onNavigateNotification(n);
                         onClose();
                       }}
-                      className={`w-full text-left p-3.5 rounded-2xl transition ${
+                      className={`w-full text-left p-3.5 rounded-2xl border transition ${
                         n.isRead
-                          ? 'bg-[#FAFAFB]'
-                          : 'bg-[#FDF1E4]/80 hover:bg-[#FDF1E4]'
+                          ? 'bg-[#F8FAFC] border-[#E2E8F0]'
+                          : 'bg-[#FFF1F3]/60 border-[#FF385C]/25 hover:bg-[#FFF1F3]'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-xs font-extrabold text-[#181614]">{n.title}</p>
+                        <p className="text-xs font-extrabold text-[#222222]">{n.title}</p>
                         {!n.isRead && (
-                          <span className="w-2 h-2 rounded-full bg-[#FAA75B] shrink-0 mt-1" />
+                          <span className="w-2 h-2 rounded-full bg-[#FF385C] shrink-0 mt-1" />
                         )}
                       </div>
-                      <p className="text-[11px] text-[#646561] mt-1 leading-relaxed">{n.subtitle}</p>
+                      <p className="text-[11px] text-[#6A6A6A] mt-1 leading-relaxed">{n.subtitle}</p>
                     </button>
                   ))}
                 </div>

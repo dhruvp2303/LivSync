@@ -48,25 +48,25 @@ export function HouseholdChecklistsTab({
       <div className="bg-white rounded-[24px] p-4 shadow-[0_10px_28px_rgba(24,22,20,0.05)] space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-extrabold text-[#181614] flex items-center gap-1.5">
-              <ClipboardList className="w-4 h-4 text-[#FAA75B]" />
+            <h3 className="text-sm font-extrabold text-[#222222] flex items-center gap-1.5">
+              <ClipboardList className="w-4 h-4 text-[#FF385C]" />
               <span>Move-in / Move-out Checklists</span>
             </h3>
-            <p className="text-[11px] text-[#646561]">
+            <p className="text-[11px] text-[#6A6A6A]">
               Track keys, meter readings, room condition notes, and handover steps.
             </p>
           </div>
           <button
             type="button"
             onClick={handleDownloadChecklist}
-            className="px-3 py-1.5 rounded-xl bg-[#F5F4F2] hover:bg-[#EAE8E3] text-[#181614] text-xs font-bold flex items-center gap-1 shrink-0"
+            className="px-3 py-1.5 rounded-xl bg-[#F7F7F7] hover:bg-[#EBEBEB] text-[#222222] text-xs font-bold flex items-center gap-1 shrink-0"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export</span>
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 bg-[#F5F4F2] p-1 rounded-xl">
+        <div className="grid grid-cols-2 gap-2 bg-[#F7F7F7] p-1 rounded-xl">
           {[
             { id: 'move_in' as const, label: 'Move-in Checklist' },
             { id: 'move_out' as const, label: 'Move-out Handover' },
@@ -77,8 +77,8 @@ export function HouseholdChecklistsTab({
               onClick={() => setChecklistType(tab.id)}
               className={`py-2 rounded-lg text-xs font-bold transition ${
                 checklistType === tab.id
-                  ? 'bg-white text-[#DD6F2E] shadow-xs'
-                  : 'text-[#646561]'
+                  ? 'bg-white text-[#FF385C] shadow-xs'
+                  : 'text-[#6A6A6A]'
               }`}
             >
               {tab.label}
@@ -107,12 +107,12 @@ export function HouseholdChecklistsTab({
             placeholder="Add moving task..."
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="sm:col-span-2 px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs outline-none focus:border-[#FAA75B]"
+            className="sm:col-span-2 px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs outline-none focus:border-[#FF385C]"
           />
           <select
             value={assignedToName}
             onChange={(e) => setAssignedToName(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs"
+            className="px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs"
           >
             <option value="All Members">All Members</option>
             {household.members.map((m) => (
@@ -123,7 +123,7 @@ export function HouseholdChecklistsTab({
           </select>
           <button
             type="submit"
-            className="px-3 py-2 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-white text-xs font-bold flex items-center justify-center gap-1"
+            className="px-3 py-2 rounded-xl bg-[#FF385C] hover:bg-[#E00B41] text-white text-xs font-bold flex items-center justify-center gap-1"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Task</span>
@@ -133,7 +133,7 @@ export function HouseholdChecklistsTab({
 
       <div className="space-y-2.5">
         {items.length === 0 ? (
-          <div className="bg-white rounded-[24px] p-8 text-center text-xs text-[#646561] shadow-[0_8px_22px_rgba(24,22,20,0.04)]">
+          <div className="bg-white rounded-[24px] p-8 text-center text-xs text-[#6A6A6A] shadow-[0_8px_22px_rgba(24,22,20,0.04)]">
             No items on this checklist yet. Add your first task above!
           </div>
         ) : (
@@ -163,12 +163,12 @@ export function HouseholdChecklistsTab({
                 <div className="flex-1 min-w-0">
                   <p
                     className={`text-xs font-bold ${
-                      item.completed ? 'line-through text-[#8E8F8B]' : 'text-[#181614]'
+                      item.completed ? 'line-through text-[#6A6A6A]' : 'text-[#222222]'
                     }`}
                   >
                     {item.title}
                   </p>
-                  <p className="text-[11px] text-[#646561] mt-0.5">
+                  <p className="text-[11px] text-[#6A6A6A] mt-0.5">
                     Assigned to: {item.assignedToName}
                     {item.notes ? ` • ${item.notes}` : ''}
                   </p>
@@ -179,7 +179,7 @@ export function HouseholdChecklistsTab({
                   type="button"
                   onClick={() => onDeleteChecklistItem(item.id)}
                   aria-label={`Delete task ${item.title}`}
-                  className="p-1.5 rounded-lg text-[#8E8F8B] hover:text-rose-600 hover:bg-rose-50 transition shrink-0"
+                  className="p-1.5 rounded-lg text-[#6A6A6A] hover:text-rose-600 hover:bg-rose-50 transition shrink-0"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -231,18 +231,18 @@ export function RoommateAgreementTab({
     <div className="bg-white rounded-[24px] p-4 sm:p-5 shadow-[0_10px_28px_rgba(24,22,20,0.05)] space-y-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-extrabold text-[#181614] flex items-center gap-1.5">
-            <FileText className="w-4 h-4 text-[#FAA75B]" />
+          <h3 className="text-sm font-extrabold text-[#222222] flex items-center gap-1.5">
+            <FileText className="w-4 h-4 text-[#FF385C]" />
             <span>Roommate Expectations &amp; Agreement Builder</span>
           </h3>
-          <p className="text-[11px] text-[#9A471A] bg-[#FDF1E4] rounded-xl px-3 py-1.5 mt-1.5">
+          <p className="text-[11px] text-[#C81E45] bg-[#FFF1F3] rounded-xl px-3 py-1.5 mt-1.5">
             <strong>Planning Aid Only:</strong> Helps flatmates align on house expectations. This summary is not a substitute for formal legal advice or a rental lease.
           </p>
         </div>
         <button
           type="button"
           onClick={handleExport}
-          className="px-3 py-1.5 rounded-xl bg-[#F5F4F2] hover:bg-[#EAE8E3] text-[#181614] text-xs font-bold flex items-center gap-1 shrink-0"
+          className="px-3 py-1.5 rounded-xl bg-[#F7F7F7] hover:bg-[#EBEBEB] text-[#222222] text-xs font-bold flex items-center gap-1 shrink-0"
         >
           <Download className="w-3.5 h-3.5" />
           <span>Export</span>
@@ -261,20 +261,20 @@ export function RoommateAgreementTab({
           ] as [keyof RoommateAgreementData, string][]
         ).map(([field, label]) => (
           <div key={field}>
-            <label className="block font-bold text-[#181614] mb-1">{label}</label>
+            <label className="block font-bold text-[#222222] mb-1">{label}</label>
             <textarea
               rows={2}
               value={String(draft[field] || '')}
               onChange={(e) => setDraft({ ...draft, [field]: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs outline-none focus:border-[#FAA75B] resize-none"
+              className="w-full px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs outline-none focus:border-[#FF385C] resize-none"
             />
           </div>
         ))}
       </div>
 
       {/* Acknowledgements */}
-      <div className="p-3 rounded-2xl bg-[#FAFAFB] space-y-2">
-        <p className="text-[11px] font-bold text-[#646561]">
+      <div className="p-3 rounded-2xl bg-[#F7F7F7] space-y-2">
+        <p className="text-[11px] font-bold text-[#6A6A6A]">
           Member Acknowledgements ({draft.acknowledgedUserIds.length}/{household.members.length})
         </p>
         <div className="flex flex-wrap gap-1.5">
@@ -284,7 +284,7 @@ export function RoommateAgreementTab({
               <span
                 key={m.userId}
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                  ack ? 'bg-emerald-100 text-emerald-800' : 'bg-[#EAE8E3] text-[#646561]'
+                  ack ? 'bg-emerald-100 text-emerald-800' : 'bg-[#EBEBEB] text-[#6A6A6A]'
                 }`}
               >
                 {m.displayName} {ack ? '✓' : 'Pending'}
@@ -302,7 +302,7 @@ export function RoommateAgreementTab({
         <button
           type="button"
           onClick={() => handleSave(draft)}
-          className="flex-1 py-2.5 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-white text-xs font-bold shadow-[0_6px_16px_rgba(250,167,91,0.3)]"
+          className="flex-1 py-2.5 rounded-xl bg-[#FF385C] hover:bg-[#E00B41] text-white text-xs font-bold shadow-[0_6px_16px_rgba(250,167,91,0.3)]"
         >
           Save Expectations
         </button>

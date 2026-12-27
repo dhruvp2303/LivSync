@@ -159,17 +159,17 @@ export function CommunityFeedTab({
       {/* Header + Create Trigger */}
       <div className="bg-white rounded-[24px] p-4 shadow-[0_10px_28px_rgba(24,22,20,0.05)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-extrabold text-[#181614]">
+          <h2 className="text-sm font-extrabold text-[#222222]">
             Community Feed &amp; Polls
           </h2>
-          <p className="text-xs text-[#646561] mt-0.5">
+          <p className="text-xs text-[#6A6A6A] mt-0.5">
             Ask local housing questions, vote on flatmate polls, and share verified neighborhood tips.
           </p>
         </div>
         <button
           type="button"
           onClick={() => setShowComposer(true)}
-          className="px-4 py-2 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] text-xs font-bold flex items-center justify-center gap-1.5 shadow-[0_6px_16px_rgba(250,167,91,0.3)] shrink-0"
+          className="px-4 py-2 rounded-xl bg-[#FF385C] hover:bg-[#E00B41] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-[0_6px_16px_rgba(250,167,91,0.3)] shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>New Post or Poll</span>
@@ -178,20 +178,20 @@ export function CommunityFeedTab({
 
       {/* Keyword Search */}
       <div className="relative">
-        <Search className="w-4 h-4 text-[#FAA75B] absolute left-4 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-[#FF385C] absolute left-4 top-1/2 -translate-y-1/2" />
         <input
           type="text"
           placeholder="Search posts, questions, polls, or cities..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full pl-10 pr-8 py-3 rounded-[18px] bg-white text-xs text-[#181614] placeholder:text-[#8E8F8B] outline-none shadow-[0_6px_20px_rgba(24,22,20,0.04)] focus:ring-4 focus:ring-[#FDF1E4]"
+          className="w-full pl-10 pr-8 py-3 rounded-[18px] bg-white text-xs text-[#222222] placeholder:text-[#6A6A6A] outline-none shadow-[0_6px_20px_rgba(24,22,20,0.04)] focus:ring-4 focus:ring-[#FFF1F3]"
         />
         {searchQuery && (
           <button
             type="button"
             onClick={() => setSearchQuery('')}
             aria-label="Clear feed search"
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8E8F8B] hover:text-[#181614]"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6A6A6A] hover:text-[#222222]"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -209,7 +209,7 @@ export function CommunityFeedTab({
               className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold shrink-0 transition ${
                 categoryFilter === cat
                   ? 'bg-[#363E47] text-white shadow-xs'
-                  : 'bg-white text-[#646561] shadow-[0_4px_12px_rgba(24,22,20,0.04)] hover:text-[#181614]'
+                  : 'bg-white text-[#6A6A6A] shadow-[0_4px_12px_rgba(24,22,20,0.04)] hover:text-[#222222]'
               }`}
             >
               {cat === 'all' ? 'All Topics' : cat}
@@ -223,8 +223,8 @@ export function CommunityFeedTab({
             onClick={() => setSavedOnly((v) => !v)}
             className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${
               savedOnly
-                ? 'bg-[#FDF1E4] text-[#DD6F2E]'
-                : 'bg-white text-[#646561] shadow-[0_4px_12px_rgba(24,22,20,0.04)]'
+                ? 'bg-[#FFF1F3] text-[#FF385C]'
+                : 'bg-white text-[#6A6A6A] shadow-[0_4px_12px_rgba(24,22,20,0.04)]'
             }`}
           >
             Saved
@@ -233,7 +233,7 @@ export function CommunityFeedTab({
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as 'recent' | 'popular')}
             aria-label="Sort community feed"
-            className="px-3 py-1.5 rounded-xl bg-white border border-[#EAE8E3] text-[11px] font-bold text-[#181614] outline-none"
+            className="px-3 py-1.5 rounded-xl bg-white border border-[#EBEBEB] text-[11px] font-bold text-[#222222] outline-none"
           >
             <option value="recent">Most Recent</option>
             <option value="popular">Most Helpful</option>
@@ -245,8 +245,8 @@ export function CommunityFeedTab({
       {visiblePosts.length === 0 ? (
         <div className="bg-white rounded-[24px] p-10 text-center space-y-2 shadow-[0_10px_28px_rgba(24,22,20,0.05)]">
           <MessageSquare className="w-8 h-8 text-[#D6D3CB] mx-auto" />
-          <p className="text-sm font-bold text-[#181614]">No posts match this filter yet</p>
-          <p className="text-xs text-[#646561]">
+          <p className="text-sm font-bold text-[#222222]">No posts match this filter yet</p>
+          <p className="text-xs text-[#6A6A6A]">
             Start a local housing question or poll to get advice from flatmates in {currentUser.city}.
           </p>
         </div>
@@ -274,24 +274,24 @@ export function CommunityFeedTab({
                       className="w-9 h-9 rounded-full shrink-0"
                     />
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#181614] truncate">{post.authorName}</p>
-                      <p className="text-[11px] text-[#646561] truncate">
+                      <p className="text-xs font-bold text-[#222222] truncate">{post.authorName}</p>
+                      <p className="text-[11px] text-[#6A6A6A] truncate">
                         {post.city} • {new Date(post.createdAt).toLocaleDateString()}
                       </p>
                     </div>
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#FDF1E4] text-[#DD6F2E] text-[10px] font-bold shrink-0">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#FFF1F3] text-[#FF385C] text-[10px] font-bold shrink-0">
                     {post.category}
                   </span>
                 </div>
 
                 {/* Title & Body */}
                 <div>
-                  <h3 className="text-sm sm:text-base font-extrabold text-[#181614] leading-snug">
+                  <h3 className="text-sm sm:text-base font-extrabold text-[#222222] leading-snug">
                     {post.title}
                   </h3>
                   {post.body && (
-                    <p className="text-xs sm:text-sm text-[#646561] mt-1.5 leading-relaxed whitespace-pre-line">
+                    <p className="text-xs sm:text-sm text-[#6A6A6A] mt-1.5 leading-relaxed whitespace-pre-line">
                       {post.body}
                     </p>
                   )}
@@ -307,10 +307,10 @@ export function CommunityFeedTab({
 
                 {/* Poll Block */}
                 {post.poll && (
-                  <div className="p-3.5 rounded-2xl bg-[#FAFAFB] space-y-2">
-                    <div className="flex items-center justify-between text-[11px] font-bold text-[#646561]">
+                  <div className="p-3.5 rounded-2xl bg-[#F7F7F7] space-y-2">
+                    <div className="flex items-center justify-between text-[11px] font-bold text-[#6A6A6A]">
                       <span className="flex items-center gap-1">
-                        <BarChart3 className="w-3.5 h-3.5 text-[#FAA75B]" />
+                        <BarChart3 className="w-3.5 h-3.5 text-[#FF385C]" />
                         <span>Community Poll</span>
                       </span>
                       <span>
@@ -334,16 +334,16 @@ export function CommunityFeedTab({
                             onClick={() => onVotePoll(post.id, idx)}
                             className={`w-full text-left relative overflow-hidden rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                               isMine
-                                ? 'border-[#FAA75B] bg-[#FDF1E4]/75 text-[#9A471A]'
+                                ? 'border-[#FF385C] bg-[#FFF1F3]/75 text-[#C81E45]'
                                 : hasVoted
-                                ? 'border-[#EAE8E3] bg-white text-[#646561]'
-                                : 'border-[#EAE8E3] bg-white hover:border-[#FAA75B] text-[#181614]'
+                                ? 'border-[#EBEBEB] bg-white text-[#6A6A6A]'
+                                : 'border-[#EBEBEB] bg-white hover:border-[#FF385C] text-[#222222]'
                             }`}
                           >
                             {hasVoted && (
                               <span
                                 className={`absolute inset-y-0 left-0 ${
-                                  isMine ? 'bg-[#FAA75B]/25' : 'bg-[#F5F4F2]'
+                                  isMine ? 'bg-[#FF385C]/25' : 'bg-[#F7F7F7]'
                                 } transition-all`}
                                 style={{ width: `${pct}%` }}
                               />
@@ -363,13 +363,13 @@ export function CommunityFeedTab({
                 )}
 
                 {/* Action Bar */}
-                <div className="pt-2 border-t border-[#F1EFEA] flex items-center justify-between gap-2">
+                <div className="pt-2 border-t border-[#EBEBEB] flex items-center justify-between gap-2">
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
                       onClick={() => onToggleLike(post.id)}
                       className={`inline-flex items-center gap-1 text-xs font-bold transition ${
-                        post.isLiked ? 'text-rose-600' : 'text-[#646561] hover:text-[#181614]'
+                        post.isLiked ? 'text-rose-600' : 'text-[#6A6A6A] hover:text-[#222222]'
                       }`}
                     >
                       <Heart className={`w-4 h-4 ${post.isLiked ? 'fill-rose-600' : ''}`} />
@@ -379,7 +379,7 @@ export function CommunityFeedTab({
                     <button
                       type="button"
                       onClick={() => setExpandedPostId(isExpanded ? null : post.id)}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-[#646561] hover:text-[#181614]"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[#6A6A6A] hover:text-[#222222]"
                     >
                       <MessageSquare className="w-4 h-4" />
                       <span>
@@ -391,10 +391,10 @@ export function CommunityFeedTab({
                       type="button"
                       onClick={() => onToggleSave(post.id)}
                       className={`inline-flex items-center gap-1 text-xs font-bold transition ${
-                        post.isSaved ? 'text-[#DD6F2E]' : 'text-[#646561] hover:text-[#181614]'
+                        post.isSaved ? 'text-[#FF385C]' : 'text-[#6A6A6A] hover:text-[#222222]'
                       }`}
                     >
-                      <Bookmark className={`w-4 h-4 ${post.isSaved ? 'fill-[#FAA75B] text-[#FAA75B]' : ''}`} />
+                      <Bookmark className={`w-4 h-4 ${post.isSaved ? 'fill-[#FF385C] text-[#FF385C]' : ''}`} />
                       <span>{post.isSaved ? 'Saved' : 'Save'}</span>
                     </button>
                   </div>
@@ -409,7 +409,7 @@ export function CommunityFeedTab({
                     className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
                       isReported
                         ? 'text-amber-600'
-                        : 'text-[#8E8F8B] hover:text-rose-600'
+                        : 'text-[#6A6A6A] hover:text-rose-600'
                     }`}
                   >
                     <Flag className="w-3.5 h-3.5" />
@@ -421,7 +421,7 @@ export function CommunityFeedTab({
                 {isExpanded && (
                   <div className="pt-2 space-y-2.5 animate-fade-in">
                     {post.comments.length === 0 ? (
-                      <p className="text-[11px] text-[#8E8F8B]">
+                      <p className="text-[11px] text-[#6A6A6A]">
                         No replies yet — share your experience!
                       </p>
                     ) : (
@@ -429,18 +429,18 @@ export function CommunityFeedTab({
                         {post.comments.map((c) => (
                           <div
                             key={c.id}
-                            className="p-2.5 rounded-xl bg-[#FAFAFB] text-xs"
+                            className="p-2.5 rounded-xl bg-[#F7F7F7] text-xs"
                           >
                             <div className="flex items-center justify-between text-[11px]">
-                              <span className="font-bold text-[#181614]">{c.authorName}</span>
-                              <span className="text-[#8E8F8B]">
+                              <span className="font-bold text-[#222222]">{c.authorName}</span>
+                              <span className="text-[#6A6A6A]">
                                 {new Date(c.createdAt).toLocaleTimeString([], {
                                   hour: '2-digit',
                                   minute: '2-digit',
                                 })}
                               </span>
                             </div>
-                            <p className="text-[#646561] mt-1 leading-relaxed">{c.body}</p>
+                            <p className="text-[#6A6A6A] mt-1 leading-relaxed">{c.body}</p>
                           </div>
                         ))}
                       </div>
@@ -463,11 +463,11 @@ export function CommunityFeedTab({
                         onChange={(e) =>
                           setCommentDrafts((prev) => ({ ...prev, [post.id]: e.target.value }))
                         }
-                        className="flex-1 px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs outline-none focus:border-[#FAA75B]"
+                        className="flex-1 px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs outline-none focus:border-[#FF385C]"
                       />
                       <button
                         type="submit"
-                        className="p-2 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614]"
+                        className="p-2 rounded-xl bg-[#FF385C] hover:bg-[#E00B41] text-white"
                         aria-label="Send reply"
                       >
                         <Send className="w-3.5 h-3.5" />
@@ -485,7 +485,7 @@ export function CommunityFeedTab({
               <button
                 type="button"
                 onClick={() => setPageLimit((n) => n + 4)}
-                className="px-5 py-2.5 rounded-xl bg-white hover:bg-[#FDF1E4] text-xs font-bold text-[#181614] shadow-[0_6px_16px_rgba(24,22,20,0.05)] transition"
+                className="px-5 py-2.5 rounded-xl bg-white hover:bg-[#FFF1F3] text-xs font-bold text-[#222222] shadow-[0_6px_16px_rgba(24,22,20,0.05)] transition"
               >
                 Load more posts ({totalMatchingCount - visiblePosts.length} remaining)
               </button>
@@ -496,16 +496,16 @@ export function CommunityFeedTab({
 
       {/* Composer Modal */}
       {showComposer && (
-        <div className="fixed inset-0 z-[90] bg-[#181614]/45 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[90] bg-[#222222]/45 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-white rounded-[28px] p-5 shadow-2xl space-y-3.5 max-h-[90vh] overflow-y-auto animate-fade-in">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-[#181614]">
+              <h3 className="text-base font-extrabold text-[#222222]">
                 Create Community Post
               </h3>
               <button
                 type="button"
                 onClick={() => setShowComposer(false)}
-                className="w-8 h-8 rounded-full bg-[#F5F4F2] text-[#181614] flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-[#F7F7F7] text-[#222222] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -530,8 +530,8 @@ export function CommunityFeedTab({
                     onClick={() => setPostType(opt.id)}
                     className={`py-2 rounded-xl text-xs font-bold transition ${
                       postType === opt.id
-                        ? 'bg-[#FAA75B] text-[#181614] shadow-xs'
-                        : 'bg-[#F5F4F2] text-[#646561]'
+                        ? 'bg-[#FF385C] text-white shadow-xs'
+                        : 'bg-[#F7F7F7] text-[#6A6A6A]'
                     }`}
                   >
                     {opt.label}
@@ -541,14 +541,14 @@ export function CommunityFeedTab({
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#646561] mb-1">
+                  <label className="block text-[11px] font-bold text-[#6A6A6A] mb-1">
                     Category
                   </label>
                   <select
                     value={postType === 'poll' ? 'Community Poll' : category}
                     disabled={postType === 'poll'}
                     onChange={(e) => setCategory(e.target.value as CommunityPostCategory)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs"
                   >
                     <option value="Local Tip">Local Tip</option>
                     <option value="Housing Question">Housing Question</option>
@@ -558,18 +558,18 @@ export function CommunityFeedTab({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#646561] mb-1">City</label>
+                  <label className="block text-[11px] font-bold text-[#6A6A6A] mb-1">City</label>
                   <input
                     type="text"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-[#646561] mb-1">
+                <label className="block text-[11px] font-bold text-[#6A6A6A] mb-1">
                   Title / Question *
                 </label>
                 <input
@@ -581,24 +581,24 @@ export function CommunityFeedTab({
                   }
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs outline-none focus:border-[#FAA75B]"
+                  className="w-full px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs outline-none focus:border-[#FF385C]"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-[#646561] mb-1">Details</label>
+                <label className="block text-[11px] font-bold text-[#6A6A6A] mb-1">Details</label>
                 <textarea
                   rows={3}
                   placeholder="Share context or helpful neighborhood tips..."
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs outline-none focus:border-[#FAA75B] resize-none"
+                  className="w-full px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs outline-none focus:border-[#FF385C] resize-none"
                 />
               </div>
 
               {postType === 'poll' && (
                 <div className="space-y-2">
-                  <label className="block text-[11px] font-bold text-[#646561]">
+                  <label className="block text-[11px] font-bold text-[#6A6A6A]">
                     Poll Options (2–4)
                   </label>
                   {pollOptions.map((opt, idx) => (
@@ -612,14 +612,14 @@ export function CommunityFeedTab({
                           prev.map((v, i) => (i === idx ? e.target.value : v))
                         )
                       }
-                      className="w-full px-3 py-2 rounded-xl bg-[#FAFAFB] border border-[#EAE8E3] text-xs"
+                      className="w-full px-3 py-2 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-xs"
                     />
                   ))}
                   {pollOptions.length < 4 && (
                     <button
                       type="button"
                       onClick={() => setPollOptions((prev) => [...prev, ''])}
-                      className="text-xs font-bold text-[#DD6F2E] hover:underline"
+                      className="text-xs font-bold text-[#FF385C] hover:underline"
                     >
                       + Add option
                     </button>
@@ -639,7 +639,7 @@ export function CommunityFeedTab({
                   <button
                     type="button"
                     onClick={() => fileRef.current?.click()}
-                    className="px-3 py-1.5 rounded-xl bg-[#F5F4F2] hover:bg-[#EAE8E3] text-[#181614] text-xs font-bold flex items-center gap-1.5"
+                    className="px-3 py-1.5 rounded-xl bg-[#F7F7F7] hover:bg-[#EBEBEB] text-[#222222] text-xs font-bold flex items-center gap-1.5"
                   >
                     <Camera className="w-3.5 h-3.5" />
                     <span>{uploading ? 'Uploading...' : photoUrl ? 'Change Photo' : 'Attach Photo'}</span>
@@ -659,7 +659,7 @@ export function CommunityFeedTab({
               <button
                 type="submit"
                 disabled={uploading}
-                className="w-full py-2.5 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] text-sm font-bold shadow-[0_6px_16px_rgba(250,167,91,0.3)]"
+                className="w-full py-2.5 rounded-xl bg-[#FF385C] hover:bg-[#E00B41] text-white text-sm font-bold shadow-[0_6px_16px_rgba(250,167,91,0.3)]"
               >
                 Publish to Community
               </button>

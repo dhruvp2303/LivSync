@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+﻿import { useState, useRef, useEffect } from 'react';
 import {
   X,
   Home,
@@ -269,20 +269,23 @@ export function CreatePostModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) resetAndClose();
       }}
-      className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-[#181614]/45 backdrop-blur-xs"
+      className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-[#0F172A]/50 backdrop-blur-xs"
     >
       {!postType ? (
         <div className="w-full max-w-md bg-white rounded-t-[28px] sm:rounded-[28px] p-5 pb-7 shadow-2xl animate-fade-in">
-          <div className="w-10 h-1 rounded-full bg-[#EAE8E3] mx-auto mb-4 sm:hidden" />
+          <div className="w-10 h-1 rounded-full bg-[#E2E8F0] mx-auto mb-4 sm:hidden" />
           <div className="flex items-start justify-between mb-4">
-            <h2 className="text-lg font-extrabold text-[#181614] leading-snug">
-              Which post do you want
-              <br />
-              to share?
-            </h2>
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#FF385C]">
+                List Your Space
+              </span>
+              <h2 className="text-lg font-extrabold text-[#222222] leading-snug mt-0.5">
+                What would you like to share?
+              </h2>
+            </div>
             <button
               onClick={resetAndClose}
-              className="p-1.5 rounded-full text-[#8E8F8B] hover:text-[#181614] hover:bg-[#F5F4F2] transition"
+              className="p-1.5 rounded-full text-[#6A6A6A] hover:text-[#222222] hover:bg-[#F8FAFC] transition"
               aria-label="Close"
             >
               <X className="w-5 h-5" />
@@ -293,82 +296,95 @@ export function CreatePostModal({
             <button
               type="button"
               onClick={() => selectType('room')}
-              className="w-full flex items-center justify-between p-4 rounded-2xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] shadow-[0_8px_20px_rgba(250,167,91,0.3)] transition active:scale-[0.99]"
+              className="w-full flex items-center justify-between p-4 rounded-2xl bg-[#FF385C] hover:bg-[#E00B41] text-white shadow-[0_8px_20px_rgba(255,56,92,0.25)] transition active:scale-[0.99]"
             >
               <div className="flex items-center gap-3 text-left">
-                <div className="w-9 h-9 rounded-xl bg-white/45 flex items-center justify-center shrink-0">
-                  <Home className="w-4 h-4 text-[#181614]" />
+                <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                  <Home className="w-4 h-4 text-white" />
                 </div>
                 <div>
-                  <div className="text-sm font-bold">Add post for room</div>
-                  <div className="text-[11px] text-[#363E47] font-medium">List a vacant room or shared apartment</div>
+                  <div className="text-sm font-bold">List a Room or Flat</div>
+                  <div className="text-[11px] text-[#FFF1F3] font-medium">Share a vacant room or shared apartment</div>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#181614]" />
+              <ChevronRight className="w-4 h-4 text-white" />
             </button>
 
             <button
               type="button"
               onClick={() => selectType('roommate')}
-              className="w-full flex items-center justify-between p-4 rounded-2xl bg-[#FAFAFB] hover:bg-[#FDF1E4]/60 text-[#181614] transition active:scale-[0.99]"
+              className="w-full flex items-center justify-between p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FF385C] text-[#222222] transition active:scale-[0.99]"
             >
               <div className="flex items-center gap-3 text-left">
-                <div className="w-9 h-9 rounded-xl bg-[#FDF1E4] text-[#F2923E] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-[#FFF1F3] text-[#FF385C] flex items-center justify-center shrink-0">
                   <Users className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-sm font-bold">Add post for roommate</div>
-                  <div className="text-[11px] text-[#646561]">Share your budget, habits &amp; preferred area</div>
+                  <div className="text-sm font-bold">Find a Roommate</div>
+                  <div className="text-[11px] text-[#6A6A6A]">Share your budget, habits &amp; preferred area</div>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#8E8F8B]" />
+              <ChevronRight className="w-4 h-4 text-[#6A6A6A]" />
             </button>
 
             <button
               type="button"
               onClick={() => selectType('event')}
-              className="w-full flex items-center justify-between p-4 rounded-2xl bg-[#FAFAFB] hover:bg-[#FDF1E4]/60 text-[#181614] transition active:scale-[0.99]"
+              className="w-full flex items-center justify-between p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FF385C] text-[#222222] transition active:scale-[0.99]"
             >
               <div className="flex items-center gap-3 text-left">
-                <div className="w-9 h-9 rounded-xl bg-[#FDF1E4] text-[#DD6F2E] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-[#FFF1F2] text-[#FB7185] flex items-center justify-center shrink-0">
                   <Calendar className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-sm font-bold">Add post for events</div>
-                  <div className="text-[11px] text-[#646561]">Host an open house or flatmate coffee mixer</div>
+                  <div className="text-sm font-bold">Host a Community Event</div>
+                  <div className="text-[11px] text-[#6A6A6A]">Organize an open house or flatmate coffee mixer</div>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#8E8F8B]" />
+              <ChevronRight className="w-4 h-4 text-[#6A6A6A]" />
             </button>
           </div>
         </div>
       ) : (
-        <div className="w-full max-w-md bg-white rounded-t-[28px] sm:rounded-[28px] shadow-2xl max-h-[90vh] flex flex-col overflow-hidden animate-fade-in">
-          <div className="px-5 pt-4 pb-3 border-b border-[#F1EFEA] flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => {
-                if (step === 1) {
-                  if (editingPost) resetAndClose();
-                  else setPostType(null);
-                } else {
-                  setStep((s) => (s - 1) as 1 | 2);
-                }
-              }}
-              className="w-8 h-8 rounded-xl bg-[#F5F4F2] flex items-center justify-center text-[#181614] hover:bg-[#EAE8E3]"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <span className="text-xs font-bold text-[#646561]">
-              {editingPost ? 'Edit' : 'New'} • Step {step}/3
-            </span>
-            <button
-              type="button"
-              onClick={resetAndClose}
-              className="w-8 h-8 rounded-xl text-[#8E8F8B] hover:text-[#181614] flex items-center justify-center"
-            >
-              <X className="w-4 h-4" />
-            </button>
+        <div className="w-full max-w-lg bg-white rounded-t-[28px] sm:rounded-[28px] shadow-2xl max-h-[90vh] flex flex-col overflow-hidden animate-fade-in">
+          <div className="px-5 pt-4 pb-3 border-b border-[#E2E8F0] space-y-2.5">
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => {
+                  if (step === 1) {
+                    if (editingPost) resetAndClose();
+                    else setPostType(null);
+                  } else {
+                    setStep((s) => (s - 1) as 1 | 2);
+                  }
+                }}
+                className="w-8 h-8 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center text-[#222222] hover:bg-[#FFF1F3]"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="text-xs font-bold text-[#6A6A6A]">
+                {editingPost ? 'Edit Listing' : 'List Your Space'} • Step {step} of 3
+              </span>
+              <button
+                type="button"
+                onClick={resetAndClose}
+                className="w-8 h-8 rounded-xl text-[#6A6A6A] hover:text-[#222222] flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {/* 3-Step Progress Bar */}
+            <div className="grid grid-cols-3 gap-1.5">
+              {[1, 2, 3].map((s) => (
+                <div
+                  key={s}
+                  className={`h-1.5 rounded-full transition-colors ${
+                    s <= step ? 'bg-[#FF385C]' : 'bg-[#E2E8F0]'
+                  }`}
+                />
+              ))}
+            </div>
           </div>
 
           <div className="p-5 overflow-y-auto space-y-4">
@@ -380,7 +396,7 @@ export function CreatePostModal({
 
             {step === 1 && (
               <>
-                <h2 className="text-lg font-extrabold text-[#181614]">
+                <h2 className="text-lg font-extrabold text-[#222222]">
                   {postType === 'room'
                     ? 'Room post details'
                     : postType === 'roommate'
@@ -389,7 +405,7 @@ export function CreatePostModal({
                 </h2>
 
                 <div>
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-[#8E8F8B] block mb-1.5">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-[#6A6A6A] block mb-1.5">
                     Add Photos
                   </label>
                   <input
@@ -401,14 +417,14 @@ export function CreatePostModal({
                   />
                   <div
                     onClick={() => !uploadingPhoto && fileRef.current?.click()}
-                    className="relative h-36 rounded-2xl overflow-hidden border border-[#EAE8E3] cursor-pointer group"
+                    className="relative h-36 rounded-2xl overflow-hidden border border-[#EBEBEB] cursor-pointer group"
                   >
                     <img
                       src={photoUrl || PRESET_PHOTOS[postType]}
                       alt="Post preview"
                       className="w-full h-full object-cover"
                     />
-                    <div className="absolute inset-0 bg-[#181614]/40 flex items-center justify-center gap-1.5 text-white text-xs font-bold opacity-90 group-hover:opacity-100 transition">
+                    <div className="absolute inset-0 bg-[#222222]/40 flex items-center justify-center gap-1.5 text-white text-xs font-bold opacity-90 group-hover:opacity-100 transition">
                       <Camera className="w-4 h-4" />
                       <span>{uploadingPhoto ? 'Uploading...' : 'Change Photo'}</span>
                     </div>
@@ -416,7 +432,7 @@ export function CreatePostModal({
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-[#8E8F8B] block mb-1.5">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-[#6A6A6A] block mb-1.5">
                     Title
                   </label>
                   <input
@@ -433,13 +449,13 @@ export function CreatePostModal({
                         ? 'e.g. Looking for a tidy flatmate near Navrangpura'
                         : 'e.g. Sunny private room in Navrangpura'
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAE8E3] focus:border-[#FAA75B] focus:ring-2 focus:ring-[#FDF1E4] text-sm outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#EBEBEB] focus:border-[#FF385C] focus:ring-2 focus:ring-[#FFF1F3] text-sm outline-none"
                   />
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-[11px] font-bold uppercase tracking-wider text-[#8E8F8B]">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-[#6A6A6A]">
                       Description
                     </label>
                     <button
@@ -458,19 +474,19 @@ export function CreatePostModal({
                         });
                         setAiDraftPreview(draft);
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FDF1E4] hover:bg-[#FAD8B5]/60 text-[#DD6F2E] text-[11px] font-bold transition"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FFF1F3] hover:bg-[#FFD6DE]/60 text-[#FF385C] text-[11px] font-bold transition"
                     >
                       <Sparkles className="w-3 h-3" />
                       <span>AI Draft from Facts</span>
                     </button>
                   </div>
                   {aiDraftPreview && (
-                    <div className="mb-2.5 p-3 rounded-2xl bg-[#FDF1E4]/80 space-y-2 text-xs animate-fade-in">
-                      <p className="font-bold text-[#9A471A]">
+                    <div className="mb-2.5 p-3 rounded-2xl bg-[#FFF1F3]/80 space-y-2 text-xs animate-fade-in">
+                      <p className="font-bold text-[#C81E45]">
                         AI Listing Draft Preview (uses only your entered facts — approve to apply):
                       </p>
-                      <p className="text-[#181614] font-semibold">{aiDraftPreview.title}</p>
-                      <p className="text-[#646561]">{aiDraftPreview.description}</p>
+                      <p className="text-[#222222] font-semibold">{aiDraftPreview.title}</p>
+                      <p className="text-[#6A6A6A]">{aiDraftPreview.description}</p>
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
@@ -479,14 +495,14 @@ export function CreatePostModal({
                             setDescription(aiDraftPreview.description.slice(0, 240));
                             setAiDraftPreview(null);
                           }}
-                          className="px-3 py-1 rounded-lg bg-[#FAA75B] text-[#181614] text-[11px] font-bold"
+                          className="px-3 py-1 rounded-lg bg-[#FF385C] text-white text-[11px] font-bold"
                         >
                           Approve &amp; Apply Draft
                         </button>
                         <button
                           type="button"
                           onClick={() => setAiDraftPreview(null)}
-                          className="px-2.5 py-1 rounded-lg bg-white text-[#646561] text-[11px] font-bold"
+                          className="px-2.5 py-1 rounded-lg bg-white text-[#6A6A6A] text-[11px] font-bold"
                         >
                           Dismiss
                         </button>
@@ -505,9 +521,9 @@ export function CreatePostModal({
                         ? 'Share your routine, lifestyle preferences, and target neighborhoods...'
                         : 'Describe the space, vibe, and ideal flatmate...'
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAE8E3] focus:border-[#FAA75B] focus:ring-2 focus:ring-[#FDF1E4] text-sm outline-none resize-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#EBEBEB] focus:border-[#FF385C] focus:ring-2 focus:ring-[#FFF1F3] text-sm outline-none resize-none"
                   />
-                  <p className="text-[11px] text-[#8E8F8B] text-right mt-1">
+                  <p className="text-[11px] text-[#6A6A6A] text-right mt-1">
                     {240 - description.length} characters left
                   </p>
                 </div>
@@ -516,7 +532,7 @@ export function CreatePostModal({
 
             {step === 2 && (
               <>
-                <h2 className="text-lg font-extrabold text-[#181614]">
+                <h2 className="text-lg font-extrabold text-[#222222]">
                   {postType === 'room'
                     ? 'Room specs, rent & availability'
                     : postType === 'roommate'
@@ -528,7 +544,7 @@ export function CreatePostModal({
                   <>
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="text-[11px] font-bold uppercase tracking-wider text-[#8E8F8B] block mb-1.5">
+                        <label className="text-[11px] font-bold uppercase tracking-wider text-[#6A6A6A] block mb-1.5">
                           Room Type
                         </label>
                         <div className="grid grid-cols-2 gap-1.5">
@@ -539,8 +555,8 @@ export function CreatePostModal({
                               onClick={() => setRoomType(rt)}
                               className={`py-2 rounded-xl text-xs font-bold capitalize border transition ${
                                 roomType === rt
-                                  ? 'bg-[#FDF1E4] border-[#FAA75B] text-[#DD6F2E]'
-                                  : 'bg-white border-[#EAE8E3] text-[#646561]'
+                                  ? 'bg-[#FFF1F3] border-[#FF385C] text-[#FF385C]'
+                                  : 'bg-white border-[#EBEBEB] text-[#6A6A6A]'
                               }`}
                             >
                               {rt}
@@ -549,7 +565,7 @@ export function CreatePostModal({
                         </div>
                       </div>
                       <div>
-                        <label className="text-[11px] font-bold uppercase tracking-wider text-[#8E8F8B] block mb-1.5">
+                        <label className="text-[11px] font-bold uppercase tracking-wider text-[#6A6A6A] block mb-1.5">
                           Bathroom
                         </label>
                         <div className="grid grid-cols-2 gap-1.5">
@@ -560,8 +576,8 @@ export function CreatePostModal({
                               onClick={() => setBathroomType(bt)}
                               className={`py-2 rounded-xl text-xs font-bold capitalize border transition ${
                                 bathroomType === bt
-                                  ? 'bg-[#FDF1E4] border-[#FAA75B] text-[#DD6F2E]'
-                                  : 'bg-white border-[#EAE8E3] text-[#646561]'
+                                  ? 'bg-[#FFF1F3] border-[#FF385C] text-[#FF385C]'
+                                  : 'bg-white border-[#EBEBEB] text-[#6A6A6A]'
                               }`}
                             >
                               {bt}
@@ -572,7 +588,7 @@ export function CreatePostModal({
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-bold uppercase tracking-wider text-[#8E8F8B] block mb-1.5">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-[#6A6A6A] block mb-1.5">
                         Number of Bedrooms
                       </label>
                       <div className="grid grid-cols-4 gap-2">
@@ -583,8 +599,8 @@ export function CreatePostModal({
                             onClick={() => setBedrooms(num)}
                             className={`py-2 rounded-xl text-xs font-bold border transition ${
                               bedrooms === num
-                                ? 'bg-[#FDF1E4] border-[#FAA75B] text-[#DD6F2E]'
-                                : 'bg-white border-[#EAE8E3] text-[#646561]'
+                                ? 'bg-[#FFF1F3] border-[#FF385C] text-[#FF385C]'
+                                : 'bg-white border-[#EBEBEB] text-[#6A6A6A]'
                             }`}
                           >
                             {num} BHK
@@ -594,7 +610,7 @@ export function CreatePostModal({
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-bold uppercase tracking-wider text-[#8E8F8B] block mb-1.5">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-[#6A6A6A] block mb-1.5">
                         Home Amenities
                       </label>
                       <div className="grid grid-cols-2 gap-2">
@@ -607,13 +623,13 @@ export function CreatePostModal({
                               onClick={() => toggleAmenity(item)}
                               className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition ${
                                 active
-                                  ? 'bg-[#FDF1E4] border-[#FAA75B] text-[#9A471A]'
-                                  : 'bg-white border-[#EAE8E3] text-[#646561]'
+                                  ? 'bg-[#FFF1F3] border-[#FF385C] text-[#C81E45]'
+                                  : 'bg-white border-[#EBEBEB] text-[#6A6A6A]'
                               }`}
                             >
                               <span
                                 className={`w-4 h-4 rounded flex items-center justify-center ${
-                                  active ? 'bg-[#FAA75B] text-white' : 'border border-[#D6D3CB]'
+                                  active ? 'bg-[#FF385C] text-white' : 'border border-[#D6D3CB]'
                                 }`}
                               >
                                 {active && <Check className="w-3 h-3" />}
@@ -626,7 +642,7 @@ export function CreatePostModal({
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-bold uppercase tracking-wider text-[#8E8F8B] block mb-1.5">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-[#6A6A6A] block mb-1.5">
                         Furnishing
                       </label>
                       <div className="grid grid-cols-3 gap-2">
@@ -637,8 +653,8 @@ export function CreatePostModal({
                             onClick={() => setFurnishing(f)}
                             className={`py-2 px-2 rounded-xl text-[11px] font-semibold capitalize border transition ${
                               furnishing === f
-                                ? 'bg-[#FDF1E4] border-[#FAA75B] text-[#DD6F2E]'
-                                : 'bg-white border-[#EAE8E3] text-[#646561]'
+                                ? 'bg-[#FFF1F3] border-[#FF385C] text-[#FF385C]'
+                                : 'bg-white border-[#EBEBEB] text-[#6A6A6A]'
                             }`}
                           >
                             {f.replace('-', ' ')}
@@ -651,7 +667,7 @@ export function CreatePostModal({
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="text-[11px] font-bold uppercase tracking-wider text-[#8E8F8B] block mb-1">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-[#6A6A6A] block mb-1">
                       {postType === 'room'
                         ? 'Monthly Rent (₹)'
                         : postType === 'roommate'
@@ -662,12 +678,12 @@ export function CreatePostModal({
                       type="number"
                       value={price}
                       onChange={(e) => setPrice(Number(e.target.value))}
-                      className="w-full px-3 py-2 rounded-xl border border-[#EAE8E3] focus:border-[#FAA75B] text-sm outline-none"
+                      className="w-full px-3 py-2 rounded-xl border border-[#EBEBEB] focus:border-[#FF385C] text-sm outline-none"
                     />
                   </div>
                   {postType === 'room' && (
                     <div>
-                      <label className="text-[11px] font-bold uppercase tracking-wider text-[#8E8F8B] block mb-1">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-[#6A6A6A] block mb-1">
                         Deposit (₹)
                       </label>
                       <input
@@ -675,15 +691,15 @@ export function CreatePostModal({
                         placeholder="Optional"
                         value={deposit}
                         onChange={(e) => setDeposit(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-[#EAE8E3] focus:border-[#FAA75B] text-sm outline-none"
+                        className="w-full px-3 py-2 rounded-xl border border-[#EBEBEB] focus:border-[#FF385C] text-sm outline-none"
                       />
                     </div>
                   )}
                 </div>
 
                 {postType === 'room' && (
-                  <div className="p-3 rounded-2xl bg-[#FAFAFB] space-y-2">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#8E8F8B]">
+                  <div className="p-3 rounded-2xl bg-[#F7F7F7] space-y-2">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#6A6A6A]">
                       Optional Monthly Charges (leave blank if unknown)
                     </p>
                     <div className="grid grid-cols-2 gap-2">
@@ -692,28 +708,28 @@ export function CreatePostModal({
                         placeholder="Maintenance (₹)"
                         value={maintenanceFee}
                         onChange={(e) => setMaintenanceFee(e.target.value)}
-                        className="px-3 py-1.5 rounded-lg border border-[#EAE8E3] bg-white text-xs outline-none"
+                        className="px-3 py-1.5 rounded-lg border border-[#EBEBEB] bg-white text-xs outline-none"
                       />
                       <input
                         type="number"
                         placeholder="Utilities / Elec (₹)"
                         value={utilitiesFee}
                         onChange={(e) => setUtilitiesFee(e.target.value)}
-                        className="px-3 py-1.5 rounded-lg border border-[#EAE8E3] bg-white text-xs outline-none"
+                        className="px-3 py-1.5 rounded-lg border border-[#EBEBEB] bg-white text-xs outline-none"
                       />
                       <input
                         type="number"
                         placeholder="Wi-Fi / Internet (₹)"
                         value={internetFee}
                         onChange={(e) => setInternetFee(e.target.value)}
-                        className="px-3 py-1.5 rounded-lg border border-[#EAE8E3] bg-white text-xs outline-none"
+                        className="px-3 py-1.5 rounded-lg border border-[#EBEBEB] bg-white text-xs outline-none"
                       />
                       <input
                         type="number"
                         placeholder="Other charges (₹)"
                         value={otherCharges}
                         onChange={(e) => setOtherCharges(e.target.value)}
-                        className="px-3 py-1.5 rounded-lg border border-[#EAE8E3] bg-white text-xs outline-none"
+                        className="px-3 py-1.5 rounded-lg border border-[#EBEBEB] bg-white text-xs outline-none"
                       />
                     </div>
                   </div>
@@ -721,42 +737,42 @@ export function CreatePostModal({
 
                 {postType === 'event' ? (
                   <div>
-                    <label className="text-[11px] font-bold uppercase tracking-wider text-[#8E8F8B] block mb-1.5">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-[#6A6A6A] block mb-1.5">
                       Event Date
                     </label>
                     <input
                       type="date"
                       value={availableFromDate}
                       onChange={(e) => setAvailableFromDate(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-[#EAE8E3] text-xs outline-none"
+                      className="w-full px-3 py-2 rounded-xl border border-[#EBEBEB] text-xs outline-none"
                     />
                   </div>
                 ) : (
                   <div className="grid grid-cols-3 gap-2">
                     <div>
-                      <label className="text-[10px] font-bold uppercase text-[#8E8F8B] block mb-1">
+                      <label className="text-[10px] font-bold uppercase text-[#6A6A6A] block mb-1">
                         Available From
                       </label>
                       <input
                         type="date"
                         value={availableFromDate}
                         onChange={(e) => setAvailableFromDate(e.target.value)}
-                        className="w-full px-2 py-2 rounded-xl border border-[#EAE8E3] text-xs outline-none"
+                        className="w-full px-2 py-2 rounded-xl border border-[#EBEBEB] text-xs outline-none"
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] font-bold uppercase text-[#8E8F8B] block mb-1">
+                      <label className="text-[10px] font-bold uppercase text-[#6A6A6A] block mb-1">
                         Occupied Until
                       </label>
                       <input
                         type="date"
                         value={occupiedUntilDate}
                         onChange={(e) => setOccupiedUntilDate(e.target.value)}
-                        className="w-full px-2 py-2 rounded-xl border border-[#EAE8E3] text-xs outline-none"
+                        className="w-full px-2 py-2 rounded-xl border border-[#EBEBEB] text-xs outline-none"
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] font-bold uppercase text-[#8E8F8B] block mb-1">
+                      <label className="text-[10px] font-bold uppercase text-[#6A6A6A] block mb-1">
                         Min Stay (mo)
                       </label>
                       <input
@@ -765,7 +781,7 @@ export function CreatePostModal({
                         max={36}
                         value={minStayMonths}
                         onChange={(e) => setMinStayMonths(Number(e.target.value))}
-                        className="w-full px-2.5 py-2 rounded-xl border border-[#EAE8E3] text-xs outline-none"
+                        className="w-full px-2.5 py-2 rounded-xl border border-[#EBEBEB] text-xs outline-none"
                       />
                     </div>
                   </div>
@@ -775,9 +791,9 @@ export function CreatePostModal({
 
             {step === 3 && (
               <>
-                <h2 className="text-lg font-extrabold text-[#181614]">Location &amp; Privacy</h2>
+                <h2 className="text-lg font-extrabold text-[#222222]">Location &amp; Privacy</h2>
                 <div>
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-[#8E8F8B] block mb-1.5">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-[#6A6A6A] block mb-1.5">
                     City
                   </label>
                   <input
@@ -788,11 +804,11 @@ export function CreatePostModal({
                       setValidationError('');
                     }}
                     placeholder="Enter city"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAE8E3] focus:border-[#FAA75B] text-sm outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#EBEBEB] focus:border-[#FF385C] text-sm outline-none"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-[#8E8F8B] block mb-1.5">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-[#6A6A6A] block mb-1.5">
                     Public Neighborhood / Locality
                   </label>
                   <input
@@ -800,14 +816,14 @@ export function CreatePostModal({
                     value={locality}
                     onChange={(e) => setLocality(e.target.value)}
                     placeholder="e.g. Navrangpura, Near Commerce Six Roads"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAE8E3] focus:border-[#FAA75B] text-sm outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#EBEBEB] focus:border-[#FF385C] text-sm outline-none"
                   />
                 </div>
 
                 {postType === 'room' && (
                   <div>
-                    <label className="text-[11px] font-bold uppercase tracking-wider text-[#8E8F8B] flex items-center gap-1 mb-1.5">
-                      <Lock className="w-3 h-3 text-[#FAA75B]" />
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-[#6A6A6A] flex items-center gap-1 mb-1.5">
+                      <Lock className="w-3 h-3 text-[#FF385C]" />
                       <span>Exact Street / Flat Address (Private)</span>
                     </label>
                     <input
@@ -815,45 +831,51 @@ export function CreatePostModal({
                       value={privateAddress}
                       onChange={(e) => setPrivateAddress(e.target.value)}
                       placeholder="Shared only after you confirm a visit"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAE8E3] focus:border-[#FAA75B] text-sm outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#EBEBEB] focus:border-[#FF385C] text-sm outline-none"
                     />
                   </div>
                 )}
 
-                <div className="p-3.5 rounded-2xl bg-[#FAFAFB] flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-[#FDF1E4] text-[#F2923E] flex items-center justify-center">
-                      <MapPin className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="text-xs font-bold text-[#181614]">Approximate Map Pin</div>
-                      <div className="text-[11px] text-[#646561]">
-                        Only neighborhood area ({locality || city || 'selected'}) is shown publicly
+                <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-xl bg-[#FFF1F3] text-[#FF385C] flex items-center justify-center">
+                        <MapPin className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-[#222222]">Approximate Map Pin</div>
+                        <div className="text-[11px] text-[#6A6A6A]">
+                          Only neighborhood area ({locality || city || 'selected'}) is shown publicly
+                        </div>
                       </div>
                     </div>
+                    <span className="text-[11px] font-bold text-[#047857] bg-[#ECFDF5] px-2.5 py-0.5 rounded-full">
+                      Private
+                    </span>
                   </div>
-                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
-                    Private
-                  </span>
+                  <div className="pt-2 border-t border-[#E2E8F0] text-[11px] text-[#3F3F3F] flex flex-wrap justify-between gap-2">
+                    <span className="font-semibold truncate">{title || 'Untitled space'}</span>
+                    <span className="font-bold text-[#FF385C]">₹{Number(price || 0).toLocaleString()}/mo</span>
+                  </div>
                 </div>
               </>
             )}
           </div>
 
-          <div className="p-4 border-t border-[#F1EFEA] bg-white flex gap-2.5">
+          <div className="p-4 border-t border-[#E2E8F0] bg-white flex gap-2.5">
             {step < 3 ? (
               <>
                 <button
                   type="button"
                   onClick={() => submitPost('draft')}
-                  className="flex-1 py-3 rounded-xl bg-[#F5F4F2] hover:bg-[#EAE8E3] text-[#181614] text-xs font-bold transition"
+                  className="flex-1 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:bg-[#E2E8F0]/50 text-[#222222] text-xs font-bold transition"
                 >
                   Save to draft
                 </button>
                 <button
                   type="button"
                   onClick={handleContinue}
-                  className="flex-1 py-3 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] text-xs font-bold shadow-[0_6px_16px_rgba(250,167,91,0.3)] transition"
+                  className="flex-1 py-3 rounded-xl bg-[#FF385C] hover:bg-[#E00B41] text-white text-xs font-bold shadow-[0_6px_16px_rgba(255,56,92,0.22)] transition"
                 >
                   Continue
                 </button>
@@ -863,14 +885,14 @@ export function CreatePostModal({
                 <button
                   type="button"
                   onClick={() => submitPost('draft')}
-                  className="flex-1 py-3 rounded-xl bg-[#F5F4F2] hover:bg-[#EAE8E3] text-[#181614] text-xs font-bold transition"
+                  className="flex-1 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:bg-[#E2E8F0]/50 text-[#222222] text-xs font-bold transition"
                 >
                   Save to draft
                 </button>
                 <button
                   type="button"
                   onClick={() => submitPost('active')}
-                  className="flex-1 py-3 rounded-xl bg-[#363E47] hover:bg-[#282E35] text-white text-xs font-bold shadow-[0_6px_16px_rgba(54,62,71,0.25)] transition"
+                  className="flex-1 py-3 rounded-xl bg-[#FF385C] hover:bg-[#E00B41] text-white text-xs font-bold shadow-[0_6px_16px_rgba(255,56,92,0.25)] transition"
                 >
                   {editingPost ? 'Save changes' : 'Publish'}
                 </button>

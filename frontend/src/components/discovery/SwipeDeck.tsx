@@ -108,10 +108,10 @@ export function SwipeDeck({
           <span className="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold uppercase tracking-wider mb-2">
             Mutual Match Confirmed
           </span>
-          <h3 className="text-xl font-extrabold text-[#181614]">
+          <h3 className="text-xl font-extrabold text-[#222222]">
             You &amp; {mutualMatchProfile.displayName} are both interested!
           </h3>
-          <p className="text-xs text-[#646561] mt-1.5 max-w-sm mx-auto leading-relaxed">
+          <p className="text-xs text-[#6A6A6A] mt-1.5 max-w-sm mx-auto leading-relaxed">
             Both of you expressed mutual interest. Your connection is now open for messaging and
             room visit coordination.
           </p>
@@ -122,7 +122,7 @@ export function SwipeDeck({
             src={mutualMatchProfile.avatarUrl || undefined}
             name={mutualMatchProfile.displayName}
             size="xl"
-            className="w-20 h-20 rounded-full ring-4 ring-[#FAD8B5]"
+            className="w-20 h-20 rounded-full ring-4 ring-[#FFD6DE]"
           />
         </div>
 
@@ -134,7 +134,7 @@ export function SwipeDeck({
               onDismissMutualBanner();
               onMessageMatch(matched);
             }}
-            className="flex-1 py-3 px-4 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] text-sm font-bold flex items-center justify-center gap-2 shadow-[0_8px_20px_rgba(250,167,91,0.35)] transition"
+            className="flex-1 py-3 px-4 rounded-xl bg-[#FF385C] hover:bg-[#E00B41] text-white text-sm font-bold flex items-center justify-center gap-2 shadow-[0_8px_20px_rgba(250,167,91,0.35)] transition"
           >
             <MessageCircle className="w-4 h-4" />
             <span>Message {mutualMatchProfile.displayName.split(' ')[0]}</span>
@@ -142,7 +142,7 @@ export function SwipeDeck({
           <button
             type="button"
             onClick={onDismissMutualBanner}
-            className="flex-1 py-3 px-4 rounded-xl bg-[#F5F4F2] hover:bg-[#EAE8E3] text-[#181614] text-sm font-bold transition"
+            className="flex-1 py-3 px-4 rounded-xl bg-[#F7F7F7] hover:bg-[#EBEBEB] text-[#222222] text-sm font-bold transition"
           >
             Keep Exploring
           </button>
@@ -154,14 +154,14 @@ export function SwipeDeck({
   if (!activeCandidate) {
     return (
       <div className="bg-white rounded-[28px] p-8 text-center shadow-[0_10px_28px_rgba(24,22,20,0.05)] space-y-4">
-        <div className="w-14 h-14 rounded-2xl bg-[#FDF1E4] text-[#F2923E] flex items-center justify-center mx-auto">
+        <div className="w-14 h-14 rounded-2xl bg-[#FFF1F3] text-[#E00B41] flex items-center justify-center mx-auto">
           <CheckCircle2 className="w-7 h-7" />
         </div>
         <div>
-          <h3 className="text-base font-extrabold text-[#181614]">
+          <h3 className="text-base font-extrabold text-[#222222]">
             You&apos;ve reviewed all profiles in this deck
           </h3>
-          <p className="text-xs text-[#646561] mt-1 max-w-xs mx-auto leading-relaxed">
+          <p className="text-xs text-[#6A6A6A] mt-1 max-w-xs mx-auto leading-relaxed">
             Your swipe decisions stay saved. Switch back to List view or reconsider any profiles
             you skipped earlier.
           </p>
@@ -171,7 +171,7 @@ export function SwipeDeck({
             <button
               type="button"
               onClick={onResetSkipped}
-              className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#FDF1E4] hover:bg-[#FAD8B5]/60 text-[#DD6F2E] text-xs font-bold flex items-center justify-center gap-1.5 transition"
+              className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#FFF1F3] hover:bg-[#FFD6DE]/60 text-[#FF385C] text-xs font-bold flex items-center justify-center gap-1.5 transition"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reconsider {skippedCount} skipped profile{skippedCount > 1 ? 's' : ''}</span>
@@ -180,7 +180,7 @@ export function SwipeDeck({
           <button
             type="button"
             onClick={onSwitchToList}
-            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] text-xs font-bold shadow-[0_6px_16px_rgba(250,167,91,0.3)] transition"
+            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#FF385C] hover:bg-[#E00B41] text-white text-xs font-bold shadow-[0_6px_16px_rgba(250,167,91,0.3)] transition"
           >
             Back to List Feed
           </button>
@@ -208,15 +208,15 @@ export function SwipeDeck({
   return (
     <div className="space-y-3">
       {/* Header Status */}
-      <div className="flex items-center justify-between text-[11px] text-[#646561] px-1">
+      <div className="flex items-center justify-between text-[11px] text-[#6A6A6A] px-1">
         <span>
-          <strong className="text-[#181614]">{deck.length}</strong> profile{deck.length > 1 ? 's' : ''} in deck
+          <strong className="text-[#222222]">{deck.length}</strong> profile{deck.length > 1 ? 's' : ''} in deck
         </span>
         <span>Swipe card or use Skip / Interested buttons</span>
       </div>
 
       {feedbackMsg && (
-        <div className="px-3.5 py-2.5 rounded-2xl bg-[#FDF1E4] text-[#9A471A] text-[11px] font-semibold flex items-center justify-between gap-2 animate-fade-in">
+        <div className="px-3.5 py-2.5 rounded-2xl bg-[#FFF1F3] text-[#C81E45] text-[11px] font-semibold flex items-center justify-between gap-2 animate-fade-in">
           <span>{feedbackMsg}</span>
           {lastSwipedId && onUndoSwipe && (
             <button
@@ -238,7 +238,7 @@ export function SwipeDeck({
       {/* Card Stack Container */}
       <div className="relative select-none">
         {nextCandidate && (
-          <div className="hidden sm:block absolute inset-x-3 top-2 -bottom-2 rounded-[28px] bg-[#F1EFEA] pointer-events-none" />
+          <div className="hidden sm:block absolute inset-x-3 top-2 -bottom-2 rounded-[28px] bg-[#EBEBEB] pointer-events-none" />
         )}
 
         <div
@@ -278,7 +278,7 @@ export function SwipeDeck({
           className="relative bg-white rounded-[28px] shadow-[0_14px_34px_rgba(24,22,20,0.08)] overflow-hidden cursor-grab active:cursor-grabbing"
         >
           {/* Photo Hero */}
-          <div className="relative h-64 sm:h-72 bg-[#F5F4F2]">
+          <div className="relative h-64 sm:h-72 bg-[#F7F7F7]">
             {photo ? (
               <img
                 src={photo}
@@ -286,11 +286,11 @@ export function SwipeDeck({
                 className="w-full h-full object-cover pointer-events-none"
               />
             ) : (
-              <div className="w-full h-full bg-gradient-to-br from-[#FAA75B] to-[#F2923E] flex items-center justify-center text-white text-5xl font-extrabold">
+              <div className="w-full h-full bg-gradient-to-br from-[#FF385C] to-[#E00B41] flex items-center justify-center text-white text-5xl font-extrabold">
                 {profile.displayName.charAt(0).toUpperCase()}
               </div>
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#181614]/85 via-[#181614]/20 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#222222]/85 via-[#222222]/20 to-transparent" />
 
             {swipeLabel && (
               <div
@@ -306,7 +306,7 @@ export function SwipeDeck({
 
             <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="px-2.5 py-1 rounded-full bg-white/95 text-[#181614] text-[11px] font-bold shadow-sm">
+                <span className="px-2.5 py-1 rounded-full bg-white/95 text-[#222222] text-[11px] font-bold shadow-sm">
                   {vibeMatch.overallScore}% Vibe Match
                 </span>
                 {isVerified && (
@@ -321,8 +321,8 @@ export function SwipeDeck({
                 onClick={() => onToggleCompare(profile.id)}
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition ${
                   isCompared
-                    ? 'bg-[#363E47] text-white'
-                    : 'bg-white/90 text-[#181614] hover:bg-white'
+                    ? 'bg-[#222222] text-white'
+                    : 'bg-white/95 text-[#222222] hover:bg-white'
                 }`}
               >
                 {isCompared ? 'In Compare ✓' : '+ Compare'}
@@ -350,20 +350,20 @@ export function SwipeDeck({
           <div className="p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#8E8F8B]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#6A6A6A]">
                   {isHasPlace ? 'Monthly Room Rent' : 'Monthly Budget'}
                 </p>
-                <p className="text-base font-extrabold text-[#DD6F2E]">
+                <p className="text-base font-extrabold text-[#222222]">
                   {showBudget || isHasPlace
                     ? `₹${price.toLocaleString()} /mo`
                     : 'Budget private'}
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#8E8F8B]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#6A6A6A]">
                   Move-in Timing
                 </p>
-                <p className="text-xs font-semibold text-[#181614]">
+                <p className="text-xs font-semibold text-[#222222]">
                   {profile.roomInfo?.availableFromDate || profile.moveInDate || 'Flexible'}
                 </p>
               </div>
@@ -375,14 +375,14 @@ export function SwipeDeck({
                 <span>{vibeMatch.dealbreakerConflicts[0]}</span>
               </div>
             ) : (
-              <div className="p-2.5 rounded-xl bg-[#FDF1E4]/80 text-[#9A471A] text-xs">
-                <strong>Why suggested:</strong>{' '}
+              <div className="p-2.5 rounded-xl bg-[#F7F7F7] border border-[#EBEBEB] text-[#3F3F3F] text-xs">
+                <strong className="text-[#222222]">Why suggested:</strong>{' '}
                 {vibeMatch.recommendationReasons.slice(0, 2).join(' • ') ||
                   'Aligned lifestyle habits and budget.'}
               </div>
             )}
 
-            <p className="text-xs text-[#646561] line-clamp-2 leading-relaxed">
+            <p className="text-xs text-[#6A6A6A] line-clamp-2 leading-relaxed">
               {isHasPlace && profile.roomInfo?.description
                 ? profile.roomInfo.description
                 : profile.bio}
@@ -394,7 +394,7 @@ export function SwipeDeck({
                 type="button"
                 onClick={() => triggerSwipe(activeCandidate, 'skip')}
                 aria-label={`Skip ${profile.displayName}`}
-                className="flex-1 py-3 rounded-2xl bg-[#F5F4F2] hover:bg-rose-50 text-[#181614] hover:text-rose-600 font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95"
+                className="flex-1 py-3 rounded-full bg-[#F7F7F7] hover:bg-[#FFF1F3] border border-[#EBEBEB] text-[#222222] hover:text-[#FF385C] font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95"
               >
                 <X className="w-4 h-4" />
                 <span>Skip</span>
@@ -404,7 +404,7 @@ export function SwipeDeck({
                 type="button"
                 onClick={() => onViewProfile(activeCandidate)}
                 aria-label={`View full profile of ${profile.displayName}`}
-                className="px-4 py-3 rounded-2xl border border-[#EAE8E3] bg-white hover:bg-[#FAFAFB] text-[#181614] font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                className="px-4 py-3 rounded-full border border-[#DDDDDD] bg-white hover:border-[#222222] text-[#222222] font-bold text-xs flex items-center justify-center gap-1.5 transition"
               >
                 <Eye className="w-4 h-4" />
                 <span>Details</span>
@@ -414,9 +414,9 @@ export function SwipeDeck({
                 type="button"
                 onClick={() => triggerSwipe(activeCandidate, 'interested')}
                 aria-label={`Express interest in ${profile.displayName}`}
-                className="flex-1 py-3 rounded-2xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] font-bold text-xs flex items-center justify-center gap-1.5 shadow-[0_6px_16px_rgba(250,167,91,0.32)] transition active:scale-95"
+                className="flex-1 py-3 rounded-full bg-[#FF385C] hover:bg-[#E00B41] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-[0_8px_20px_rgba(255,56,92,0.32)] transition active:scale-95"
               >
-                <Heart className="w-4 h-4 fill-[#181614]" />
+                <Heart className="w-4 h-4 fill-white" />
                 <span>Interested</span>
               </button>
             </div>

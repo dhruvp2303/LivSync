@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+﻿import { useState, useMemo } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -22,6 +22,12 @@ import {
 } from 'lucide-react';
 import type { CandidateCard, UserProfile, VisitRequest } from '@/types';
 import { Avatar } from '@/components/ui/Avatar';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import {
+  PersonalityBadge,
+  PersonalityCornerMotif,
+} from '@/components/profile/PersonalityDecorations';
 import { calculateRentBreakdown } from '@/utils/rentBreakdown';
 import {
   generateCompatibilityInsights,
@@ -139,9 +145,9 @@ export function ProfileDetailPage({
   }, [isHasPlace, allCandidates, profile]);
 
   const getScoreBar = (score: number) => {
-    if (score >= 80) return 'bg-emerald-500';
-    if (score >= 65) return 'bg-[#FAA75B]';
-    return 'bg-[#D6D3CB]';
+    if (score >= 80) return 'bg-[#10B981]';
+    if (score >= 65) return 'bg-[#FF385C]';
+    return 'bg-[#CBD5E1]';
   };
 
   const showAge = profile.privacySettings?.showExactAge ?? true;
@@ -169,14 +175,14 @@ export function ProfileDetailPage({
   const listingVerified = profile.roomInfo?.verificationStatus === 'approved';
 
   return (
-    <div className="min-h-screen bg-[#FAFAFB] pb-20 text-[#181614]">
-      {/* Top Hero Photo + Rounded Sheet Overlap (Dribbble Detail Layout) */}
-      <div className="bg-white shadow-[0_10px_28px_rgba(24,22,20,0.05)] pb-6">
-        <div className="relative h-80 sm:h-96 bg-[#F5F4F2]">
+    <div className="min-h-screen bg-[#F8FAFC] pb-28 md:pb-16 text-[#222222]">
+      {/* Top Hero Photo + Rounded Sheet Overlap */}
+      <div className="bg-white border-b border-[#E2E8F0] pb-6">
+        <div className="relative h-80 sm:h-96 bg-[#FFF1F3]">
           {activePhoto ? (
             <img src={activePhoto} alt={titleText} className="w-full h-full object-cover" />
           ) : (
-            <div className="w-full h-full bg-gradient-to-br from-[#FAA75B] to-[#F2923E] flex flex-col items-center justify-center text-white">
+            <div className="w-full h-full bg-gradient-to-br from-[#FF385C] to-[#E00B41] flex flex-col items-center justify-center text-white">
               <div className="w-24 h-24 rounded-3xl bg-white/20 backdrop-blur-md border border-white/25 flex items-center justify-center text-4xl font-extrabold">
                 {profile.displayName.charAt(0).toUpperCase()}
               </div>
@@ -184,12 +190,12 @@ export function ProfileDetailPage({
           )}
 
           {/* Soft Gradient Scrim */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#181614]/70 via-transparent to-[#181614]/25" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#222222]/70 via-transparent to-[#222222]/25" />
 
           {/* Back, Report/Block & Heart Overlay */}
           <button
             onClick={onBack}
-            className="absolute top-4 left-4 w-10 h-10 rounded-full bg-white/95 backdrop-blur-md flex items-center justify-center text-[#181614] hover:bg-white shadow-[0_6px_18px_rgba(24,22,20,0.12)] transition"
+            className="absolute top-4 left-4 w-10 h-10 rounded-full bg-white/95 backdrop-blur-md flex items-center justify-center text-[#222222] hover:bg-white shadow-[0_6px_18px_rgba(24,22,20,0.12)] transition"
             aria-label="Back"
           >
             <ChevronLeft className="w-5 h-5" />
@@ -199,7 +205,7 @@ export function ProfileDetailPage({
             <button
               type="button"
               onClick={() => setShowSafetyModal(true)}
-              className="w-10 h-10 rounded-full bg-white/95 backdrop-blur-md flex items-center justify-center text-[#646561] hover:text-rose-600 shadow-[0_6px_18px_rgba(24,22,20,0.12)] transition"
+              className="w-10 h-10 rounded-full bg-white/95 backdrop-blur-md flex items-center justify-center text-[#6A6A6A] hover:text-rose-600 shadow-[0_6px_18px_rgba(24,22,20,0.12)] transition"
               aria-label="Report or block"
               title="Report or block"
             >
@@ -208,32 +214,27 @@ export function ProfileDetailPage({
 
             <button
               onClick={() => onToggleSave(profile.id)}
-              className="w-10 h-10 rounded-full bg-white/95 backdrop-blur-md flex items-center justify-center shadow-[0_6px_18px_rgba(24,22,20,0.12)] hover:scale-105 transition"
+              className="w-10 h-10 rounded-full bg-white/95 backdrop-blur-md flex items-center justify-center shadow-[0_6px_18px_rgba(15,23,42,0.12)] hover:scale-105 transition"
               aria-label={isSaved ? 'Remove from saved' : 'Save'}
             >
               <Heart
-                className={`w-5 h-5 ${isSaved ? 'fill-[#FAA75B] text-[#FAA75B]' : 'text-[#181614]'}`}
+                className={`w-5 h-5 ${isSaved ? 'fill-[#FB7185] text-[#FB7185]' : 'text-[#222222]'}`}
               />
             </button>
           </div>
 
           <div className="absolute bottom-9 left-4 right-4 flex flex-wrap gap-1.5">
-            <span className="px-3 py-1 rounded-full bg-white/95 backdrop-blur-md text-xs font-bold text-[#181614] shadow-sm inline-flex items-center gap-1.5">
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  vibeMatch.dealbreakerConflicts.length > 0 ? 'bg-amber-500' : 'bg-emerald-500'
-                }`}
-              />
+            <Badge variant="ai" icon={<Sparkles className="w-3.5 h-3.5" />}>
               {vibeMatch.overallScore}% Compatibility • {vibeMatch.label}
-            </span>
+            </Badge>
             {(profileVerified || listingVerified) && (
-              <span className="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-bold shadow-sm inline-flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5" />
+              <Badge variant="verified" icon={<ShieldCheck className="w-3.5 h-3.5" />}>
                 {listingVerified
                   ? profile.roomInfo?.verificationLevel || 'Listing Verified'
                   : profile.verificationLevel || 'Contact Verified'}
-              </span>
+              </Badge>
             )}
+            <PersonalityBadge owner={profile} />
           </div>
         </div>
 
@@ -249,8 +250,8 @@ export function ProfileDetailPage({
                   onClick={() => setSelectedPhotoIdx(idx)}
                   className={`w-16 h-12 rounded-xl overflow-hidden border-2 shrink-0 transition ${
                     selectedPhotoIdx === idx
-                      ? 'border-[#FAA75B] ring-2 ring-[#FDF1E4]'
-                      : 'border-[#EAE8E3] opacity-75 hover:opacity-100'
+                      ? 'border-[#FF385C] ring-2 ring-[#FFF1F3]'
+                      : 'border-[#E2E8F0] opacity-75 hover:opacity-100'
                   }`}
                 >
                   <img src={img} alt="Gallery thumb" className="w-full h-full object-cover" />
@@ -259,7 +260,7 @@ export function ProfileDetailPage({
             </div>
           )}
 
-          {/* Title, Location & CTAs */}
+          {/* Title, Personality Motif, Location & Mobile CTAs */}
           <div className="px-4 sm:px-6">
             {safetyFeedback && (
               <div className="mb-3 p-3 rounded-2xl bg-amber-50 text-xs text-amber-900 font-medium">
@@ -268,34 +269,37 @@ export function ProfileDetailPage({
             )}
 
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <h1 className="text-xl sm:text-2xl font-extrabold text-[#181614] tracking-tight">
+              <div className="min-w-0">
+                <h1 className="text-xl sm:text-2xl font-extrabold text-[#222222] tracking-tight">
                   {titleText}
                 </h1>
-                <p className="text-xs text-[#646561] flex items-center gap-1 mt-1">
-                  <MapPin className="w-3.5 h-3.5 text-[#FAA75B] shrink-0" />
+                <p className="text-xs text-[#6A6A6A] flex items-center gap-1 mt-1">
+                  <MapPin className="w-3.5 h-3.5 text-[#FF385C] shrink-0" />
                   <span>{locationText}</span>
                 </p>
                 {showOcc && (
-                  <p className="text-[11px] text-[#8E8F8B] mt-0.5 flex items-center gap-1">
+                  <p className="text-[11px] text-[#6A6A6A] mt-0.5 flex items-center gap-1">
                     <Briefcase className="w-3 h-3" />
                     <span>{profile.occupation}</span>
                   </p>
                 )}
               </div>
-              {(showBudget || isHasPlace) && (
-                <div className="text-right shrink-0">
-                  <span className="text-xl font-black text-[#DD6F2E]">₹{price.toLocaleString()}</span>
-                  <span className="block text-[11px] text-[#8E8F8B]">/ month</span>
-                </div>
-              )}
+              <div className="flex items-center gap-3 shrink-0">
+                <PersonalityCornerMotif owner={profile} />
+                {(showBudget || isHasPlace) && (
+                  <div className="text-right">
+                    <span className="text-xl font-black text-[#FF385C]">₹{price.toLocaleString()}</span>
+                    <span className="block text-[11px] text-[#6A6A6A]">/ month</span>
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className={`grid ${isHasPlace ? 'grid-cols-3' : 'grid-cols-2'} gap-2.5 mt-5`}>
+            <div className={`grid ${isHasPlace ? 'grid-cols-3' : 'grid-cols-2'} gap-2.5 mt-5 lg:hidden`}>
               <button
                 type="button"
                 onClick={() => onMessage?.(profile)}
-                className="py-3 px-3 rounded-2xl bg-[#FDF1E4] hover:bg-[#FAD8B5]/65 text-[#DD6F2E] text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-[0.98]"
+                className="py-3 px-3 rounded-2xl bg-[#FFF1F3] hover:bg-[#FFD6DE] text-[#E00B41] text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-[0.98]"
               >
                 <MessageCircle className="w-4 h-4 shrink-0" />
                 <span>Message</span>
@@ -305,9 +309,9 @@ export function ProfileDetailPage({
                 <button
                   type="button"
                   onClick={() => setShowVisitModal(true)}
-                  className="py-3 px-3 rounded-2xl bg-[#F5F4F2] hover:bg-[#EAE8E3] text-[#181614] text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-[0.98]"
+                  className="py-3 px-3 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] hover:bg-white text-[#222222] text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-[0.98]"
                 >
-                  <Calendar className="w-4 h-4 text-[#F2923E] shrink-0" />
+                  <Calendar className="w-4 h-4 text-[#FF385C] shrink-0" />
                   <span>{existingVisit ? `Visit (${existingVisit.status})` : 'Schedule Visit'}</span>
                 </button>
               )}
@@ -316,7 +320,7 @@ export function ProfileDetailPage({
                 <button
                   type="button"
                   onClick={() => onMessage?.(profile)}
-                  className="py-3 px-3 rounded-2xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-[0_6px_16px_rgba(5,150,105,0.28)] transition"
+                  className="py-3 px-3 rounded-2xl bg-[#10B981] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition"
                 >
                   <Check className="w-4 h-4 shrink-0" />
                   <span>Connected</span>
@@ -325,7 +329,7 @@ export function ProfileDetailPage({
                 <button
                   type="button"
                   onClick={onCancelRequest}
-                  className="py-3 px-3 rounded-2xl bg-emerald-50 text-emerald-700 hover:bg-rose-50 hover:text-rose-600 text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                  className="py-3 px-3 rounded-2xl bg-[#ECFDF5] text-[#047857] hover:bg-[#FFF1F2] hover:text-[#BE123C] text-xs font-bold flex items-center justify-center gap-1.5 transition"
                 >
                   <Check className="w-4 h-4 shrink-0" />
                   <span>Sent</span>
@@ -334,7 +338,7 @@ export function ProfileDetailPage({
                 <button
                   type="button"
                   onClick={onAcceptRequest}
-                  className="py-3 px-3 rounded-2xl bg-[#363E47] hover:bg-[#282E35] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-[0_8px_20px_rgba(54,62,71,0.26)] transition active:scale-[0.98]"
+                  className="py-3 px-3 rounded-2xl bg-[#FF385C] hover:bg-[#E00B41] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-[0.98]"
                 >
                   <Check className="w-4 h-4 shrink-0" />
                   <span>Accept</span>
@@ -343,7 +347,7 @@ export function ProfileDetailPage({
                 <button
                   type="button"
                   onClick={() => onConnect?.(profile)}
-                  className="py-3 px-3 rounded-2xl bg-[#363E47] hover:bg-[#282E35] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-[0_8px_20px_rgba(54,62,71,0.26)] transition active:scale-[0.98]"
+                  className="py-3 px-3 rounded-2xl bg-[#FF385C] hover:bg-[#E00B41] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-[0.98]"
                 >
                   <CalendarCheck className="w-4 h-4 shrink-0" />
                   <span>Connect</span>
@@ -354,8 +358,9 @@ export function ProfileDetailPage({
         </div>
       </div>
 
-      {/* Main Detail Cards */}
-      <div className="px-4 sm:px-6 space-y-4 mt-5">
+      {/* Main Detail Cards + Sticky Desktop Sidebar */}
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 mt-5 lg:grid lg:grid-cols-12 lg:gap-6 items-start">
+        <div className="lg:col-span-8 space-y-4">
         {/* Dealbreaker Alert Banner */}
         {vibeMatch.dealbreakerConflicts.length > 0 && (
           <div className="bg-amber-50 rounded-[22px] p-4 space-y-1.5">
@@ -373,18 +378,18 @@ export function ProfileDetailPage({
 
         {/* Confirmed Visit Private Address Reveal (only when visit status === 'confirmed') */}
         {isHasPlace && existingVisit && (
-          <div className="bg-[#FDF1E4] rounded-[22px] p-4 space-y-1">
-            <div className="flex items-center justify-between text-xs font-bold text-[#9A471A]">
+          <div className="bg-[#FFF1F3] rounded-[22px] p-4 space-y-1">
+            <div className="flex items-center justify-between text-xs font-bold text-[#C81E45]">
               <span>Room Visit Status: {existingVisit.status.toUpperCase()}</span>
               <span className="capitalize">{existingVisit.visitMode}</span>
             </div>
-            <p className="text-xs text-[#181614]">Slot: {existingVisit.proposedSlot}</p>
+            <p className="text-xs text-[#222222]">Slot: {existingVisit.proposedSlot}</p>
             {existingVisit.status === 'confirmed' && profile.roomInfo?.privateAddress ? (
               <p className="text-xs font-semibold text-emerald-800 bg-emerald-50 rounded-xl p-2.5 mt-2">
                 Confirmed Address: {profile.roomInfo.privateAddress}
               </p>
             ) : (
-              <p className="text-[11px] text-[#9A471A] flex items-center gap-1 pt-1">
+              <p className="text-[11px] text-[#C81E45] flex items-center gap-1 pt-1">
                 <Lock className="w-3 h-3" />
                 <span>Exact flat address unlocks after host confirmation.</span>
               </p>
@@ -396,41 +401,41 @@ export function ProfileDetailPage({
         {isHasPlace && rentSummary && (
           <div className="bg-white rounded-[24px] p-5 shadow-[0_10px_28px_rgba(24,22,20,0.05)] space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-[11px] font-extrabold text-[#8E8F8B] uppercase tracking-wider flex items-center gap-1.5">
-                <Receipt className="w-3.5 h-3.5 text-[#F2923E]" />
+              <h2 className="text-[11px] font-extrabold text-[#6A6A6A] uppercase tracking-wider flex items-center gap-1.5">
+                <Receipt className="w-3.5 h-3.5 text-[#E00B41]" />
                 <span>Complete Rent Breakdown</span>
               </h2>
-              <span className="text-xs font-extrabold text-[#DD6F2E]">
+              <span className="text-xs font-extrabold text-[#FF385C]">
                 ₹{rentSummary.estimatedMonthlyTotal.toLocaleString()}/mo est.
               </span>
             </div>
 
-            <div className="divide-y divide-[#F1EFEA] text-xs">
+            <div className="divide-y divide-[#EBEBEB] text-xs">
               <div className="py-2.5 flex justify-between">
-                <span className="text-[#646561]">Monthly Base Rent</span>
-                <span className="font-bold text-[#181614]">
+                <span className="text-[#6A6A6A]">Monthly Base Rent</span>
+                <span className="font-bold text-[#222222]">
                   ₹{rentSummary.baseRent.toLocaleString()}
                 </span>
               </div>
               <div className="py-2.5 flex justify-between">
-                <span className="text-[#646561]">Society Maintenance</span>
-                <span className="font-semibold text-[#181614]">
+                <span className="text-[#6A6A6A]">Society Maintenance</span>
+                <span className="font-semibold text-[#222222]">
                   {rentSummary.maintenanceFee !== null
                     ? `₹${rentSummary.maintenanceFee.toLocaleString()}`
                     : 'Not specified by owner'}
                 </span>
               </div>
               <div className="py-2.5 flex justify-between">
-                <span className="text-[#646561]">Utilities (Electricity / Water)</span>
-                <span className="font-semibold text-[#181614]">
+                <span className="text-[#6A6A6A]">Utilities (Electricity / Water)</span>
+                <span className="font-semibold text-[#222222]">
                   {rentSummary.utilitiesFee !== null
                     ? `₹${rentSummary.utilitiesFee.toLocaleString()}`
                     : 'Not specified by owner'}
                 </span>
               </div>
               <div className="py-2.5 flex justify-between">
-                <span className="text-[#646561]">Wi-Fi / Internet</span>
-                <span className="font-semibold text-[#181614]">
+                <span className="text-[#6A6A6A]">Wi-Fi / Internet</span>
+                <span className="font-semibold text-[#222222]">
                   {rentSummary.internetFee !== null
                     ? `₹${rentSummary.internetFee.toLocaleString()}`
                     : 'Not specified by owner'}
@@ -438,23 +443,23 @@ export function ProfileDetailPage({
               </div>
               {rentSummary.otherCharges !== null && (
                 <div className="py-2.5 flex justify-between">
-                  <span className="text-[#646561]">Other Recurring Charges</span>
-                  <span className="font-semibold text-[#181614]">
+                  <span className="text-[#6A6A6A]">Other Recurring Charges</span>
+                  <span className="font-semibold text-[#222222]">
                     ₹{rentSummary.otherCharges.toLocaleString()}
                   </span>
                 </div>
               )}
               <div className="py-2.5 flex justify-between">
-                <span className="text-[#646561]">Security Deposit (One-time)</span>
-                <span className="font-semibold text-[#181614]">
+                <span className="text-[#6A6A6A]">Security Deposit (One-time)</span>
+                <span className="font-semibold text-[#222222]">
                   {rentSummary.deposit !== null
                     ? `₹${rentSummary.deposit.toLocaleString()}`
                     : 'Not specified by owner'}
                 </span>
               </div>
-              <div className="pt-3 flex justify-between font-bold text-[#181614]">
+              <div className="pt-3 flex justify-between font-bold text-[#222222]">
                 <span>Estimated Initial Move-In Cost</span>
-                <span className="text-[#DD6F2E]">
+                <span className="text-[#FF385C]">
                   ₹{rentSummary.initialMoveInTotal.toLocaleString()}
                 </span>
               </div>
@@ -465,26 +470,26 @@ export function ProfileDetailPage({
         {/* Availability Calendar (Feature 33) */}
         {isHasPlace && profile.roomInfo && (
           <div className="bg-white rounded-[24px] p-5 shadow-[0_10px_28px_rgba(24,22,20,0.05)] space-y-3">
-            <h2 className="text-[11px] font-extrabold text-[#8E8F8B] uppercase tracking-wider flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-[#F2923E]" />
+            <h2 className="text-[11px] font-extrabold text-[#6A6A6A] uppercase tracking-wider flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-[#E00B41]" />
               <span>Availability &amp; Stay Terms</span>
             </h2>
             <div className="grid grid-cols-3 gap-2 text-xs">
-              <div className="p-2.5 rounded-xl bg-[#FAFAFB]">
-                <span className="text-[10px] text-[#8E8F8B] block">Available From</span>
-                <span className="font-bold text-[#181614]">
+              <div className="p-2.5 rounded-xl bg-[#F7F7F7]">
+                <span className="text-[10px] text-[#6A6A6A] block">Available From</span>
+                <span className="font-bold text-[#222222]">
                   {profile.roomInfo.availableFromDate || profile.roomInfo.availableFrom || 'Immediate'}
                 </span>
               </div>
-              <div className="p-2.5 rounded-xl bg-[#FAFAFB]">
-                <span className="text-[10px] text-[#8E8F8B] block">Occupied Until</span>
-                <span className="font-bold text-[#181614]">
+              <div className="p-2.5 rounded-xl bg-[#F7F7F7]">
+                <span className="text-[10px] text-[#6A6A6A] block">Occupied Until</span>
+                <span className="font-bold text-[#222222]">
                   {profile.roomInfo.occupiedUntilDate || 'Open'}
                 </span>
               </div>
-              <div className="p-2.5 rounded-xl bg-[#FAFAFB]">
-                <span className="text-[10px] text-[#8E8F8B] block">Min Stay</span>
-                <span className="font-bold text-[#181614]">
+              <div className="p-2.5 rounded-xl bg-[#F7F7F7]">
+                <span className="text-[10px] text-[#6A6A6A] block">Min Stay</span>
+                <span className="font-bold text-[#222222]">
                   {profile.roomInfo.minimumStay || `${profile.roomInfo.minStayMonths || 6} months`}
                 </span>
               </div>
@@ -512,15 +517,15 @@ export function ProfileDetailPage({
               ];
 
               return (
-                <div className="pt-2 border-t border-[#F1EFEA] space-y-2.5">
+                <div className="pt-2 border-t border-[#EBEBEB] space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-[#181614]">{monthName}</span>
+                    <span className="text-xs font-extrabold text-[#222222]">{monthName}</span>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => setCalendarMonth(new Date(year, month - 1, 1))}
                         aria-label="Previous month"
-                        className="p-1.5 rounded-lg bg-[#F5F4F2] text-[#181614] hover:bg-[#EAE8E3]"
+                        className="p-1.5 rounded-lg bg-[#F7F7F7] text-[#222222] hover:bg-[#EBEBEB]"
                       >
                         <ChevronLeft className="w-3.5 h-3.5" />
                       </button>
@@ -528,14 +533,14 @@ export function ProfileDetailPage({
                         type="button"
                         onClick={() => setCalendarMonth(new Date(year, month + 1, 1))}
                         aria-label="Next month"
-                        className="p-1.5 rounded-lg bg-[#F5F4F2] text-[#181614] hover:bg-[#EAE8E3]"
+                        className="p-1.5 rounded-lg bg-[#F7F7F7] text-[#222222] hover:bg-[#EBEBEB]"
                       >
                         <ChevronRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-[#8E8F8B]">
+                  <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-[#6A6A6A]">
                     {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
                       <span key={d}>{d}</span>
                     ))}
@@ -561,9 +566,9 @@ export function ProfileDetailPage({
                           }
                           className={`py-1 rounded-lg text-[11px] font-bold ${
                             isMoveInStart
-                              ? 'bg-[#FAA75B] text-white shadow-xs'
+                              ? 'bg-[#FF385C] text-white shadow-xs'
                               : isOccupied
-                              ? 'bg-[#F5F4F2] text-[#B8B6B0]'
+                              ? 'bg-[#F7F7F7] text-[#B8B6B0]'
                               : 'bg-emerald-50 text-emerald-800'
                           }`}
                         >
@@ -573,15 +578,15 @@ export function ProfileDetailPage({
                     })}
                   </div>
 
-                  <div className="flex items-center gap-3 text-[10px] text-[#646561] pt-0.5">
+                  <div className="flex items-center gap-3 text-[10px] text-[#6A6A6A] pt-0.5">
                     <span className="inline-flex items-center gap-1">
-                      <span className="w-2.5 h-2.5 rounded bg-[#FAA75B]" /> Move-in start
+                      <span className="w-2.5 h-2.5 rounded bg-[#FF385C]" /> Move-in start
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <span className="w-2.5 h-2.5 rounded bg-emerald-100" /> Available
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <span className="w-2.5 h-2.5 rounded bg-[#F5F4F2]" /> Occupied
+                      <span className="w-2.5 h-2.5 rounded bg-[#F7F7F7]" /> Occupied
                     </span>
                   </div>
                 </div>
@@ -592,48 +597,48 @@ export function ProfileDetailPage({
 
         {/* Room Overview / About Me */}
         <div className="bg-white rounded-[24px] p-5 shadow-[0_10px_28px_rgba(24,22,20,0.05)]">
-          <h2 className="text-[11px] font-extrabold text-[#8E8F8B] uppercase tracking-wider mb-3">
+          <h2 className="text-[11px] font-extrabold text-[#6A6A6A] uppercase tracking-wider mb-3">
             {isHasPlace ? 'Room Overview' : 'About Me'}
           </h2>
           <div className="grid grid-cols-2 gap-y-3.5 gap-x-4 text-xs">
             <div>
-              <span className="text-[11px] text-[#8E8F8B] block">
+              <span className="text-[11px] text-[#6A6A6A] block">
                 {isHasPlace ? 'Room & Bath' : 'Sleep Schedule'}
               </span>
-              <span className="font-bold text-[#181614] capitalize">
+              <span className="font-bold text-[#222222] capitalize">
                 {isHasPlace
                   ? `${profile.roomInfo?.roomType || 'private'} • ${profile.roomInfo?.bathroomType || 'attached'} bath`
                   : profile.sleepSchedule.replace('-', ' ')}
               </span>
             </div>
             <div>
-              <span className="text-[11px] text-[#8E8F8B] block">
+              <span className="text-[11px] text-[#6A6A6A] block">
                 {isHasPlace ? 'Furnishing' : 'Dietary'}
               </span>
-              <span className="font-bold text-[#181614] capitalize">
+              <span className="font-bold text-[#222222] capitalize">
                 {isHasPlace
                   ? profile.roomInfo?.furnishing.replace('-', ' ')
                   : profile.foodPreference}
               </span>
             </div>
             <div>
-              <span className="text-[11px] text-[#8E8F8B] block">
+              <span className="text-[11px] text-[#6A6A6A] block">
                 {isHasPlace ? 'Capacity' : 'Cleanliness'}
               </span>
-              <span className="font-bold text-[#181614]">
+              <span className="font-bold text-[#222222]">
                 {isHasPlace
                   ? `${profile.roomInfo?.currentOccupants}/${profile.roomInfo?.totalCapacity} occupied`
                   : `${profile.cleanliness} / 5`}
               </span>
             </div>
             <div>
-              <span className="text-[11px] text-[#8E8F8B] block">Work Style</span>
-              <span className="font-bold text-[#181614] capitalize">
+              <span className="text-[11px] text-[#6A6A6A] block">Work Style</span>
+              <span className="font-bold text-[#222222] capitalize">
                 {profile.workStyle.replace('-', ' ')}
               </span>
             </div>
           </div>
-          <p className="mt-4 pt-3.5 border-t border-[#F1EFEA] text-xs sm:text-sm text-[#646561] leading-relaxed">
+          <p className="mt-4 pt-3.5 border-t border-[#EBEBEB] text-xs sm:text-sm text-[#6A6A6A] leading-relaxed">
             {isHasPlace && profile.roomInfo?.description ? profile.roomInfo.description : profile.bio}
           </p>
         </div>
@@ -641,16 +646,16 @@ export function ProfileDetailPage({
         {/* Amenities */}
         {isHasPlace && profile.roomInfo && profile.roomInfo.amenities.length > 0 && (
           <div className="bg-white rounded-[24px] p-5 shadow-[0_10px_28px_rgba(24,22,20,0.05)]">
-            <h2 className="text-[11px] font-extrabold text-[#8E8F8B] uppercase tracking-wider mb-3">
+            <h2 className="text-[11px] font-extrabold text-[#6A6A6A] uppercase tracking-wider mb-3">
               Amenities
             </h2>
             <div className="grid grid-cols-2 gap-2.5">
               {profile.roomInfo.amenities.map((amenity) => (
                 <div
                   key={amenity}
-                  className="flex items-center gap-2 p-2.5 rounded-xl bg-[#FAFAFB] text-xs font-semibold text-[#181614]"
+                  className="flex items-center gap-2 p-2.5 rounded-xl bg-[#F7F7F7] text-xs font-semibold text-[#222222]"
                 >
-                  <Wifi className="w-3.5 h-3.5 text-[#FAA75B] shrink-0" />
+                  <Wifi className="w-3.5 h-3.5 text-[#FF385C] shrink-0" />
                   <span className="truncate">{amenity}</span>
                 </div>
               ))}
@@ -669,12 +674,12 @@ export function ProfileDetailPage({
             />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="text-sm font-bold text-[#181614] truncate">
+                <span className="text-sm font-bold text-[#222222] truncate">
                   {profile.displayName}
                 </span>
                 {profileVerified && <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
               </div>
-              <p className="text-[11px] text-[#646561] truncate">
+              <p className="text-[11px] text-[#6A6A6A] truncate">
                 {profileVerified
                   ? profile.verificationLevel || 'Contact Verified'
                   : isHasPlace
@@ -696,37 +701,37 @@ export function ProfileDetailPage({
         <div className="bg-white rounded-[24px] p-5 shadow-[0_10px_28px_rgba(24,22,20,0.05)] space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-[11px] font-extrabold text-[#8E8F8B] uppercase tracking-wider">
+              <h2 className="text-[11px] font-extrabold text-[#6A6A6A] uppercase tracking-wider">
                 Advanced Compatibility Breakdown
               </h2>
-              <p className="text-xs text-[#646561] mt-0.5">
+              <p className="text-xs text-[#6A6A6A] mt-0.5">
                 {vibeMatch.recommendationReasons.join(' • ')}
               </p>
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-[#FDF1E4] flex items-center justify-center text-[#F2923E] shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-[#FFF1F3] flex items-center justify-center text-[#E00B41] shrink-0">
               <Sparkles className="w-5 h-5" />
             </div>
           </div>
 
           {/* Side-by-Side Table */}
-          <div className="rounded-2xl bg-[#FAFAFB] overflow-hidden text-xs">
-            <div className="grid grid-cols-3 bg-[#F5F4F2] px-3 py-2 font-bold text-[#646561] text-[10px] uppercase">
+          <div className="rounded-2xl bg-[#F7F7F7] overflow-hidden text-xs">
+            <div className="grid grid-cols-3 bg-[#F7F7F7] px-3 py-2 font-bold text-[#6A6A6A] text-[10px] uppercase">
               <span>Factor</span>
               <span>You</span>
               <span>{profile.displayName.split(' ')[0]}</span>
             </div>
-            <div className="divide-y divide-[#F1EFEA]">
+            <div className="divide-y divide-[#EBEBEB]">
               {vibeMatch.sideBySideComparison.map((row) => (
                 <div key={row.label} className="grid grid-cols-3 px-3 py-2 items-center gap-2">
-                  <span className="font-semibold text-[#181614]">{row.label}</span>
-                  <span className="capitalize text-[#646561]">{row.yours}</span>
+                  <span className="font-semibold text-[#222222]">{row.label}</span>
+                  <span className="capitalize text-[#6A6A6A]">{row.yours}</span>
                   <span
                     className={`capitalize font-semibold ${
                       row.status === 'match'
                         ? 'text-emerald-700'
                         : row.status === 'conflict'
                         ? 'text-rose-600'
-                        : 'text-[#181614]'
+                        : 'text-[#222222]'
                     }`}
                   >
                     {row.theirs}
@@ -739,18 +744,18 @@ export function ProfileDetailPage({
           {/* Factor Bars */}
           <div className="space-y-2.5">
             {vibeMatch.factors.map((factor) => (
-              <div key={factor.name} className="p-3 rounded-2xl bg-[#FAFAFB]">
+              <div key={factor.name} className="p-3 rounded-2xl bg-[#F7F7F7]">
                 <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
-                  <span className="text-[#181614]">{factor.name}</span>
-                  <span className="text-[#181614] font-bold">{factor.score}%</span>
+                  <span className="text-[#222222]">{factor.name}</span>
+                  <span className="text-[#222222] font-bold">{factor.score}%</span>
                 </div>
-                <div className="w-full h-1.5 bg-[#EAE8E3] rounded-full overflow-hidden">
+                <div className="w-full h-1.5 bg-[#EBEBEB] rounded-full overflow-hidden">
                   <div
                     className={`h-full ${getScoreBar(factor.score)} rounded-full`}
                     style={{ width: `${factor.score}%` }}
                   />
                 </div>
-                <p className="text-[11px] text-[#646561] mt-1.5">{factor.description}</p>
+                <p className="text-[11px] text-[#6A6A6A] mt-1.5">{factor.description}</p>
               </div>
             ))}
           </div>
@@ -759,7 +764,7 @@ export function ProfileDetailPage({
         {/* Complementary Strengths */}
         {vibeMatch.complementary.length > 0 && (
           <div className="bg-white rounded-[24px] p-5 shadow-[0_10px_28px_rgba(24,22,20,0.05)] space-y-2">
-            <h2 className="text-[11px] font-extrabold text-[#8E8F8B] uppercase tracking-wider">
+            <h2 className="text-[11px] font-extrabold text-[#6A6A6A] uppercase tracking-wider">
               Complementary Strengths
             </h2>
             {vibeMatch.complementary.map((strength, i) => (
@@ -779,8 +784,8 @@ export function ProfileDetailPage({
           <div className="bg-white rounded-[24px] p-5 shadow-[0_10px_28px_rgba(24,22,20,0.05)] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Bot className="w-4 h-4 text-[#F2923E]" />
-                <span className="text-xs font-extrabold text-[#181614] uppercase tracking-wider">
+                <Bot className="w-4 h-4 text-[#E00B41]" />
+                <span className="text-xs font-extrabold text-[#222222] uppercase tracking-wider">
                   AI Insights &amp; Discussion Prep
                 </span>
               </div>
@@ -790,8 +795,8 @@ export function ProfileDetailPage({
                   onClick={() => setShowAiInsights((v) => !v)}
                   className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${
                     showAiInsights
-                      ? 'bg-[#FAA75B] text-white'
-                      : 'bg-[#FDF1E4] text-[#DD6F2E]'
+                      ? 'bg-[#FF385C] text-white'
+                      : 'bg-[#FFF1F3] text-[#FF385C]'
                   }`}
                 >
                   Compatibility Insights
@@ -802,7 +807,7 @@ export function ProfileDetailPage({
                   className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${
                     showDiscussionPlanner
                       ? 'bg-[#363E47] text-white'
-                      : 'bg-[#F5F4F2] text-[#181614]'
+                      : 'bg-[#F7F7F7] text-[#222222]'
                   }`}
                 >
                   Discussion Planner
@@ -811,11 +816,11 @@ export function ProfileDetailPage({
             </div>
 
             {showAiInsights && aiInsights && (
-              <div className="p-3.5 rounded-2xl bg-[#FDF1E4]/75 space-y-2 text-xs animate-fade-in">
-                <p className="font-bold text-[#181614]">{aiInsights.summary}</p>
+              <div className="p-3.5 rounded-2xl bg-[#FFF1F3]/75 space-y-2 text-xs animate-fade-in">
+                <p className="font-bold text-[#222222]">{aiInsights.summary}</p>
                 <div>
                   <p className="text-[11px] font-bold text-emerald-800">Declared Strengths:</p>
-                  <ul className="list-disc pl-4 text-[#646561] space-y-0.5 mt-0.5">
+                  <ul className="list-disc pl-4 text-[#6A6A6A] space-y-0.5 mt-0.5">
                     {aiInsights.evidenceStrengths.map((s) => (
                       <li key={s}>{s}</li>
                     ))}
@@ -823,19 +828,19 @@ export function ProfileDetailPage({
                 </div>
                 <div>
                   <p className="text-[11px] font-bold text-amber-800">Topics to Discuss:</p>
-                  <ul className="list-disc pl-4 text-[#646561] space-y-0.5 mt-0.5">
+                  <ul className="list-disc pl-4 text-[#6A6A6A] space-y-0.5 mt-0.5">
                     {aiInsights.evidenceDifferences.map((d) => (
                       <li key={d}>{d}</li>
                     ))}
                   </ul>
                 </div>
-                <p className="text-[10px] text-[#8E8F8B] italic">{aiInsights.disclaimer}</p>
+                <p className="text-[10px] text-[#6A6A6A] italic">{aiInsights.disclaimer}</p>
               </div>
             )}
 
             {showDiscussionPlanner && (
-              <div className="p-3.5 rounded-2xl bg-[#FAFAFB] space-y-2 text-xs animate-fade-in">
-                <p className="font-bold text-[#181614]">
+              <div className="p-3.5 rounded-2xl bg-[#F7F7F7] space-y-2 text-xs animate-fade-in">
+                <p className="font-bold text-[#222222]">
                   Suggested Roommate Checklist Before Move-in
                 </p>
                 <div className="space-y-1.5">
@@ -844,11 +849,11 @@ export function ProfileDetailPage({
                       key={topic}
                       className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white"
                     >
-                      <span className="text-[#646561]">{topic}</span>
+                      <span className="text-[#6A6A6A]">{topic}</span>
                       <button
                         type="button"
                         onClick={() => onMessage?.(profile, `Quick topic to align on: ${topic}`)}
-                        className="px-2.5 py-1 rounded-lg bg-[#FDF1E4] hover:bg-[#FAD8B5]/60 text-[#DD6F2E] text-[10px] font-bold shrink-0 inline-flex items-center gap-1"
+                        className="px-2.5 py-1 rounded-lg bg-[#FFF1F3] hover:bg-[#FFD6DE]/60 text-[#FF385C] text-[10px] font-bold shrink-0 inline-flex items-center gap-1"
                       >
                         <MessageSquare className="w-3 h-3" />
                         <span>Ask</span>
@@ -863,7 +868,7 @@ export function ProfileDetailPage({
 
         {/* Shared Interests */}
         <div className="bg-white rounded-[24px] p-5 shadow-[0_10px_28px_rgba(24,22,20,0.05)] space-y-2.5">
-          <h2 className="text-[11px] font-extrabold text-[#8E8F8B] uppercase tracking-wider">
+          <h2 className="text-[11px] font-extrabold text-[#6A6A6A] uppercase tracking-wider">
             Interests &amp; Pastimes
           </h2>
           <div className="flex flex-wrap gap-1.5">
@@ -874,11 +879,11 @@ export function ProfileDetailPage({
                   key={interest}
                   className={`px-3 py-1 rounded-full text-xs font-medium ${
                     isMutual
-                      ? 'bg-[#FDF1E4] text-[#DD6F2E] font-semibold'
-                      : 'bg-[#F5F4F2] text-[#646561]'
+                      ? 'bg-[#FFF1F3] text-[#FF385C] font-semibold'
+                      : 'bg-[#F7F7F7] text-[#6A6A6A]'
                   }`}
                 >
-                  {isMutual && <span className="mr-1 text-[#F2923E] font-bold">•</span>}
+                  {isMutual && <span className="mr-1 text-[#E00B41] font-bold">•</span>}
                   {interest}
                 </span>
               );
@@ -889,7 +894,7 @@ export function ProfileDetailPage({
         {/* Similar Rooms (Feature 36) */}
         {similarRooms.length > 0 && (
           <div className="space-y-2.5">
-            <h2 className="text-[11px] font-extrabold text-[#8E8F8B] uppercase tracking-wider">
+            <h2 className="text-[11px] font-extrabold text-[#6A6A6A] uppercase tracking-wider">
               Similar Rooms Nearby
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -909,11 +914,11 @@ export function ProfileDetailPage({
                   >
                     <img src={simPhoto} alt={sim.profile.city} className="w-full h-24 object-cover" />
                     <div className="p-3">
-                      <p className="text-xs font-bold text-[#181614] truncate">{simTitle}</p>
+                      <p className="text-xs font-bold text-[#222222] truncate">{simTitle}</p>
                       {showSimCity && (
-                        <p className="text-[11px] text-[#646561] truncate">{sim.profile.city}</p>
+                        <p className="text-[11px] text-[#6A6A6A] truncate">{sim.profile.city}</p>
                       )}
-                      <p className="text-xs font-extrabold text-[#DD6F2E] mt-1">
+                      <p className="text-xs font-extrabold text-[#FF385C] mt-1">
                         ₹{simRent.toLocaleString()}/mo
                       </p>
                     </div>
@@ -923,6 +928,128 @@ export function ProfileDetailPage({
             </div>
           </div>
         )}
+        </div>
+
+        {/* Sticky Desktop Booking / Contact Panel */}
+        <aside className="hidden lg:block lg:col-span-4 lg:sticky lg:top-24 space-y-4">
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_10px_28px_rgba(15,23,42,0.08)] p-5 space-y-4">
+            <div className="flex items-baseline justify-between">
+              <div>
+                <span className="text-2xl font-extrabold text-[#222222]">
+                  ₹{price.toLocaleString()}
+                </span>
+                <span className="text-xs text-[#6A6A6A]"> / month</span>
+              </div>
+              <Badge variant="ai" icon={<Sparkles className="w-3 h-3" />}>
+                {vibeMatch.overallScore}% Vibe
+              </Badge>
+            </div>
+
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs space-y-1.5">
+              <div className="flex justify-between">
+                <span className="text-[#6A6A6A]">Availability</span>
+                <span className="font-semibold text-[#222222]">
+                  {profile.roomInfo?.availableFrom || profile.moveInDate || 'Flexible'}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#6A6A6A]">Verification</span>
+                <span
+                  className={`font-semibold ${
+                    profileVerified || listingVerified ? 'text-[#047857]' : 'text-[#6A6A6A]'
+                  }`}
+                >
+                  {profileVerified || listingVerified ? 'Verified' : 'Standard'}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              {connectionStatus === 'connected' ? (
+                <Button variant="primary" fullWidth onClick={() => onMessage?.(profile)}>
+                  Connected · Open Chat
+                </Button>
+              ) : connectionStatus === 'sent' ? (
+                <Button variant="sage" fullWidth onClick={onCancelRequest}>
+                  Request Sent (Tap to Cancel)
+                </Button>
+              ) : connectionStatus === 'received' ? (
+                <Button variant="primary" fullWidth onClick={onAcceptRequest}>
+                  Accept Request
+                </Button>
+              ) : (
+                <Button variant="primary" fullWidth onClick={() => onConnect?.(profile)}>
+                  Connect Now
+                </Button>
+              )}
+
+              <Button
+                variant="outline"
+                fullWidth
+                leftIcon={<MessageCircle className="w-4 h-4" />}
+                onClick={() => onMessage?.(profile)}
+              >
+                Message {profile.displayName.split(' ')[0]}
+              </Button>
+
+              {isHasPlace && (
+                <Button
+                  variant="sage"
+                  fullWidth
+                  leftIcon={<Calendar className="w-4 h-4" />}
+                  onClick={() => setShowVisitModal(true)}
+                >
+                  {existingVisit ? `Visit (${existingVisit.status})` : 'Schedule Visit'}
+                </Button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onToggleSave(profile.id)}
+              className="w-full py-2 text-xs font-semibold text-[#6A6A6A] hover:text-[#FB7185] flex items-center justify-center gap-1.5 transition"
+            >
+              <Heart className={`w-3.5 h-3.5 ${isSaved ? 'fill-[#FB7185] text-[#FB7185]' : ''}`} />
+              <span>{isSaved ? 'Saved to favorites' : 'Save listing'}</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+
+      {/* Mobile Fixed Bottom Action Bar */}
+      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E2E8F0] px-4 py-3 pb-safe flex items-center justify-between gap-3">
+        <div>
+          <span className="text-base font-extrabold text-[#222222]">₹{price.toLocaleString()}</span>
+          <span className="text-[11px] text-[#6A6A6A] block">/ month</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onMessage?.(profile)}
+            leftIcon={<MessageCircle className="w-3.5 h-3.5" />}
+          >
+            Chat
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => {
+              if (connectionStatus === 'connected') onMessage?.(profile);
+              else if (connectionStatus === 'received') onAcceptRequest?.();
+              else if (connectionStatus === 'sent') onCancelRequest?.();
+              else onConnect?.(profile);
+            }}
+          >
+            {connectionStatus === 'connected'
+              ? 'Connected'
+              : connectionStatus === 'sent'
+              ? 'Sent'
+              : connectionStatus === 'received'
+              ? 'Accept'
+              : 'Connect'}
+          </Button>
+        </div>
       </div>
 
       {/* Modals */}

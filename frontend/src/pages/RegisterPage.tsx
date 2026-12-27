@@ -83,13 +83,12 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAFB] text-[#181614] flex flex-col justify-between relative">
-      <div className="pointer-events-none fixed top-0 inset-x-0 h-72 bg-gradient-to-b from-[#FCEAD7]/45 to-transparent z-0" />
+    <div className="min-h-screen bg-white text-[#222222] flex flex-col justify-between pt-safe pb-safe relative">
       {/* Header */}
-      <div className="relative z-10 max-w-md mx-auto w-full px-6 pt-7 pb-2 flex items-center justify-between">
+      <div className="relative z-10 max-w-4xl mx-auto w-full px-6 pt-6 pb-2 flex items-center justify-between">
         <button
           onClick={() => onNavigate('welcome')}
-          className="p-2 -ml-2 rounded-xl text-[#646561] hover:text-[#181614] hover:bg-white transition-colors inline-flex items-center gap-1 text-xs font-semibold"
+          className="p-2 -ml-2 rounded-full text-[#6A6A6A] hover:text-[#222222] hover:bg-[#F7F7F7] transition-colors inline-flex items-center gap-1 text-xs font-semibold"
         >
           <ChevronLeft size={18} />
           <span>Back</span>
@@ -97,20 +96,38 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
         <Logo size="md" />
       </div>
 
-      <div className="relative z-10 flex-1 flex flex-col px-6 pt-2 pb-8 gap-5 max-w-md mx-auto w-full justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-extrabold text-[#181614] tracking-tight">Create Account</h1>
-          <p className="mt-1 text-[#646561] text-xs">Join the verified roommate community</p>
-        </div>
+      <div className="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-6 py-4 max-w-4xl mx-auto w-full">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 bg-white lg:border lg:border-[#EBEBEB] lg:rounded-2xl lg:shadow-[0_8px_28px_rgba(0,0,0,0.08)] overflow-hidden">
+          <div className="hidden lg:block lg:col-span-5 relative bg-[#222222]">
+            <img
+              src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=900&auto=format&fit=crop&q=80"
+              alt="Shared apartment"
+              className="w-full h-full object-cover opacity-85"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent p-6 flex flex-col justify-end text-white">
+              <p className="text-lg font-bold leading-snug">
+                Join the verified roommate community.
+              </p>
+              <p className="text-xs text-white/85 mt-1">
+                Create your account to match by lifestyle, habits, and budget.
+              </p>
+            </div>
+          </div>
 
-        <form
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleRegister();
-          }}
-          className="bg-white p-6 rounded-[26px] shadow-[0_12px_32px_rgba(24,22,20,0.06)] flex flex-col gap-4"
-        >
+          <div className="lg:col-span-7 p-2 sm:p-6 lg:p-8 flex flex-col gap-4 justify-center">
+            <div className="text-center lg:text-left">
+              <h1 className="text-2xl font-bold text-[#222222] tracking-tight">Create Account</h1>
+              <p className="mt-1 text-[#6A6A6A] text-xs">Join the verified roommate community</p>
+            </div>
+
+            <form
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleRegister();
+              }}
+              className="bg-white p-5 sm:p-0 rounded-2xl border border-[#EBEBEB] lg:border-0 flex flex-col gap-3.5"
+            >
           <Input
             label="Full Name"
             placeholder="e.g. Rohan Verma"
@@ -176,7 +193,7 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
                 />
                 <div
                   className={`w-4 h-4 rounded border flex items-center justify-center transition-colors
-                    ${agreed ? 'bg-[#FAA75B] border-[#FAA75B]' : 'border-[#D6D3CB] bg-white'}`}
+                    ${agreed ? 'bg-[#FF385C] border-[#FF385C]' : 'border-[#DDDDDD] bg-white'}`}
                 >
                   {agreed && (
                     <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
@@ -191,12 +208,12 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
                   )}
                 </div>
               </div>
-              <p className="text-xs text-[#646561] leading-relaxed">
+              <p className="text-xs text-[#6A6A6A] leading-relaxed">
                 I agree to the{' '}
                 <button
                   type="button"
                   onClick={() => setPolicyModal('terms')}
-                  className="text-[#DD6F2E] font-semibold hover:underline"
+                  className="text-[#008CFF] font-semibold hover:underline"
                 >
                   Terms &amp; Conditions
                 </button>{' '}
@@ -204,7 +221,7 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
                 <button
                   type="button"
                   onClick={() => setPolicyModal('privacy')}
-                  className="text-[#DD6F2E] font-semibold hover:underline"
+                  className="text-[#008CFF] font-semibold hover:underline"
                 >
                   Privacy Policy
                 </button>
@@ -216,12 +233,12 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
           </div>
 
           {infoNotice && (
-            <div className="bg-[#FDF1E4] rounded-xl p-3.5 text-xs text-[#9A471A] font-medium space-y-2">
+            <div className="bg-[#EBF5FF] border border-[#008CFF]/30 rounded-xl p-3.5 text-xs text-[#222222] font-medium space-y-2">
               <p>{infoNotice}</p>
               <button
                 type="button"
                 onClick={() => onNavigate('login')}
-                className="px-3 py-1.5 rounded-lg bg-[#FAA75B] text-[#181614] font-bold text-xs"
+                className="px-3 py-1.5 rounded-full bg-[#FF385C] text-white font-bold text-xs"
               >
                 Go to Log In
               </button>
@@ -229,21 +246,21 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
           )}
 
           {error && (
-            <div className="bg-red-50 rounded-xl p-3.5 space-y-2.5">
+            <div className="bg-red-50 border border-red-200 rounded-xl p-3.5 space-y-2.5">
               <p className="text-xs text-red-700 font-medium">{error}</p>
               {error.includes('already exists') && (
                 <div className="flex flex-col sm:flex-row gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => onNavigate('login')}
-                    className="flex-1 py-2 px-3 rounded-lg bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] text-xs font-bold transition shadow-xs text-center"
+                    className="flex-1 py-2 px-3 rounded-full bg-[#FF385C] hover:bg-[#E00B41] text-white text-xs font-bold transition shadow-xs text-center"
                   >
                     Log In to Existing Account
                   </button>
                   <button
                     type="button"
                     onClick={() => (onDemoLogin ? onDemoLogin() : onSuccess())}
-                    className="flex-1 py-2 px-3 rounded-lg bg-white border border-[#EAE8E3] hover:bg-[#FAFAFB] text-[#181614] text-xs font-semibold transition text-center"
+                    className="flex-1 py-2 px-3 rounded-full bg-white border border-[#DDDDDD] hover:bg-[#F7F7F7] text-[#222222] text-xs font-semibold transition text-center"
                   >
                     Continue as Demo Profile
                   </button>
@@ -255,7 +272,7 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 rounded-2xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] font-bold text-sm shadow-[0_8px_20px_rgba(250,167,91,0.32)] transition active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2 mt-1"
+            className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#FF385C] to-[#E00B41] hover:brightness-105 text-white font-bold text-sm shadow-[0_8px_20px_rgba(255,56,92,0.3)] transition active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2 mt-1"
           >
             <span>{loading ? 'Creating Account...' : 'Continue to Profile Setup'}</span>
             <ArrowRight size={16} />
@@ -265,26 +282,28 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
           <button
             type="button"
             onClick={() => (onDemoLogin ? onDemoLogin() : onSuccess())}
-            className="w-full py-2.5 rounded-2xl bg-[#FDF1E4] hover:bg-[#FAD8B5]/60 text-xs text-[#9A471A] font-bold transition flex items-center justify-center gap-1.5"
+            className="w-full py-2.5 rounded-full bg-[#F7F7F7] hover:bg-[#EBEBEB] border border-[#DDDDDD] text-xs text-[#222222] font-bold transition flex items-center justify-center gap-1.5"
           >
-            <Sparkles size={14} className="text-[#F2923E]" />
+            <Sparkles size={14} className="text-[#FF385C]" />
             <span>Continue as Demo Profile</span>
           </button>
         </form>
 
-        <p className="text-center text-xs text-[#646561]">
+        <p className="text-center lg:text-left text-xs text-[#6A6A6A]">
           Already have an account?{' '}
           <button
             onClick={() => onNavigate('login')}
-            className="text-[#DD6F2E] font-bold hover:underline"
+            className="text-[#008CFF] font-bold hover:underline"
           >
             Log in
           </button>
         </p>
+          </div>
+        </div>
       </div>
 
-      <div className="relative z-10 pb-6 text-center text-xs text-[#8E8F8B]">
-        LivSync Roommate Matching System
+      <div className="relative z-10 pb-6 text-center text-xs text-[#6A6A6A]">
+        LivSync — Compatibility before commitment
       </div>
 
       {policyModal && (

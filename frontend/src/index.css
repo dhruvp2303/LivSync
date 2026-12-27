@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -9,10 +9,39 @@
   box-sizing: border-box;
 }
 
+:root {
+  --color-primary: #FF385C;
+  --color-primary-hover: #E00B41;
+  --color-primary-soft: #FFF1F3;
+  --color-secondary-blue: #008CFF;
+  --color-secondary-blue-hover: #065AF3;
+  --color-verified: #10B981;
+  --color-verified-tint: #ECFDF5;
+  --color-vibe: #6366F1;
+  --color-vibe-tint: #EEF2FF;
+  --color-sunset: #FB7185;
+  --color-sunset-tint: #FFF1F2;
+  --color-ice: #38BDF8;
+  --color-ice-tint: #E0F2FE;
+  --color-bg-canvas: #F8FAFC;
+  --color-bg-surface: #FFFFFF;
+  --color-bg-dark: #0F172A;
+  --color-bg-dark-card: #1E293B;
+  --color-ink-primary: #222222;
+  --color-ink-body: #3F3F3F;
+  --color-ink-muted: #6A6A6A;
+  --color-border-hairline: #EBEBEB;
+  --color-border-input: #DDDDDD;
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+}
+
 body {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: #FAFAFB;
-  color: #181614;
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--color-bg-canvas);
+  color: var(--color-ink-primary);
   overflow-x: hidden;
   overflow-x: clip;
   margin: 0;
@@ -24,7 +53,7 @@ body {
 
 html {
   scroll-behavior: smooth;
-  background-color: #FAFAFB;
+  background-color: var(--color-bg-canvas);
   overflow-x: hidden;
   overflow-x: clip;
   -webkit-text-size-adjust: 100%;
@@ -36,12 +65,12 @@ a {
   touch-action: manipulation;
 }
 
-/* Safe area insets for notched phones */
-:root {
-  --sat: env(safe-area-inset-top, 0px);
-  --sab: env(safe-area-inset-bottom, 0px);
-  --sal: env(safe-area-inset-left, 0px);
-  --sar: env(safe-area-inset-right, 0px);
+/* Safe area insets utility for Capacitor Android & iOS */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 /* Minimal subtle scrollbar */
@@ -93,10 +122,10 @@ input[type='range']::-webkit-slider-thumb {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #FAA75B;
+  background: #FF385C;
   cursor: pointer;
   border: 2px solid white;
-  box-shadow: 0 2px 8px rgba(250, 167, 91, 0.4);
+  box-shadow: 0 2px 8px rgba(255, 56, 92, 0.36);
 }
 
 /* Hide scrollbars cleanly for horizontal pill rows */
@@ -110,7 +139,7 @@ input[type='range']::-webkit-slider-thumb {
 
 /* Keyboard focus accessibility */
 :focus-visible {
-  outline: 2px solid #FAA75B;
+  outline: 2px solid #FF385C;
   outline-offset: 2px;
 }
 
@@ -119,10 +148,15 @@ input[type='range']::-webkit-slider-thumb {
   filter: grayscale(100%) contrast(92%) brightness(106%);
 }
 
-/* Elevated borderless surface utility */
-.dribbble-card {
+/* Elevated LivSync surface utilities */
+.livsync-card {
   background: #FFFFFF;
-  box-shadow: 0 10px 30px rgba(24, 22, 20, 0.05);
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+}
+.hero-search-shadow {
+  box-shadow: 0 10px 32px rgba(15, 23, 42, 0.12);
 }
 
 /* Respect reduced motion OS preferences */

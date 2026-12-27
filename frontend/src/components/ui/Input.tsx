@@ -19,13 +19,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="flex flex-col gap-1.5">
         {label && (
-          <label htmlFor={inputId} className="text-sm font-semibold text-[#181614]">
+          <label htmlFor={inputId} className="text-sm font-semibold text-[#222222]">
             {label}
           </label>
         )}
         <div className="relative flex items-center">
           {icon && (
-            <span className="absolute left-3.5 text-[#FAA75B] pointer-events-none">
+            <span className="absolute left-3.5 text-[#FF385C] pointer-events-none">
               {icon}
             </span>
           )}
@@ -34,13 +34,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             id={inputId}
             name={name || inputId}
             type={inputType}
-            className={`w-full rounded-xl border bg-white px-4 py-3 text-[#181614] placeholder:text-[#918978]/70 text-sm shadow-[0_6px_22px_rgba(24,22,20,0.04)]
+            className={`w-full rounded-xl border bg-white px-4 py-3 text-[#222222] placeholder:text-[#6A6A6A]/75 text-sm shadow-[0_2px_10px_rgba(15,23,42,0.03)]
               transition-all duration-150 outline-none
               ${icon ? 'pl-10' : ''}
               ${isPassword ? 'pr-11' : ''}
               ${error
                 ? 'border-red-500 focus:ring-2 focus:ring-red-100'
-                : 'border-[#F1EFEA] focus:border-[#FAA75B] focus:ring-2 focus:ring-[#FDF1E4]'
+                : 'border-[#DDDDDD] focus:border-[#FF385C] focus:ring-2 focus:ring-[#FFF1F3]'
               }
               ${className}`}
             {...props}
@@ -49,7 +49,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             <button
               type="button"
               aria-label={showPass ? 'Hide password' : 'Show password'}
-              className="absolute right-3.5 text-[#918978] hover:text-[#FAA75B] transition-colors"
+              className="absolute right-3.5 text-[#6A6A6A] hover:text-[#FF385C] transition-colors"
               onClick={() => setShowPass((v) => !v)}
             >
               {showPass ? <EyeOff size={17} /> : <Eye size={17} />}
@@ -58,7 +58,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         </div>
         {error && <p className="text-xs text-red-600 mt-0.5">{error}</p>}
         {helperText && !error && (
-          <p className="text-xs text-[#646561] mt-0.5">{helperText}</p>
+          <p className="text-xs text-[#6A6A6A] mt-0.5">{helperText}</p>
         )}
       </div>
     );

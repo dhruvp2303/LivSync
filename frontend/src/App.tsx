@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { SplashPage } from '@/pages/SplashPage';
 import { WelcomePage } from '@/pages/WelcomePage';
 import { LoginPage } from '@/pages/LoginPage';
@@ -7,21 +7,40 @@ import { IntentSelectPage } from '@/pages/IntentSelectPage';
 import { ProfileSetupPage, type ProfileData } from '@/pages/ProfileSetupPage';
 import { VibeQuizPage, type VibeData } from '@/pages/VibeQuizPage';
 import { DiscoverPage } from '@/pages/DiscoverPage';
-import { ProfileDetailPage } from '@/pages/ProfileDetailPage';
 import { SavedPage } from '@/pages/SavedPage';
 import { ConnectionsPage } from '@/pages/ConnectionsPage';
-import { GroupsPage } from '@/pages/GroupsPage';
-import { ProfilePage } from '@/pages/ProfilePage';
-import { DownloadPage } from '@/pages/DownloadPage';
-import { AppLayout } from '@/components/layout/AppLayout';
+import { AppLayout, type DiscoverCategoryTab, type DiscoverMode } from '@/components/layout/AppLayout';
 import { CreatePostModal } from '@/components/modals/CreatePostModal';
 import { EventDetailModal } from '@/components/modals/EventDetailModal';
 import { CompareRoommatesModal } from '@/components/modals/CompareRoommatesModal';
 import { NotificationCenterModal } from '@/components/modals/NotificationCenterModal';
-import { AIAssistantModal } from '@/components/modals/AIAssistantModal';
-import { OperationsConsoleModal } from '@/components/admin/OperationsConsoleModal';
 import { FeedbackModal } from '@/components/modals/FeedbackModal';
 import { SubscriptionModal } from '@/components/modals/SubscriptionModal';
+import { CityPickerModal } from '@/components/modals/CityPickerModal';
+
+const ProfileDetailPage = lazy(() =>
+  import('@/pages/ProfileDetailPage').then((m) => ({ default: m.ProfileDetailPage }))
+);
+const GroupsPage = lazy(() =>
+  import('@/pages/GroupsPage').then((m) => ({ default: m.GroupsPage }))
+);
+const ProfilePage = lazy(() =>
+  import('@/pages/ProfilePage').then((m) => ({ default: m.ProfilePage }))
+);
+const DownloadPage = lazy(() =>
+  import('@/pages/DownloadPage').then((m) => ({ default: m.DownloadPage }))
+);
+const DesignSystemPreview = lazy(() =>
+  import('@/pages/DesignSystemPreview').then((m) => ({ default: m.DesignSystemPreview }))
+);
+const AIAssistantModal = lazy(() =>
+  import('@/components/modals/AIAssistantModal').then((m) => ({ default: m.AIAssistantModal }))
+);
+const OperationsConsoleModal = lazy(() =>
+  import('@/components/admin/OperationsConsoleModal').then((m) => ({
+    default: m.OperationsConsoleModal,
+  }))
+);
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 import {
@@ -162,6 +181,37 @@ import type {
 } from '@/types';
 
 import { DEMO_USER, SEED_CANDIDATES } from '@/data/mockCandidates';
+
+const DEMO_INCOMING_INTERESTED_IDS = ['user-aarav', 'user-priya', 'user-ananya'];
+
+const DEMO_STORAGE_KEYS = [
+  'livsync_current_user',
+  'livsync_saved_ids',
+  'livsync_rsvp_events',
+  'livsync_user_listings',
+  'livsync_connection_requests',
+  'livsync_chat_threads',
+  'livsync_living_groups',
+  'livsync_joined_groups',
+  'livsync_blocked_ids',
+  'livsync_visit_requests',
+  'livsync_reports',
+  'livsync_verifications',
+  'livsync_swipe_interested',
+  'livsync_swipe_skipped',
+  'livsync_daily_dismissed',
+  'livsync_compare_ids',
+  'livsync_community_posts',
+  'livsync_custom_events',
+  'livsync_event_reminders',
+  'livsync_notification_prefs',
+  'livsync_households',
+  'livsync_audit_logs',
+  'livsync_feedback',
+  'livsync_listing_metrics',
+  'livsync_data_requests',
+  'livsync_subscription',
+];
 
 function loadStorage<T>(key: string, fallback: T): T {
   try {
@@ -329,6 +379,9 @@ export default function App() {
       typeof window !== 'undefined' &&
       (window.location.pathname.includes('download') || window.location.hash.includes('download'))
   );
+  const [isDesignSystemView, setIsDesignSystemView] = useState(
+    () => typeof window !== 'undefined' && window.location.hash.includes('design-system')
+  );
 
   useEffect(() => {
     const handleUrlChange = () => {
@@ -336,6 +389,7 @@ export default function App() {
         window.location.pathname.includes('download') ||
           window.location.hash.includes('download')
       );
+      setIsDesignSystemView(window.location.hash.includes('design-system'));
     };
 
     window.addEventListener('popstate', handleUrlChange);
@@ -428,7 +482,9 @@ export default function App() {
   const [skippedIds, setSkippedIds] = useState<string[]>(() =>
     loadStorage<string[]>('livsync_swipe_skipped', [])
   );
-  const [incomingInterestedIds, setIncomingInterestedIds] = useState<string[]>([]);
+  const [incomingInterestedIds, setIncomingInterestedIds] = useState<string[]>(
+    DEMO_INCOMING_INTERESTED_IDS
+  );
   const [dismissedDailyByDate, setDismissedDailyByDate] = useState<Record<string, string[]>>(() =>
     loadStorage<Record<string, string[]>>('livsync_daily_dismissed', {})
   );
@@ -490,6 +546,11 @@ export default function App() {
   const [isOpsConsoleOpen, setIsOpsConsoleOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [isSubscriptionOpen, setIsSubscriptionOpen] = useState(false);
+  const [selectedCityFilter, setSelectedCityFilter] = useState<string>('all');
+  const [isCityPickerOpen, setIsCityPickerOpen] = useState(false);
+  const [discoverTab, setDiscoverTab] = useState<DiscoverCategoryTab>('all');
+  const [discoverViewMode, setDiscoverViewMode] = useState<DiscoverMode>('list');
+  const [discoverSearch, setDiscoverSearch] = useState('');
 
   // Restore active Supabase session automatically on reload
   useEffect(() => {
@@ -1941,7 +2002,8 @@ export default function App() {
   const enterDemoMode = () => {
     localStorage.setItem('livsync_demo_active', '1');
     setIsUpdatingProfile(false);
-    setCurrentUser({ ...DEMO_USER, isDemo: true });
+    const savedDemoUser = loadStorage<UserProfile>('livsync_current_user', DEMO_USER);
+    setCurrentUser({ ...savedDemoUser, isDemo: true });
     setUserListings(loadStorage<UserListingPost[]>('livsync_user_listings', INITIAL_LISTINGS));
     setConnectionRequests(
       loadStorage<UserConnectionRequest[]>('livsync_connection_requests', buildInitialDemoRequests())
@@ -1957,7 +2019,7 @@ export default function App() {
     setVerificationRequests(loadStorage<VerificationRequestItem[]>('livsync_verifications', []));
     setInterestedIds(loadStorage<string[]>('livsync_swipe_interested', []));
     setSkippedIds(loadStorage<string[]>('livsync_swipe_skipped', []));
-    setIncomingInterestedIds([]);
+    setIncomingInterestedIds(DEMO_INCOMING_INTERESTED_IDS);
     setDismissedDailyByDate(loadStorage<Record<string, string[]>>('livsync_daily_dismissed', {}));
     setCompareIds(
       loadStorage<string[]>('livsync_compare_ids', []).filter(
@@ -1992,6 +2054,56 @@ export default function App() {
     setIsAuthenticated(true);
     setMainPage('discover');
   };
+
+  const resetDemoData = useCallback(() => {
+    for (const key of DEMO_STORAGE_KEYS) {
+      try {
+        localStorage.removeItem(key);
+      } catch {
+        // ignore storage errors
+      }
+    }
+    localStorage.setItem('livsync_demo_active', '1');
+    setIsUpdatingProfile(false);
+    setCurrentUser({ ...DEMO_USER, isDemo: true });
+    setUserListings(INITIAL_LISTINGS);
+    setConnectionRequests(buildInitialDemoRequests());
+    setChatThreads(buildInitialDemoThreads());
+    setLivingGroups(INITIAL_LIVING_GROUPS);
+    setJoinedGroupIds([]);
+    setSavedIds([]);
+    setRsvpEventIds([]);
+    setBlockedIds([]);
+    setVisitRequests([]);
+    setSafetyReports([]);
+    setVerificationRequests([]);
+    setInterestedIds([]);
+    setSkippedIds([]);
+    setIncomingInterestedIds(DEMO_INCOMING_INTERESTED_IDS);
+    setDismissedDailyByDate({});
+    setCompareIds([]);
+    setCommunityPosts(SEED_COMMUNITY_POSTS);
+    setCustomEvents([]);
+    setReminderEventIds([]);
+    setNotificationPrefs(DEFAULT_NOTIFICATION_PREFS);
+    setHouseholds(SEED_DEMO_HOUSEHOLDS);
+    setActorRole('user');
+    setAuditLogs([]);
+    setFeedbackItems([]);
+    setListingMetrics([]);
+    setDataRequests([]);
+    setSubscription({
+      planId: 'free',
+      status: 'active',
+      billingCycle: 'monthly',
+      provider: 'none',
+      cancelAtPeriodEnd: false,
+    });
+    setReadNotificationIds([]);
+    setMutualMatchProfile(null);
+    setSelectedCandidate(null);
+    setSelectedEvent(null);
+  }, []);
 
   const clearTransientWorkspace = useCallback(() => {
     setSelectedCandidate(null);
@@ -2182,14 +2294,29 @@ export default function App() {
     return false;
   };
 
+  if (isDesignSystemView) {
+    return (
+      <Suspense fallback={null}>
+        <DesignSystemPreview
+          onBackToApp={() => {
+            setIsDesignSystemView(false);
+            window.history.pushState({}, '', '/');
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   if (isDownloadView) {
     return (
-      <DownloadPage
-        onOpenWebApp={() => {
-          setIsDownloadView(false);
-          window.history.pushState({}, '', '/');
-        }}
-      />
+      <Suspense fallback={null}>
+        <DownloadPage
+          onOpenWebApp={() => {
+            setIsDownloadView(false);
+            window.history.pushState({}, '', '/');
+          }}
+        />
+      </Suspense>
     );
   }
 
@@ -2468,7 +2595,8 @@ export default function App() {
 
       return (
         <div className="w-full">
-          <ProfileDetailPage
+          <Suspense fallback={null}>
+            <ProfileDetailPage
             candidate={selectedCandidate}
             currentUser={currentUser}
             allCandidates={allCandidateCards}
@@ -2498,6 +2626,7 @@ export default function App() {
             onMessage={handleOpenOrCreateChat}
             onBack={() => setSelectedCandidate(null)}
           />
+          </Suspense>
         </div>
       );
     }
@@ -2542,6 +2671,10 @@ export default function App() {
             onRetrySync={() => sbUser && syncLiveWorkspace(sbUser.id)}
             onOpenNotifications={() => setIsNotificationCenterOpen(true)}
             onOpenCommunity={() => setMainPage('groups')}
+            onOpenCreatePost={() => {
+              setEditingPost(null);
+              setIsCreatePostOpen(true);
+            }}
             onOpenAIAssistant={() => setIsAIAssistantOpen(true)}
             onToggleSave={handleToggleSave}
             onSwipe={handleSwipeDecision}
@@ -2561,6 +2694,21 @@ export default function App() {
             }}
             onViewEvent={(event) => setSelectedEvent(event)}
             onOpenProfile={() => setMainPage('profile')}
+            onOpenMyHome={() => {
+              setGroupsInitialTab('home');
+              setMainPage('groups');
+            }}
+            selectedCity={selectedCityFilter}
+            onSelectCity={setSelectedCityFilter}
+            onOpenCityPicker={() => setIsCityPickerOpen(true)}
+            activeTab={discoverTab}
+            onTabChange={setDiscoverTab}
+            activeViewMode={discoverViewMode}
+            onViewModeChange={setDiscoverViewMode}
+            searchQuery={discoverSearch}
+            onSearchChange={setDiscoverSearch}
+            hasRealSession={Boolean(sbUser && sbProfile)}
+            onResetDemoData={currentUser.isDemo ? resetDemoData : undefined}
             onToggleDemoMode={() => {
               if (!currentUser.isDemo) {
                 enterDemoMode();
@@ -2571,6 +2719,8 @@ export default function App() {
                 );
                 setIsAuthenticated(true);
                 void syncLiveWorkspace(sbUser.id);
+              } else {
+                resetWorkspaceSession('register');
               }
             }}
             onNavigateAuth={(page) => {
@@ -2615,7 +2765,8 @@ export default function App() {
         )}
 
         {mainPage === 'groups' && (
-          <GroupsPage
+          <Suspense fallback={null}>
+            <GroupsPage
             currentUser={currentUser}
             groups={livingGroups}
             initialHubTab={groupsInitialTab}
@@ -2660,10 +2811,12 @@ export default function App() {
             onSaveHouseholdAgreement={handleSaveHouseholdAgreement}
             onGoToDiscover={() => setMainPage('discover')}
           />
+          </Suspense>
         )}
 
         {mainPage === 'profile' && (
-          <ProfilePage
+          <Suspense fallback={null}>
+            <ProfilePage
             currentUser={currentUser}
             userListings={userListings}
             visitRequests={visitRequests}
@@ -2700,6 +2853,7 @@ export default function App() {
             onSubmitVerification={handleSubmitVerification}
             onUnblockUser={handleUnblockUser}
             onUpdateUser={(updated) => setCurrentUser(updated)}
+            onResetDemoData={currentUser.isDemo ? resetDemoData : undefined}
             onOpenMyHome={() => {
               setGroupsInitialTab('home');
               setMainPage('groups');
@@ -2733,6 +2887,7 @@ export default function App() {
               setAuthPage(page);
             }}
           />
+          </Suspense>
         )}
       </div>
     );
@@ -2753,9 +2908,41 @@ export default function App() {
       onBackPress={handleBackPress}
       pendingRequestsCount={pendingReceivedCount}
       savedCount={savedIds.length}
+      unreadNotificationCount={unreadSmartCount}
+      onOpenNotifications={() => setIsNotificationCenterOpen(true)}
       isAuthenticated={isAuthenticated && !showSplash}
+      selectedCity={selectedCityFilter}
+      onOpenCityPicker={() => setIsCityPickerOpen(true)}
+      discoverTab={discoverTab}
+      discoverViewMode={discoverViewMode}
+      onSelectDiscoverMode={(nextTab, nextView) => {
+        setDiscoverTab(nextTab);
+        if (nextView) setDiscoverViewMode(nextView);
+      }}
+      searchQuery={discoverSearch}
+      onSearchChange={setDiscoverSearch}
+      onOpenMyHome={() => {
+        setSelectedCandidate(null);
+        setGroupsInitialTab('home');
+        setMainPage('groups');
+      }}
+      isMyHomeActive={mainPage === 'groups' && groupsInitialTab === 'home'}
+      userAvatarUrl={currentUser.avatarUrl}
+      userName={currentUser.displayName}
+      isDemo={currentUser.isDemo}
+      onResetDemoData={currentUser.isDemo ? resetDemoData : undefined}
     >
       {renderContent()}
+
+      <CityPickerModal
+        isOpen={isCityPickerOpen}
+        selectedCity={selectedCityFilter}
+        onSelectCity={(city) => {
+          setSelectedCityFilter(city);
+          setMainPage('discover');
+        }}
+        onClose={() => setIsCityPickerOpen(false)}
+      />
 
       <CreatePostModal
         isOpen={isCreatePostOpen}
@@ -2843,20 +3030,21 @@ export default function App() {
         onViewProfile={(candidate) => setSelectedCandidate(candidate)}
       />
 
-      <AIAssistantModal
-        isOpen={isAIAssistantOpen}
-        currentUser={currentUser}
-        savedCount={savedIds.length}
-        pendingRequestsCount={pendingReceivedCount}
-        householdsCount={households.length}
-        onClose={() => setIsAIAssistantOpen(false)}
-        onNavigatePage={(page) => {
-          if (page === 'groups') setGroupsInitialTab('home');
-          setMainPage(page);
-        }}
-      />
+      <Suspense fallback={null}>
+        <AIAssistantModal
+          isOpen={isAIAssistantOpen}
+          currentUser={currentUser}
+          savedCount={savedIds.length}
+          pendingRequestsCount={pendingReceivedCount}
+          householdsCount={households.length}
+          onClose={() => setIsAIAssistantOpen(false)}
+          onNavigatePage={(page) => {
+            if (page === 'groups') setGroupsInitialTab('home');
+            setMainPage(page);
+          }}
+        />
 
-      <OperationsConsoleModal
+        <OperationsConsoleModal
         isOpen={isOpsConsoleOpen}
         isDemo={Boolean(currentUser.isDemo)}
         actorRole={actorRole}
@@ -2881,6 +3069,7 @@ export default function App() {
         onUpdateReportStatus={handleUpdateModerationReport}
         onUpdateFeedbackStatus={handleUpdateFeedbackStatus}
       />
+      </Suspense>
 
       <FeedbackModal
         isOpen={isFeedbackOpen}
@@ -2904,7 +3093,7 @@ export default function App() {
           role="dialog"
           aria-modal="true"
           aria-label="Reset Password"
-          className="fixed inset-0 z-[130] bg-[#181614]/55 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-[130] bg-[#0F172A]/55 backdrop-blur-xs flex items-center justify-center p-4"
         >
           <form
             onSubmit={async (e) => {

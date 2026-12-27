@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
@@ -9,37 +9,99 @@ import {
   MessageCircle,
   User,
   Users,
-  Download,
   Plus,
-  Smartphone,
+  MapPin,
+  ChevronDown,
+  Bell,
+  Sparkles,
+  Calendar,
+  Flame,
+  Map as MapIcon,
+  Search,
+  RotateCcw,
+  X,
+  Compass,
+  HelpCircle,
 } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
-import { usePwaInstall } from '@/hooks/usePwaInstall';
+import { Avatar } from '@/components/ui/Avatar';
 import type { Page } from '@/types/navigation';
+
+export type DiscoverCategoryTab = 'all' | 'room' | 'roommate' | 'events';
+export type DiscoverMode = 'list' | 'swipe' | 'map';
 
 interface AppLayoutProps {
   children: React.ReactNode;
   activePage: Page;
   onPageChange: (page: Page) => void;
+  onOpenMyHome?: () => void;
+  isMyHomeActive?: boolean;
   onOpenCreatePost?: () => void;
   onBackPress?: () => boolean;
   pendingRequestsCount?: number;
   savedCount?: number;
+  unreadNotificationCount?: number;
+  onOpenNotifications?: () => void;
   isAuthenticated: boolean;
+  selectedCity?: string;
+  onOpenCityPicker?: () => void;
+  discoverTab?: DiscoverCategoryTab;
+  discoverViewMode?: DiscoverMode;
+  onSelectDiscoverMode?: (tab: DiscoverCategoryTab, viewMode?: DiscoverMode) => void;
+  searchQuery?: string;
+  onSearchChange?: (q: string) => void;
+  userAvatarUrl?: string;
+  userName?: string;
+  isDemo?: boolean;
+  onResetDemoData?: () => void;
+}
+
+function getShortCityCode(city?: string): string {
+  if (!city || city === 'all') return 'ALL';
+  const map: Record<string, string> = {
+    ahmedabad: 'AMD',
+    mumbai: 'BOM',
+    delhi: 'DEL',
+    'delhi-ncr': 'DEL',
+    bengaluru: 'BLR',
+    bangalore: 'BLR',
+    hyderabad: 'HYD',
+    chandigarh: 'IXC',
+    pune: 'PNQ',
+    chennai: 'MAA',
+    kolkata: 'CCU',
+    kochi: 'COK',
+  };
+  return map[city.toLowerCase()] || city.slice(0, 3).toUpperCase();
 }
 
 export const AppLayout: React.FC<AppLayoutProps> = ({
   children,
   activePage,
   onPageChange,
+  onOpenMyHome,
+  isMyHomeActive = false,
   onOpenCreatePost,
   onBackPress,
   pendingRequestsCount = 0,
   savedCount = 0,
+  unreadNotificationCount = 0,
+  onOpenNotifications,
   isAuthenticated,
+  selectedCity,
+  onOpenCityPicker,
+  discoverTab = 'all',
+  discoverViewMode = 'list',
+  onSelectDiscoverMode,
+  searchQuery = '',
+  onSearchChange,
+  userAvatarUrl,
+  userName = 'Member',
+  isDemo = false,
+  onResetDemoData,
 }) => {
   const isNative = Capacitor.isNativePlatform();
-  const { canInstall, promptInstall } = usePwaInstall();
+  const [demoResetDone, setDemoResetDone] = useState(false);
 
   // Capacitor native platform listeners
   useEffect(() => {
@@ -48,7 +110,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         SplashScreen.hide();
         StatusBar.setStyle({ style: Style.Light });
         if (Capacitor.getPlatform() === 'android') {
-          StatusBar.setBackgroundColor({ color: '#FAFAFB' });
+          StatusBar.setBackgroundColor({ color: '#FFFFFF' });
         }
       } catch (e) {
         console.warn('Capacitor error:', e);
@@ -77,190 +139,473 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [activePage]);
 
-  const desktopNavItems: { id: Page; label: string; Icon: typeof Home; badge?: number }[] = [
-    { id: 'discover', label: 'Discover', Icon: Home },
-    { id: 'saved', label: 'Saved', Icon: Heart, badge: savedCount },
-    { id: 'connections', label: 'Messages', Icon: MessageCircle, badge: pendingRequestsCount },
-    { id: 'groups', label: 'Groups', Icon: Users },
-    { id: 'profile', label: 'Profile', Icon: User },
+  const handleHowItWorksClick = () => {
+    onSelectDiscoverMode?.('all', 'list');
+    onPageChange('discover');
+    setTimeout(() => {
+      const el = document.getElementById('how-it-works-section');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 80);
+  };
+
+  const desktopNavItems = [
+    {
+      key: 'discover',
+      label: 'Discover',
+      Icon: Compass,
+      active: activePage === 'discover' && discoverTab === 'all',
+      onClick: () => {
+        onSelectDiscoverMode?.('all', 'list');
+        onPageChange('discover');
+      },
+    },
+    {
+      key: 'room',
+      label: 'Find a Home',
+      Icon: Home,
+      active: activePage === 'discover' && discoverTab === 'room',
+      onClick: () => {
+        onSelectDiscoverMode?.('room', 'list');
+        onPageChange('discover');
+      },
+    },
+    {
+      key: 'roommate',
+      label: 'Find Roommates',
+      Icon: Users,
+      active: activePage === 'discover' && discoverTab === 'roommate',
+      onClick: () => {
+        onSelectDiscoverMode?.('roommate', 'list');
+        onPageChange('discover');
+      },
+    },
+    {
+      key: 'community',
+      label: 'Community',
+      Icon: Sparkles,
+      active: activePage === 'groups' && !isMyHomeActive,
+      onClick: () => onPageChange('groups'),
+    },
+    {
+      key: 'how-it-works',
+      label: 'How It Works',
+      Icon: HelpCircle,
+      active: false,
+      onClick: handleHowItWorksClick,
+    },
   ];
 
+  const mobileModeStripItems = [
+    {
+      key: 'all',
+      label: 'All',
+      Icon: Sparkles,
+      active: activePage === 'discover' && discoverTab === 'all' && discoverViewMode === 'list',
+      onClick: () => {
+        onSelectDiscoverMode?.('all', 'list');
+        onPageChange('discover');
+      },
+    },
+    {
+      key: 'room',
+      label: 'Homes',
+      Icon: Home,
+      active: activePage === 'discover' && discoverTab === 'room' && discoverViewMode === 'list',
+      onClick: () => {
+        onSelectDiscoverMode?.('room', 'list');
+        onPageChange('discover');
+      },
+    },
+    {
+      key: 'roommate',
+      label: 'Roommates',
+      Icon: Users,
+      active: activePage === 'discover' && discoverTab === 'roommate' && discoverViewMode === 'list',
+      onClick: () => {
+        onSelectDiscoverMode?.('roommate', 'list');
+        onPageChange('discover');
+      },
+    },
+    {
+      key: 'events',
+      label: 'Events',
+      Icon: Calendar,
+      active: activePage === 'discover' && discoverTab === 'events',
+      onClick: () => {
+        onSelectDiscoverMode?.('events');
+        onPageChange('discover');
+      },
+    },
+    {
+      key: 'swipe',
+      label: 'Matches',
+      Icon: Flame,
+      active: activePage === 'discover' && discoverTab !== 'events' && discoverViewMode === 'swipe',
+      onClick: () => {
+        onSelectDiscoverMode?.(discoverTab === 'events' ? 'all' : discoverTab, 'swipe');
+        onPageChange('discover');
+      },
+    },
+    {
+      key: 'map',
+      label: 'Map',
+      Icon: MapIcon,
+      active: activePage === 'discover' && discoverTab !== 'events' && discoverViewMode === 'map',
+      onClick: () => {
+        onSelectDiscoverMode?.(discoverTab === 'events' ? 'all' : discoverTab, 'map');
+        onPageChange('discover');
+      },
+    },
+    {
+      key: 'community',
+      label: 'Community',
+      Icon: Compass,
+      active: activePage === 'groups',
+      onClick: () => {
+        if (onOpenMyHome && isMyHomeActive) onOpenMyHome();
+        else onPageChange('groups');
+      },
+    },
+  ];
+
+  const hasCitySelected = Boolean(selectedCity && selectedCity !== 'all');
+
   return (
-    <div className="min-h-screen supports-[height:100dvh]:min-h-[100dvh] bg-[#FAFAFB] text-[#181614] flex flex-col antialiased selection:bg-[#FAA75B] selection:text-white">
-      {/* ── DESKTOP, LAPTOP & TABLET TOP NAVBAR ── */}
+    <div className="min-h-screen supports-[height:100dvh]:min-h-[100dvh] bg-[#F8FAFC] text-[#222222] flex flex-col antialiased selection:bg-[#FF385C] selection:text-white">
+      {/* ── DESKTOP STICKY HEADER ── */}
       {isAuthenticated && (
-        <header className="hidden md:block sticky top-0 z-50 bg-white/95 backdrop-blur-md shadow-[0_6px_28px_rgba(24,22,20,0.04)] border-b border-[#EFECE8]/80 pt-[env(safe-area-inset-top,0px)]">
-          <div className="max-w-7xl mx-auto px-4 lg:px-6 h-16 flex items-center justify-between gap-2 lg:gap-4">
-            {/* Logo */}
-            <div className="flex items-center gap-2 shrink-0">
+        <header className="hidden md:block sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0] pt-safe">
+          <div className="max-w-7xl mx-auto px-4 lg:px-6 h-[72px] flex items-center justify-between gap-4">
+            {/* Left: Brand Logo */}
+            <div className="flex items-center shrink-0">
               <Logo
                 size="sm"
-                onClick={() => onPageChange('discover')}
+                onClick={() => {
+                  onSelectDiscoverMode?.('all', 'list');
+                  onPageChange('discover');
+                }}
                 textClassName="text-lg lg:text-xl"
               />
-              <span className="hidden xl:inline-block text-[10px] font-bold tracking-wide px-2.5 py-0.5 rounded-full bg-[#FDF1E4] text-[#DD6F2E] whitespace-nowrap">
-                Rooms &amp; Roommates
-              </span>
             </div>
 
-            {/* Desktop & Tablet Navigation Tabs */}
-            <nav className="flex items-center gap-0.5 lg:gap-1 bg-[#F7F6F4] p-1 rounded-2xl shrink-0">
-              {desktopNavItems.map(({ id, label, Icon, badge }) => {
-                const isActive = activePage === id;
-                return (
-                  <button
-                    key={id}
-                    onClick={() => onPageChange(id)}
-                    className={`flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-3.5 py-2 rounded-xl text-xs font-semibold transition-all relative whitespace-nowrap ${
-                      isActive
-                        ? 'bg-white text-[#181614] shadow-[0_4px_12px_rgba(24,22,20,0.06)]'
-                        : 'text-[#646561] hover:text-[#181614] hover:bg-white/60'
-                    }`}
-                  >
-                    <Icon
-                      size={15}
-                      strokeWidth={isActive ? 2.2 : 1.7}
-                      className={isActive ? 'text-[#FAA75B]' : ''}
-                    />
-                    <span>{label}</span>
-                    {badge !== undefined && badge > 0 && (
-                      <span className="min-w-[16px] h-4 px-1 rounded-full bg-[#FAA75B] text-[#181614] text-[9px] font-extrabold flex items-center justify-center">
-                        {badge > 9 ? '9+' : badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+            {/* Center: Clean Primary Navigation */}
+            <nav
+              aria-label="Primary navigation"
+              className="flex items-center gap-1 lg:gap-2 overflow-x-auto scrollbar-none"
+            >
+              {desktopNavItems.map(({ key, label, Icon, active, onClick }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={onClick}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[13px] transition-all whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'bg-[#EBF5FF] text-[#008CFF] font-bold'
+                      : 'text-[#3F3F3F] hover:bg-[#F8FAFC] hover:text-[#008CFF] font-medium'
+                  }`}
+                >
+                  <Icon size={15} strokeWidth={active ? 2.2 : 1.8} />
+                  <span>{label}</span>
+                </button>
+              ))}
             </nav>
 
-            {/* Right Actions: Install PWA + Dark Slate Post + Soft APK */}
-            <div className="flex items-center gap-1.5 lg:gap-2.5 shrink-0">
-              {canInstall && !isNative && (
+            {/* Right: Location, Saved, Messages, Notifications, List Your Space, Profile */}
+            <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
+              {onOpenCityPicker && (
                 <button
                   type="button"
-                  onClick={() => void promptInstall()}
-                  className="inline-flex items-center gap-1.5 px-2.5 lg:px-3 py-2 rounded-xl bg-[#FDF1E4] hover:bg-[#FAD8B5]/60 text-[#9A471A] text-xs font-bold transition-all active:scale-95 whitespace-nowrap"
-                  title="Install LivSync as a desktop or mobile app"
+                  onClick={onOpenCityPicker}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-full border text-xs font-semibold transition ${
+                    hasCitySelected
+                      ? 'bg-[#E0F2FE] border-[#38BDF8]/60 text-[#0369A1]'
+                      : 'bg-white border-[#E2E8F0] hover:border-[#FF385C] text-[#222222]'
+                  }`}
+                  title="Select city"
                 >
-                  <Smartphone size={14} className="text-[#DD6F2E] shrink-0" />
-                  <span className="hidden lg:inline">Install App</span>
+                  <MapPin
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      hasCitySelected ? 'text-[#0284C7]' : 'text-[#FF385C]'
+                    }`}
+                  />
+                  <span className="max-w-[96px] truncate">
+                    {!hasCitySelected ? 'All Cities' : selectedCity}
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5 opacity-70" />
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={() => onPageChange('saved')}
+                aria-label="Saved"
+                title="Saved"
+                className={`relative p-2.5 rounded-full transition ${
+                  activePage === 'saved'
+                    ? 'bg-[#FFF1F2] text-[#FB7185]'
+                    : 'text-[#3F3F3F] hover:bg-[#F8FAFC] hover:text-[#222222]'
+                }`}
+              >
+                <Heart
+                  size={18}
+                  fill={activePage === 'saved' ? 'currentColor' : 'none'}
+                />
+                {savedCount > 0 && (
+                  <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#FB7185] text-white text-[9px] font-bold flex items-center justify-center">
+                    {savedCount > 9 ? '9+' : savedCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onPageChange('connections')}
+                aria-label="Messages and connections"
+                title="Messages"
+                className={`relative p-2.5 rounded-full transition ${
+                  activePage === 'connections'
+                    ? 'bg-[#FFF1F3] text-[#FF385C]'
+                    : 'text-[#3F3F3F] hover:bg-[#F8FAFC] hover:text-[#222222]'
+                }`}
+              >
+                <MessageCircle size={18} />
+                {pendingRequestsCount > 0 && (
+                  <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#FF385C] text-white text-[9px] font-bold flex items-center justify-center">
+                    {pendingRequestsCount > 9 ? '9+' : pendingRequestsCount}
+                  </span>
+                )}
+              </button>
+
+              {onOpenNotifications && (
+                <button
+                  type="button"
+                  onClick={onOpenNotifications}
+                  aria-label="Notifications"
+                  title="Notifications"
+                  className="relative p-2.5 rounded-full text-[#3F3F3F] hover:bg-[#F8FAFC] hover:text-[#222222] transition"
+                >
+                  <Bell size={18} />
+                  {unreadNotificationCount > 0 && (
+                    <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#FB7185] ring-2 ring-white" />
+                  )}
+                </button>
+              )}
+
               {onOpenCreatePost && (
                 <button
+                  type="button"
                   onClick={onOpenCreatePost}
-                  className="inline-flex items-center gap-1.5 px-3 lg:px-4 py-2 rounded-xl bg-[#363E47] hover:bg-[#282E35] text-white text-xs font-semibold shadow-[0_6px_18px_rgba(54,62,71,0.24)] transition-all active:scale-95 whitespace-nowrap"
+                  className="hidden lg:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FF385C] hover:bg-[#E00B41] text-white text-xs font-bold shadow-[0_4px_12px_rgba(255,56,92,0.22)] transition active:scale-95"
                 >
-                  <Plus size={15} strokeWidth={2.4} />
-                  <span>Post</span>
+                  <Plus size={14} strokeWidth={2.5} />
+                  <span>List Your Space</span>
                 </button>
               )}
-              <a
-                href="/download"
-                onClick={(e) => {
-                  e.preventDefault();
-                  window.history.pushState({}, '', '/download');
-                  window.dispatchEvent(new PopStateEvent('popstate'));
-                }}
-                className="inline-flex items-center gap-1.5 px-2.5 lg:px-3 py-2 rounded-xl bg-[#F7F6F4] hover:bg-[#FDF1E4] text-[#646561] hover:text-[#DD6F2E] text-xs font-semibold transition-all active:scale-95 whitespace-nowrap"
-                title="Download Android App"
+
+              {isDemo && onResetDemoData && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onResetDemoData();
+                    setDemoResetDone(true);
+                    setTimeout(() => setDemoResetDone(false), 2000);
+                  }}
+                  title="Reset Demo Data"
+                  className="hidden xl:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-[#E2E8F0] hover:border-[#FF385C] bg-white text-[11px] font-semibold text-[#3F3F3F] transition"
+                >
+                  <RotateCcw className="w-3 h-3 text-[#FF385C]" />
+                  <span>{demoResetDone ? 'Reset ✓' : 'Demo'}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => onPageChange('profile')}
+                aria-label="Open Profile"
+                className={`flex items-center gap-1.5 p-1 pr-2 rounded-full border transition ${
+                  activePage === 'profile'
+                    ? 'border-[#FF385C] bg-[#FFF1F3]/60'
+                    : 'border-[#E2E8F0] hover:border-[#CBD5E1] bg-white'
+                }`}
               >
-                <Download size={14} className="text-[#FAA75B] shrink-0" />
-                <span className="hidden lg:inline">APK</span>
-              </a>
+                <Avatar src={userAvatarUrl || undefined} name={userName} size="sm" className="rounded-full" />
+                <ChevronDown className="w-3.5 h-3.5 text-[#6A6A6A]" />
+              </button>
             </div>
           </div>
         </header>
       )}
 
-      {/* ── MOBILE TOP BRAND HEADER ── */}
+      {/* ── MOBILE & CAPACITOR APP HEADER (< 768px) ── */}
       {isAuthenticated && (
-        <header className="md:hidden sticky top-0 z-40 bg-white/95 backdrop-blur-md shadow-[0_4px_20px_rgba(24,22,20,0.04)] pt-[env(safe-area-inset-top,0px)] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] h-[calc(3.5rem+env(safe-area-inset-top,0px))] flex items-center justify-between gap-2">
-          <Logo size="xs" onClick={() => onPageChange('discover')} />
-          <div className="flex items-center gap-2">
-            {canInstall && !isNative && (
+        <header className="md:hidden sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0] pt-safe">
+          <div className="px-3.5 py-2.5 flex items-center gap-2">
+            <div className="flex-1 min-w-0 flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] focus-within:border-[#FF385C] focus-within:bg-white transition-colors">
+              <Search className="w-4 h-4 text-[#FF385C] shrink-0" />
+              <input
+                type="text"
+                value={searchQuery}
+                onFocus={() => {
+                  if (activePage !== 'discover') onPageChange('discover');
+                }}
+                onChange={(e) => {
+                  onSearchChange?.(e.target.value);
+                  if (activePage !== 'discover') onPageChange('discover');
+                }}
+                placeholder="Search city, locality or vibe..."
+                aria-label="Search city, locality or vibe"
+                className="w-full min-w-0 bg-transparent text-xs font-medium text-[#222222] placeholder:text-[#6A6A6A] outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => onSearchChange?.('')}
+                  aria-label="Clear search"
+                  className="text-[#6A6A6A] hover:text-[#222222] shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {onOpenCityPicker && (
               <button
                 type="button"
-                onClick={() => void promptInstall()}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[10px] bg-[#FDF1E4] text-[#9A471A] text-[11px] font-bold"
-                title="Install LivSync App"
+                onClick={onOpenCityPicker}
+                aria-label="Select city"
+                className={`inline-flex items-center gap-1 px-3 py-2.5 rounded-full border text-[11px] font-bold shrink-0 transition ${
+                  hasCitySelected
+                    ? 'bg-[#E0F2FE] border-[#38BDF8]/60 text-[#0369A1]'
+                    : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#222222]'
+                }`}
               >
-                <Smartphone className="w-3.5 h-3.5 text-[#DD6F2E]" />
-                <span>Install</span>
+                <span>{getShortCityCode(selectedCity)}</span>
+                <ChevronDown className="w-3 h-3 opacity-75" />
               </button>
             )}
-            {onOpenCreatePost && (
+
+            {onOpenNotifications && (
               <button
                 type="button"
-                onClick={onOpenCreatePost}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[10px] bg-[#363E47] text-white text-[11px] font-bold shadow-[0_4px_12px_rgba(54,62,71,0.22)]"
+                onClick={onOpenNotifications}
+                aria-label="Notifications"
+                className="relative w-10 h-10 rounded-full border border-[#E2E8F0] bg-white flex items-center justify-center text-[#3F3F3F] shrink-0"
               >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Post</span>
+                <Bell className="w-4 h-4" />
+                {unreadNotificationCount > 0 && (
+                  <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#FB7185] ring-2 ring-white" />
+                )}
               </button>
             )}
-            <a
-              href="/download"
-              onClick={(e) => {
-                e.preventDefault();
-                window.history.pushState({}, '', '/download');
-                window.dispatchEvent(new PopStateEvent('popstate'));
-              }}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[10px] bg-[#FDF1E4] text-[#DD6F2E] text-[11px] font-semibold"
-              title="Download Android App"
-            >
-              <Download className="w-3.5 h-3.5 text-[#FAA75B]" />
-              <span>APK</span>
-            </a>
+          </div>
+
+          {/* Horizontal Swipeable Mode Strip */}
+          <div className="px-3 flex items-center gap-4 overflow-x-auto scrollbar-none border-t border-[#F1F5F9]">
+            {mobileModeStripItems.map(({ key, label, Icon, active, onClick }) => (
+              <button
+                key={key}
+                type="button"
+                onClick={onClick}
+                className={`flex flex-col items-center gap-1 py-2 border-b-2 shrink-0 transition ${
+                  active
+                    ? 'border-[#FF385C] text-[#FF385C]'
+                    : 'border-transparent text-[#6A6A6A]'
+                }`}
+              >
+                <Icon className="w-4 h-4" strokeWidth={active ? 2.2 : 1.7} />
+                <span className={`text-[10px] whitespace-nowrap ${active ? 'font-bold' : 'font-medium'}`}>
+                  {label}
+                </span>
+              </button>
+            ))}
           </div>
         </header>
       )}
 
-      {/* ── MAIN CONTENT CONTAINER (Full-width web on desktop/ultrawide, app width on mobile) ── */}
-      <main className="flex-1 w-full max-w-7xl mx-auto flex flex-col relative pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pb-10 pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] sm:px-4 lg:px-6">
+      {/* ── MAIN CONTENT CONTAINER ── */}
+      <main className="flex-1 w-full max-w-7xl mx-auto flex flex-col relative pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:pb-10 pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]">
         {children}
       </main>
 
-      {/* ── MOBILE BOTTOM NAVBAR (5 labeled tabs matching Desktop nav) ── */}
+      {/* ── MOBILE FIXED BOTTOM NAVIGATION BAR (< 768px) ── */}
       {isAuthenticated && (
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/98 backdrop-blur-md shadow-[0_-8px_32px_rgba(24,22,20,0.07)] rounded-t-3xl border-t border-[#F1EFEA] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] pb-[env(safe-area-inset-bottom,0px)]">
-          <div className="max-w-md mx-auto flex items-center justify-around px-1.5 h-16">
+        <nav
+          aria-label="Mobile navigation"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-[#E2E8F0] pb-safe pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]"
+        >
+          <div className="max-w-md mx-auto flex items-center justify-around px-1 h-16">
             {[
-              { id: 'discover' as Page, label: 'Discover', Icon: Home, badge: 0 },
-              { id: 'saved' as Page, label: 'Saved', Icon: Heart, badge: savedCount },
-              { id: 'connections' as Page, label: 'Chats', Icon: MessageCircle, badge: pendingRequestsCount },
-              { id: 'groups' as Page, label: 'Groups', Icon: Users, badge: 0 },
-              { id: 'profile' as Page, label: 'Profile', Icon: User, badge: 0 },
-            ].map(({ id, label, Icon, badge }) => {
-              const isActive = activePage === id;
-              return (
-                <button
-                  key={id}
-                  onClick={() => onPageChange(id)}
-                  aria-label={label}
-                  className={`flex-1 flex flex-col items-center justify-center py-1.5 gap-0.5 transition-all relative ${
-                    isActive ? 'text-[#DD6F2E]' : 'text-[#646561] hover:text-[#181614]'
-                  }`}
-                >
-                  <div className="relative">
-                    <Icon
-                      size={20}
-                      strokeWidth={isActive ? 2.3 : 1.7}
-                      className={isActive ? 'text-[#FAA75B]' : ''}
-                      fill={isActive && id !== 'groups' ? 'currentColor' : 'none'}
-                    />
-                    {badge > 0 && (
-                      <span className="absolute -top-1 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-[#FAA75B] text-[#181614] text-[9px] font-extrabold flex items-center justify-center">
-                        {badge > 9 ? '9+' : badge}
-                      </span>
-                    )}
-                  </div>
-                  <span className={`text-[10px] leading-tight ${isActive ? 'font-bold' : 'font-medium'}`}>
-                    {label}
-                  </span>
-                </button>
-              );
-            })}
+              {
+                id: 'explore',
+                label: 'Explore',
+                Icon: Search,
+                active: activePage === 'discover' && discoverViewMode !== 'swipe',
+                badge: 0,
+                onClick: () => {
+                  onSelectDiscoverMode?.('all', 'list');
+                  onPageChange('discover');
+                },
+              },
+              {
+                id: 'saved',
+                label: 'Saved',
+                Icon: Heart,
+                active: activePage === 'saved',
+                badge: savedCount,
+                onClick: () => onPageChange('saved'),
+              },
+              {
+                id: 'matches',
+                label: 'Matches',
+                Icon: Flame,
+                active: activePage === 'discover' && discoverViewMode === 'swipe',
+                badge: 0,
+                onClick: () => {
+                  onSelectDiscoverMode?.('all', 'swipe');
+                  onPageChange('discover');
+                },
+              },
+              {
+                id: 'messages',
+                label: 'Messages',
+                Icon: MessageCircle,
+                active: activePage === 'connections',
+                badge: pendingRequestsCount,
+                onClick: () => onPageChange('connections'),
+              },
+              {
+                id: 'profile',
+                label: 'Profile',
+                Icon: User,
+                active: activePage === 'profile',
+                badge: 0,
+                onClick: () => onPageChange('profile'),
+              },
+            ].map(({ id, label, Icon, active, badge, onClick }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={onClick}
+                aria-label={label}
+                className={`flex-1 flex flex-col items-center justify-center min-h-[44px] py-1.5 gap-1 transition-colors relative ${
+                  active ? 'text-[#FF385C]' : 'text-[#6A6A6A] hover:text-[#222222]'
+                }`}
+              >
+                <div className="relative">
+                  <Icon size={20} strokeWidth={active ? 2.3 : 1.7} />
+                  {badge > 0 && (
+                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-[#FB7185] text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-white">
+                      {badge > 9 ? '9+' : badge}
+                    </span>
+                  )}
+                </div>
+                <span className={`text-[10px] leading-none ${active ? 'font-bold' : 'font-medium'}`}>
+                  {label}
+                </span>
+              </button>
+            ))}
           </div>
         </nav>
       )}

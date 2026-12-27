@@ -7,11 +7,11 @@ export const SEED_DEMO_HOUSEHOLDS: HouseholdSpace[] = [
     city: 'Ahmedabad',
     addressLabel: 'Navrangpura, Near Commerce Six Roads',
     moveInDate: '2026-12-15',
-    createdBy: 'demo-user-rohan',
+    createdBy: 'demo-user-siddharth',
     members: [
       {
-        userId: 'demo-user-rohan',
-        displayName: 'Rohan Verma (You)',
+        userId: 'demo-user-siddharth',
+        displayName: 'Siddharth Nair (You)',
         role: 'owner',
         status: 'active',
       },
@@ -42,8 +42,8 @@ export const SEED_DEMO_HOUSEHOLDS: HouseholdSpace[] = [
     expenses: [
       {
         id: 'exp-1',
-        paidByUserId: 'demo-user-rohan',
-        paidByName: 'Rohan Verma (You)',
+        paidByUserId: 'demo-user-siddharth',
+        paidByName: 'Siddharth Nair (You)',
         title: 'Monthly Society Rent & Maintenance',
         category: 'Rent',
         totalAmount: 24000,
@@ -51,7 +51,7 @@ export const SEED_DEMO_HOUSEHOLDS: HouseholdSpace[] = [
         expenseDate: '2026-12-01',
         notes: '₹22,500 base rent + ₹1,500 society maintenance',
         splits: [
-          { memberUserId: 'demo-user-rohan', memberName: 'Rohan Verma (You)', shareAmount: 8000, percentage: 33.33, isSettled: true },
+          { memberUserId: 'demo-user-siddharth', memberName: 'Siddharth Nair (You)', shareAmount: 8000, percentage: 33.33, isSettled: true },
           { memberUserId: 'user-aarav', memberName: 'Aarav Mehta', shareAmount: 8000, percentage: 33.33, isSettled: false },
           { memberUserId: 'user-priya', memberName: 'Priya Patel', shareAmount: 8000, percentage: 33.34, isSettled: true },
         ],
@@ -68,7 +68,7 @@ export const SEED_DEMO_HOUSEHOLDS: HouseholdSpace[] = [
         expenseDate: '2026-12-04',
         notes: 'Split equally across all 3 members',
         splits: [
-          { memberUserId: 'demo-user-rohan', memberName: 'Rohan Verma (You)', shareAmount: 700, percentage: 33.33, isSettled: false },
+          { memberUserId: 'demo-user-siddharth', memberName: 'Siddharth Nair (You)', shareAmount: 700, percentage: 33.33, isSettled: false },
           { memberUserId: 'user-aarav', memberName: 'Aarav Mehta', shareAmount: 700, percentage: 33.33, isSettled: true },
           { memberUserId: 'user-priya', memberName: 'Priya Patel', shareAmount: 700, percentage: 33.34, isSettled: false },
         ],
@@ -79,8 +79,8 @@ export const SEED_DEMO_HOUSEHOLDS: HouseholdSpace[] = [
       {
         id: 'ch-1',
         title: 'Kitchen counter & stove wipe-down',
-        assignedToId: 'demo-user-rohan',
-        assignedToName: 'Rohan Verma (You)',
+        assignedToId: 'demo-user-siddharth',
+        assignedToName: 'Siddharth Nair (You)',
         dueDate: '2026-12-10',
         rotation: 'weekly',
         status: 'pending',
@@ -118,7 +118,7 @@ export const SEED_DEMO_HOUSEHOLDS: HouseholdSpace[] = [
         id: 'chk-1',
         checklistType: 'move_in',
         title: 'Record electricity & gas meter readings with photos',
-        assignedToName: 'Rohan Verma (You)',
+        assignedToName: 'Siddharth Nair (You)',
         notes: 'Initial EB meter: 04218 kWh',
         completed: true,
       },
@@ -146,7 +146,7 @@ export const SEED_DEMO_HOUSEHOLDS: HouseholdSpace[] = [
       guestPolicy: 'Day guests welcome with a quick heads-up; overnight guests capped at 2 nights with flatmate consent.',
       quietHours: '11:00 PM – 7:00 AM on weekdays; headphones for calls/media after 11 PM.',
       sharedSpacesRule: 'Top 2 fridge shelves shared cleanly; clearly label personal groceries.',
-      acknowledgedUserIds: ['demo-user-rohan', 'user-aarav'],
+      acknowledgedUserIds: ['demo-user-siddharth', 'user-aarav'],
       updatedAt: new Date(Date.now() - 86400000).toISOString(),
     },
   },

@@ -52,16 +52,16 @@ export function SubscriptionModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-[120] bg-[#181614]/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
+      className="fixed inset-0 z-[120] bg-[#222222]/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
     >
       <div className="w-full max-w-2xl bg-white rounded-t-[28px] sm:rounded-[28px] shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#F1EFEA] flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-[#EBEBEB] flex items-center justify-between">
           <div>
-            <h3 className="text-base font-extrabold text-[#181614] flex items-center gap-2">
-              <CreditCard className="w-4 h-4 text-[#FAA75B]" />
+            <h3 className="text-base font-extrabold text-[#222222] flex items-center gap-2">
+              <CreditCard className="w-4 h-4 text-[#FF385C]" />
               <span>LivSync Plans &amp; Subscription</span>
             </h3>
-            <p className="text-[11px] text-[#646561]">
+            <p className="text-[11px] text-[#6A6A6A]">
               Current Plan:{' '}
               <strong className="uppercase">{subscription.planId.replace('_', ' ')}</strong> ({subscription.status})
             </p>
@@ -70,23 +70,23 @@ export function SubscriptionModal({
             type="button"
             aria-label="Close subscription modal"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#F5F4F2] text-[#181614] flex items-center justify-center"
+            className="w-8 h-8 rounded-full bg-[#F7F7F7] text-[#222222] flex items-center justify-center"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="p-5 overflow-y-auto space-y-4">
-          <div className="flex items-center justify-between gap-2 bg-[#FAFAFB] p-3 rounded-2xl">
-            <span className="text-xs font-bold text-[#181614]">Billing Cycle</span>
-            <div className="inline-flex bg-white p-1 rounded-xl border border-[#EAE8E3] text-xs font-bold">
+          <div className="flex items-center justify-between gap-2 bg-[#F7F7F7] p-3 rounded-2xl">
+            <span className="text-xs font-bold text-[#222222]">Billing Cycle</span>
+            <div className="inline-flex bg-white p-1 rounded-xl border border-[#EBEBEB] text-xs font-bold">
               {(['monthly', 'annual'] as const).map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => setCycle(c)}
                   className={`px-3 py-1 rounded-lg capitalize ${
-                    cycle === c ? 'bg-[#FAA75B] text-[#181614]' : 'text-[#646561]'
+                    cycle === c ? 'bg-[#FF385C] text-white' : 'text-[#6A6A6A]'
                   }`}
                 >
                   {c}
@@ -96,7 +96,7 @@ export function SubscriptionModal({
           </div>
 
           {statusNote && (
-            <div className="p-3 rounded-xl bg-[#FDF1E4] text-xs font-medium text-[#9A471A]">
+            <div className="p-3 rounded-xl bg-[#FFF1F3] text-xs font-medium text-[#C81E45]">
               {statusNote}
             </div>
           )}
@@ -116,22 +116,22 @@ export function SubscriptionModal({
                   key={plan.id}
                   className={`rounded-2xl border p-4 flex flex-col justify-between space-y-3 ${
                     isCurrent
-                      ? 'border-[#FAA75B] bg-[#FDF1E4]/50 shadow-sm'
-                      : 'border-[#EAE8E3] bg-white'
+                      ? 'border-[#FF385C] bg-[#FFF1F3]/50 shadow-sm'
+                      : 'border-[#EBEBEB] bg-white'
                   }`}
                 >
                   <div className="space-y-2">
-                    <h4 className="text-sm font-extrabold text-[#181614]">{plan.name}</h4>
-                    <p className="text-lg font-black text-[#DD6F2E]">
+                    <h4 className="text-sm font-extrabold text-[#222222]">{plan.name}</h4>
+                    <p className="text-lg font-black text-[#FF385C]">
                       {price === 0 ? 'Free' : `₹${price.toLocaleString()}`}
                       {price > 0 && (
-                        <span className="text-[11px] font-medium text-[#646561]">
+                        <span className="text-[11px] font-medium text-[#6A6A6A]">
                           /{cycle === 'annual' ? 'year' : 'month'}
                         </span>
                       )}
                     </p>
-                    <p className="text-[11px] text-[#646561]">{plan.tagline}</p>
-                    <ul className="space-y-1.5 pt-1 text-[11px] text-[#181614]">
+                    <p className="text-[11px] text-[#6A6A6A]">{plan.tagline}</p>
+                    <ul className="space-y-1.5 pt-1 text-[11px] text-[#222222]">
                       {plan.benefits.map((b) => (
                         <li key={b} className="flex items-start gap-1.5">
                           <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
@@ -148,7 +148,7 @@ export function SubscriptionModal({
                     className={`w-full py-2 rounded-xl text-xs font-bold transition ${
                       isCurrent
                         ? 'bg-emerald-600 text-white'
-                        : 'bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614]'
+                        : 'bg-[#FF385C] hover:bg-[#E00B41] text-white'
                     }`}
                   >
                     {isCurrent ? 'Current Plan ✓' : plan.id === 'free' ? 'Downgrade' : 'Select Plan'}
@@ -177,7 +177,7 @@ export function SubscriptionModal({
             </div>
           )}
 
-          <p className="text-[11px] text-[#646561] flex items-center gap-1.5">
+          <p className="text-[11px] text-[#6A6A6A] flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>
               Entitlement checks run against the <code>subscriptions</code> table; live card

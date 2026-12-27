@@ -34,14 +34,14 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#FAFAFB] text-[#181614] flex items-center justify-center p-6">
+        <div className="min-h-screen bg-[#F7F7F7] text-[#222222] flex items-center justify-center p-6">
           <div className="max-w-md w-full bg-white rounded-[28px] p-6 shadow-[0_14px_34px_rgba(24,22,20,0.08)] text-center space-y-4">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#FDF1E4] text-[#DD6F2E] flex items-center justify-center">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#FFF1F3] text-[#FF385C] flex items-center justify-center">
               <AlertTriangle className="w-7 h-7" />
             </div>
             <div>
-              <h1 className="text-xl font-extrabold text-[#181614]">Something went wrong</h1>
-              <p className="text-xs text-[#646561] mt-1.5 leading-relaxed">
+              <h1 className="text-xl font-extrabold text-[#222222]">Something went wrong</h1>
+              <p className="text-xs text-[#6A6A6A] mt-1.5 leading-relaxed">
                 LivSync encountered an unexpected error. Reloading the page usually resolves this right away.
               </p>
             </div>
@@ -53,7 +53,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <button
               type="button"
               onClick={this.handleReload}
-              className="w-full py-3 rounded-2xl bg-[#FAA75B] hover:bg-[#F2923E] text-[#181614] font-bold text-sm inline-flex items-center justify-center gap-2 transition"
+              className="w-full py-3 rounded-2xl bg-[#FF385C] hover:bg-[#E00B41] text-white font-bold text-sm inline-flex items-center justify-center gap-2 transition"
             >
               <RotateCcw className="w-4 h-4" />
               <span>Reload LivSync</span>

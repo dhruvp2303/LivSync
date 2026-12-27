@@ -150,13 +150,13 @@ export const Logo: React.FC<LogoProps> = ({
       {showText && (
         <div className="flex flex-col justify-center leading-none">
           <span
-            className={`font-extrabold uppercase text-[#614526] ${config.font} ${textClassName}`}
+            className={`font-extrabold tracking-tight text-[#222222] ${config.font} ${textClassName}`}
           >
-            LIVSYNC
+            Liv<span className="text-[#FF385C]">Sync</span>
           </span>
           {subtitleText && (
             <span
-              className={`font-semibold tracking-wider uppercase text-[#8C7255] mt-1 ${config.sub}`}
+              className={`font-medium tracking-wide text-[#6A6A6A] mt-1 ${config.sub}`}
             >
               {subtitleText}
             </span>

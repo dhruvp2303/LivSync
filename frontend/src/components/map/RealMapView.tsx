@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+﻿import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { ShieldCheck } from 'lucide-react';
@@ -81,9 +81,9 @@ export function RealMapView({ candidates, selectedId, onSelectPin }: Props) {
       if (isSelected) {
         L.circle([coords.lat, coords.lng], {
           radius: 450,
-          color: '#FAA75B',
-          fillColor: '#FAA75B',
-          fillOpacity: 0.16,
+          color: '#FF385C',
+          fillColor: '#FF385C',
+          fillOpacity: 0.14,
           weight: 1.5,
         }).addTo(group);
       }
@@ -96,16 +96,16 @@ export function RealMapView({ candidates, selectedId, onSelectPin }: Props) {
           justify-content:center;
           min-width:70px;
           height:30px;
-          background:${isSelected ? '#FAA75B' : '#FFFFFF'};
-          color:${isSelected ? '#181614' : '#181614'};
-          border:2px solid #181614;
+          background:${isSelected ? '#FF385C' : '#FFFFFF'};
+          color:${isSelected ? '#FFFFFF' : '#222222'};
+          border:1.5px solid ${isSelected ? '#E00B41' : '#CBD5E1'};
           border-radius:9999px;
           padding:0 11px;
           font-weight:800;
           font-size:11px;
           line-height:1;
           white-space:nowrap;
-          box-shadow:${isSelected ? '0 8px 20px rgba(250,167,91,0.45)' : '0 4px 14px rgba(24,22,20,0.12)'};
+          box-shadow:${isSelected ? '0 8px 20px rgba(255,56,92,0.34)' : '0 4px 12px rgba(15,23,42,0.12)'};
           cursor:pointer;
         ">₹${price.toLocaleString()}</div>`,
         iconSize: [80, 30],
@@ -128,8 +128,8 @@ export function RealMapView({ candidates, selectedId, onSelectPin }: Props) {
   return (
     <div className="relative w-full h-full dribbble-map-tiles">
       <div ref={containerRef} className="w-full h-full z-0" />
-      <div className="absolute top-3 right-3 z-[400] px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-md shadow-[0_6px_18px_rgba(24,22,20,0.08)] text-[10px] font-semibold text-[#646561] flex items-center gap-1.5 pointer-events-none">
-        <ShieldCheck className="w-3.5 h-3.5 text-[#F2923E] shrink-0" />
+      <div className="absolute top-3 right-3 z-[400] px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-md shadow-[0_4px_14px_rgba(15,23,42,0.1)] border border-[#E2E8F0] text-[10px] font-semibold text-[#3F3F3F] flex items-center gap-1.5 pointer-events-none">
+        <ShieldCheck className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
         <span className="hidden sm:inline">Approximate area shown for privacy</span>
         <span className="sm:hidden">Approx. area</span>
       </div>
