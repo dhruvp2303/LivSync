@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { SplashPage } from '@/pages/SplashPage';
 import { WelcomePage } from '@/pages/WelcomePage';
 import { LoginPage } from '@/pages/LoginPage';
@@ -368,6 +368,7 @@ export default function App() {
     isPasswordRecovery,
     clearPasswordRecovery,
     signOut,
+    deleteCurrentAccount,
   } = useAuth();
   const [recoveryPassword, setRecoveryPassword] = useState('');
   const [recoveryConfirm, setRecoveryConfirm] = useState('');
@@ -591,8 +592,11 @@ export default function App() {
     }
   }, [authLoading, sessionRestored, sbUser, sbProfile, sbPrefs]);
 
+  const syncSeqRef = useRef(0);
+
   // Load live Supabase data whenever authenticated as a real account
   const syncLiveWorkspace = useCallback(async (uid: string) => {
+    const seq = ++syncSeqRef.current;
     setLiveLoading(true);
     setLiveError(null);
     try {
@@ -625,7 +629,8 @@ export default function App() {
         fetchNotificationPrefsFromDb(uid),
       ]);
 
-      if (candRes.error) setLiveError(candRes.error);
+      if (seq !== syncSeqRef.current) return;
+      if (candRes.error || listRes.error) setLiveError(candRes.error || listRes.error);
       setLiveCandidates(candRes.profiles);
       setUserListings(listRes.listings);
       setLiveActiveListings(listRes.allActiveListings);
@@ -656,6 +661,7 @@ export default function App() {
           fetchDataRequestsFromDb(uid),
           fetchSubscriptionFromDb(uid),
         ]);
+      if (seq !== syncSeqRef.current) return;
       setConnectionRequests(reqs);
       setChatThreads(threads);
       setCommunityPosts(postsRes);
@@ -671,14 +677,29 @@ export default function App() {
           fetchModerationReportsFromDb(),
           fetchAuditLogsFromDb(),
         ]);
+        if (seq !== syncSeqRef.current) return;
         setSafetyReports(modReports);
         setAuditLogs(logs);
       }
     } catch (err) {
-      setLiveError(err instanceof Error ? err.message : 'Unable to sync live workspace.');
+      if (seq === syncSeqRef.current) {
+        setLiveError(err instanceof Error ? err.message : 'Unable to sync live workspace.');
+      }
     } finally {
-      setLiveLoading(false);
+      if (seq === syncSeqRef.current) {
+        setLiveLoading(false);
+      }
     }
+  }, []);
+
+  const liveCandidatesRef = useRef<UserProfile[]>([]);
+  liveCandidatesRef.current = liveCandidates;
+  const demoReplyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (demoReplyTimerRef.current) window.clearTimeout(demoReplyTimerRef.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -686,6 +707,48 @@ export default function App() {
       syncLiveWorkspace(currentUser.id);
     }
   }, [isAuthenticated, currentUser.isDemo, currentUser.id, syncLiveWorkspace]);
+
+  // Live Supabase Realtime subscriptions for incoming messages, requests & notifications
+  useEffect(() => {
+    if (!isAuthenticated || currentUser.isDemo || !currentUser.id) return;
+    const uid = currentUser.id;
+    const channel = supabase
+      .channel(`livsync-live-${uid}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'messages' },
+        async () => {
+          const threads = await fetchChatThreadsFromDb(uid, liveCandidatesRef.current);
+          setChatThreads(threads);
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'roommate_requests' },
+        async () => {
+          const reqs = await fetchRequestsFromDb(uid, liveCandidatesRef.current);
+          setConnectionRequests(reqs);
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${uid}`,
+        },
+        async () => {
+          const notifs = await fetchNotificationsFromDb(uid);
+          setLiveNotifications(notifs);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [isAuthenticated, currentUser.isDemo, currentUser.id]);
 
   // Persist Demo Mode slices locally only when in Demo Mode
   useEffect(() => {
@@ -791,7 +854,10 @@ export default function App() {
 
     if (shouldSave) {
       const matchedPost = [...userListings, ...liveActiveListings].find((l) => l.id === id);
-      const matchedHost = [...liveCandidates, ...SEED_CANDIDATES].find(
+      const candidatePool = currentUser.isDemo
+        ? [...liveCandidates, ...SEED_CANDIDATES]
+        : liveCandidates;
+      const matchedHost = candidatePool.find(
         (p) => p.id === id && p.intent === 'has-place'
       );
       if (matchedPost || matchedHost) {
@@ -1023,7 +1089,10 @@ export default function App() {
       imageUrl,
     };
 
-    const hostCandidate = [...liveCandidates, ...SEED_CANDIDATES].find(
+    const candidatePool = currentUser.isDemo
+      ? [...liveCandidates, ...SEED_CANDIDATES]
+      : liveCandidates;
+    const hostCandidate = candidatePool.find(
       (p) => p.id === profileId && p.intent === 'has-place'
     );
     if (hostCandidate) {
@@ -1061,7 +1130,8 @@ export default function App() {
       })
     );
 
-    setTimeout(() => {
+    if (demoReplyTimerRef.current) window.clearTimeout(demoReplyTimerRef.current);
+    demoReplyTimerRef.current = window.setTimeout(() => {
       setChatThreads((prev) =>
         prev.map((t) =>
           t.profile.id === profileId
@@ -1118,19 +1188,27 @@ export default function App() {
 
   // ── Phase 2 Handlers (Visits, Trust, Safety, Blocking) ───────
   const handleBlockUser = async (targetProfile: UserProfile) => {
+    const prevBlocked = blockedIds;
     setBlockedIds((prev) => (prev.includes(targetProfile.id) ? prev : [...prev, targetProfile.id]));
     setSelectedCandidate(null);
     if (!currentUser.isDemo && sbUser) {
       const { error } = await toggleBlockUserInDb(sbUser.id, targetProfile.id, true);
-      if (error) setSyncBannerError(error);
+      if (error) {
+        setSyncBannerError(error);
+        setBlockedIds(prevBlocked);
+      }
     }
   };
 
   const handleUnblockUser = async (userId: string) => {
+    const prevBlocked = blockedIds;
     setBlockedIds((prev) => prev.filter((id) => id !== userId));
     if (!currentUser.isDemo && sbUser) {
       const { error } = await toggleBlockUserInDb(sbUser.id, userId, false);
-      if (error) setSyncBannerError(error);
+      if (error) {
+        setSyncBannerError(error);
+        setBlockedIds(prevBlocked);
+      }
     }
   };
 
@@ -1636,21 +1714,32 @@ export default function App() {
     householdId: string,
     payload: Omit<HouseholdAnnouncement, 'id' | 'authorId' | 'authorName' | 'createdAt'>
   ) => {
+    const annId =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `ann-${Date.now()}`;
     const ann: HouseholdAnnouncement = {
       ...payload,
-      id: `ann-${Date.now()}`,
+      id: annId,
       authorId: currentUser.id,
       authorName: currentUser.displayName,
       createdAt: new Date().toISOString(),
     };
+    const prevHouseholds = households;
     setHouseholds((prev) =>
       prev.map((hh) =>
         hh.id === householdId ? { ...hh, announcements: [ann, ...hh.announcements] } : hh
       )
     );
     if (!currentUser.isDemo && sbUser) {
-      const { error } = await createHouseholdAnnouncementInDb(householdId, sbUser.id, payload);
-      if (error) setSyncBannerError(error);
+      const { error } = await createHouseholdAnnouncementInDb(householdId, sbUser.id, {
+        ...payload,
+        id: annId,
+      });
+      if (error) {
+        setSyncBannerError(error);
+        setHouseholds(prevHouseholds);
+      }
     }
   };
 
@@ -1709,13 +1798,24 @@ export default function App() {
     householdId: string,
     chore: Omit<HouseholdChore, 'id'>
   ) => {
-    const item: HouseholdChore = { ...chore, id: `ch-${Date.now()}` };
+    const choreId =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `ch-${Date.now()}`;
+    const item: HouseholdChore = { ...chore, id: choreId };
+    const prevHouseholds = households;
     setHouseholds((prev) =>
       prev.map((hh) => (hh.id === householdId ? { ...hh, chores: [item, ...hh.chores] } : hh))
     );
     if (!currentUser.isDemo && sbUser) {
-      const { error } = await upsertHouseholdChoreInDb(householdId, sbUser.id, chore);
-      if (error) setSyncBannerError(error);
+      const { error } = await upsertHouseholdChoreInDb(householdId, sbUser.id, {
+        ...chore,
+        id: choreId,
+      });
+      if (error) {
+        setSyncBannerError(error);
+        setHouseholds(prevHouseholds);
+      }
     }
   };
 
@@ -1724,6 +1824,7 @@ export default function App() {
     choreId: string,
     nextStatus: 'pending' | 'completed'
   ) => {
+    const prevHouseholds = households;
     setHouseholds((prev) =>
       prev.map((hh) =>
         hh.id === householdId
@@ -1736,7 +1837,10 @@ export default function App() {
     );
     if (!currentUser.isDemo && sbUser) {
       const { error } = await toggleHouseholdChoreStatusInDb(choreId, nextStatus);
-      if (error) setSyncBannerError(error);
+      if (error) {
+        setSyncBannerError(error);
+        setHouseholds(prevHouseholds);
+      }
     }
   };
 
@@ -1744,15 +1848,26 @@ export default function App() {
     householdId: string,
     item: Omit<HouseholdGroceryItem, 'id'>
   ) => {
-    const created: HouseholdGroceryItem = { ...item, id: `gr-${Date.now()}` };
+    const groceryId =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `gr-${Date.now()}`;
+    const created: HouseholdGroceryItem = { ...item, id: groceryId };
+    const prevHouseholds = households;
     setHouseholds((prev) =>
       prev.map((hh) =>
         hh.id === householdId ? { ...hh, groceries: [created, ...hh.groceries] } : hh
       )
     );
     if (!currentUser.isDemo && sbUser) {
-      const { error } = await addHouseholdGroceryInDb(householdId, sbUser.id, item);
-      if (error) setSyncBannerError(error);
+      const { error } = await addHouseholdGroceryInDb(householdId, sbUser.id, {
+        ...item,
+        id: groceryId,
+      });
+      if (error) {
+        setSyncBannerError(error);
+        setHouseholds(prevHouseholds);
+      }
     }
   };
 
@@ -1761,6 +1876,7 @@ export default function App() {
     itemId: string,
     purchased: boolean
   ) => {
+    const prevHouseholds = households;
     setHouseholds((prev) =>
       prev.map((hh) =>
         hh.id === householdId
@@ -1773,7 +1889,10 @@ export default function App() {
     );
     if (!currentUser.isDemo && sbUser) {
       const { error } = await toggleHouseholdGroceryInDb(itemId, purchased);
-      if (error) setSyncBannerError(error);
+      if (error) {
+        setSyncBannerError(error);
+        setHouseholds(prevHouseholds);
+      }
     }
   };
 
@@ -1781,15 +1900,26 @@ export default function App() {
     householdId: string,
     item: Omit<HouseholdChecklistItem, 'id'>
   ) => {
-    const created: HouseholdChecklistItem = { ...item, id: `chk-${Date.now()}` };
+    const itemId =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `chk-${Date.now()}`;
+    const created: HouseholdChecklistItem = { ...item, id: itemId };
+    const prevHouseholds = households;
     setHouseholds((prev) =>
       prev.map((hh) =>
         hh.id === householdId ? { ...hh, checklists: [...hh.checklists, created] } : hh
       )
     );
     if (!currentUser.isDemo && sbUser) {
-      const { error } = await addHouseholdChecklistItemInDb(householdId, item);
-      if (error) setSyncBannerError(error);
+      const { error } = await addHouseholdChecklistItemInDb(householdId, {
+        ...item,
+        id: itemId,
+      });
+      if (error) {
+        setSyncBannerError(error);
+        setHouseholds(prevHouseholds);
+      }
     }
   };
 
@@ -1798,6 +1928,7 @@ export default function App() {
     itemId: string,
     completed: boolean
   ) => {
+    const prevHouseholds = households;
     setHouseholds((prev) =>
       prev.map((hh) =>
         hh.id === householdId
@@ -1812,11 +1943,15 @@ export default function App() {
     );
     if (!currentUser.isDemo && sbUser) {
       const { error } = await toggleHouseholdChecklistItemInDb(itemId, completed);
-      if (error) setSyncBannerError(error);
+      if (error) {
+        setSyncBannerError(error);
+        setHouseholds(prevHouseholds);
+      }
     }
   };
 
   const handleDeleteHouseholdExpense = async (householdId: string, expenseId: string) => {
+    const prevHouseholds = households;
     setHouseholds((prev) =>
       prev.map((hh) =>
         hh.id === householdId
@@ -1826,11 +1961,15 @@ export default function App() {
     );
     if (!currentUser.isDemo && sbUser) {
       const { error } = await deleteHouseholdExpenseInDb(expenseId);
-      if (error) setSyncBannerError(error);
+      if (error) {
+        setSyncBannerError(error);
+        setHouseholds(prevHouseholds);
+      }
     }
   };
 
   const handleDeleteHouseholdChore = async (householdId: string, choreId: string) => {
+    const prevHouseholds = households;
     setHouseholds((prev) =>
       prev.map((hh) =>
         hh.id === householdId
@@ -1840,11 +1979,15 @@ export default function App() {
     );
     if (!currentUser.isDemo && sbUser) {
       const { error } = await deleteHouseholdChoreInDb(choreId);
-      if (error) setSyncBannerError(error);
+      if (error) {
+        setSyncBannerError(error);
+        setHouseholds(prevHouseholds);
+      }
     }
   };
 
   const handleDeleteHouseholdGrocery = async (householdId: string, itemId: string) => {
+    const prevHouseholds = households;
     setHouseholds((prev) =>
       prev.map((hh) =>
         hh.id === householdId
@@ -1854,11 +1997,15 @@ export default function App() {
     );
     if (!currentUser.isDemo && sbUser) {
       const { error } = await deleteHouseholdGroceryInDb(itemId);
-      if (error) setSyncBannerError(error);
+      if (error) {
+        setSyncBannerError(error);
+        setHouseholds(prevHouseholds);
+      }
     }
   };
 
   const handleDeleteHouseholdChecklistItem = async (householdId: string, itemId: string) => {
+    const prevHouseholds = households;
     setHouseholds((prev) =>
       prev.map((hh) =>
         hh.id === householdId
@@ -1868,7 +2015,10 @@ export default function App() {
     );
     if (!currentUser.isDemo && sbUser) {
       const { error } = await deleteHouseholdChecklistItemInDb(itemId);
-      if (error) setSyncBannerError(error);
+      if (error) {
+        setSyncBannerError(error);
+        setHouseholds(prevHouseholds);
+      }
     }
   };
 
@@ -1921,17 +2071,25 @@ export default function App() {
   const handleSubmitFeedback = async (
     item: Pick<FeedbackSubmissionItem, 'category' | 'description' | 'attachmentUrl'>
   ) => {
+    const fbId =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `fb-${Date.now()}`;
     const newItem: FeedbackSubmissionItem = {
       ...item,
-      id: `fb-${Date.now()}`,
+      id: fbId,
       status: 'open',
       teamResponse: '',
       createdAt: new Date().toISOString(),
     };
+    const prevItems = feedbackItems;
     setFeedbackItems((prev) => [newItem, ...prev]);
     if (!currentUser.isDemo && sbUser) {
-      const { error } = await submitFeedbackInDb(sbUser.id, item);
-      if (error) setSyncBannerError(error);
+      const { error } = await submitFeedbackInDb(sbUser.id, { ...item, id: fbId });
+      if (error) {
+        setSyncBannerError(error);
+        setFeedbackItems(prevItems);
+      }
     }
   };
 
@@ -1978,16 +2136,25 @@ export default function App() {
   };
 
   const handleRequestDataDeletion = async () => {
-    const reqEntry: DataRequestItem = {
-      id: `dr-${Date.now()}`,
-      requestType: 'deletion',
-      notes: currentUser.isDemo ? 'Demo deletion request simulated' : 'Account deleted',
-      status: 'completed',
-      createdAt: new Date().toISOString(),
-    };
-    setDataRequests((prev) => [reqEntry, ...prev]);
-    if (!currentUser.isDemo && sbUser) {
-      await submitDataRequestInDb(sbUser.id, 'deletion', reqEntry.notes);
+    if (currentUser.isDemo) {
+      const reqEntry: DataRequestItem = {
+        id: `dr-${Date.now()}`,
+        requestType: 'deletion',
+        notes: 'Demo deletion request simulated',
+        status: 'completed',
+        createdAt: new Date().toISOString(),
+      };
+      setDataRequests((prev) => [reqEntry, ...prev]);
+      return;
+    }
+
+    if (sbUser) {
+      const { error: delErr } = await deleteCurrentAccount();
+      if (delErr) {
+        setSyncBannerError(delErr);
+        return;
+      }
+      resetWorkspaceSession('welcome');
     }
   };
 
@@ -2826,8 +2993,11 @@ export default function App() {
             actorRole={actorRole}
             dataRequests={dataRequests}
             blockedUsers={blockedIds.map((bid) => {
+              const candidatePool = currentUser.isDemo
+                ? [...liveCandidates, ...SEED_CANDIDATES]
+                : liveCandidates;
               const found =
-                [...liveCandidates, ...SEED_CANDIDATES].find((p) => p.id === bid) ||
+                candidatePool.find((p) => p.id === bid) ||
                 chatThreads.find((t) => t.profile.id === bid)?.profile ||
                 connectionRequests.find((r) => r.profile.id === bid)?.profile;
               return { id: bid, name: found?.displayName || `Member (${bid.slice(0, 6)})` };
@@ -2997,8 +3167,11 @@ export default function App() {
         candidates={compareIds
           .filter((cid) => !blockedIds.includes(cid))
           .map((cid) => {
+            const candidatePool = currentUser.isDemo
+              ? [...liveCandidates, ...SEED_CANDIDATES]
+              : liveCandidates;
             const prof =
-              [...liveCandidates, ...SEED_CANDIDATES].find((p) => p.id === cid) ||
+              candidatePool.find((p) => p.id === cid) ||
               (() => {
                 const post = [...userListings, ...liveActiveListings].find((l) => l.id === cid);
                 if (!post) return undefined;

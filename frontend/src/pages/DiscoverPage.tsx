@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   MapPin,
   Users,
@@ -153,6 +153,12 @@ export function DiscoverPage({
   const [localViewMode, setLocalViewMode] = useState<'list' | 'swipe' | 'map'>('list');
   const search = searchQuery ?? localSearch;
   const setSearch = onSearchChange ?? setLocalSearch;
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 220);
+    return () => clearTimeout(timer);
+  }, [search]);
   const tab = activeTab ?? localTab;
   const setTab = onTabChange ?? setLocalTab;
   const viewMode = activeViewMode ?? localViewMode;
@@ -461,8 +467,8 @@ export function DiscoverPage({
       });
     }
 
-    if (search.trim()) {
-      const q = search.toLowerCase();
+    if (debouncedSearch.trim()) {
+      const q = debouncedSearch.toLowerCase();
       list = list.filter(
         (c) =>
           c.profile.displayName.toLowerCase().includes(q) ||
@@ -510,7 +516,7 @@ export function DiscoverPage({
     nonSmokingFilter,
     verifiedOnlyFilter,
     homeCategory,
-    search,
+    debouncedSearch,
     sortBy,
     currentUser.city,
   ]);
@@ -541,8 +547,8 @@ export function DiscoverPage({
     if (tab !== 'events' && tab !== 'all') return [];
     let list = activeEventsList;
     if (cityFilter !== 'all') list = list.filter((e) => e.city === cityFilter);
-    if (search.trim()) {
-      const q = search.toLowerCase();
+    if (debouncedSearch.trim()) {
+      const q = debouncedSearch.toLowerCase();
       list = list.filter(
         (e) =>
           e.title.toLowerCase().includes(q) ||
@@ -552,7 +558,7 @@ export function DiscoverPage({
       );
     }
     return list;
-  }, [activeEventsList, tab, cityFilter, search]);
+  }, [activeEventsList, tab, cityFilter, debouncedSearch]);
 
   const cities = useMemo(() => {
     const all = [

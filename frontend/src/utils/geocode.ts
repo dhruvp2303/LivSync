@@ -86,9 +86,13 @@ export async function geocodeLocalityNominatim(
     }
   }
   try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
     const resp = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`
+      `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`,
+      { signal: controller.signal }
     );
+    clearTimeout(timeoutId);
     if (!resp.ok) return null;
     const data = (await resp.json()) as { lat: string; lon: string; display_name: string }[];
     if (data && data[0]) {

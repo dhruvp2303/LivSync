@@ -224,7 +224,9 @@ export async function fetchLiveCandidatesFromDb(
       .from('profiles')
       .select('*')
       .neq('id', currentUserId)
-      .eq('is_visible', true);
+      .eq('is_visible', true)
+      .order('updated_at', { ascending: false })
+      .limit(100);
 
     if (profErr) return { profiles: [], error: profErr.message };
     if (!dbProfiles || dbProfiles.length === 0) return { profiles: [], error: null };
@@ -257,7 +259,9 @@ export async function fetchLiveListingsFromDb(
     const { data, error } = await supabase
       .from('listings')
       .select('*')
-      .order('created_at', { ascending: false });
+      .or(`status.eq.active,user_id.eq.${currentUserId}`)
+      .order('created_at', { ascending: false })
+      .limit(100);
 
     if (error) return { listings: [], allActiveListings: [], error: error.message };
 
@@ -618,8 +622,12 @@ export async function fetchLivingGroupsFromDb(
     const { data: groups } = await supabase
       .from('living_groups')
       .select('*')
-      .order('created_at', { ascending: false });
-    const { data: members } = await supabase.from('living_group_members').select('*');
+      .order('created_at', { ascending: false })
+      .limit(50);
+    const groupIds = (groups || []).map((g) => g.id as string);
+    const { data: members } = groupIds.length
+      ? await supabase.from('living_group_members').select('*').in('group_id', groupIds)
+      : { data: [] };
 
     const joinedIds = (members || [])
       .filter((m) => m.user_id === userId)
@@ -717,8 +725,12 @@ export async function fetchEventsFromDb(
     const { data: events } = await supabase
       .from('community_events')
       .select('*')
-      .order('created_at', { ascending: false });
-    const { data: rsvps } = await supabase.from('event_rsvps').select('*');
+      .order('created_at', { ascending: false })
+      .limit(50);
+    const eventIds = (events || []).map((e) => e.id as string);
+    const { data: rsvps } = eventIds.length
+      ? await supabase.from('event_rsvps').select('*').in('event_id', eventIds)
+      : { data: [] };
 
     const rsvpIds = (rsvps || [])
       .filter((r) => r.user_id === userId)
@@ -874,18 +886,6 @@ export async function submitVerificationInDb(
       status: 'pending',
     });
     if (error) return { error: error.message };
-
-    if (req.entityType === 'profile') {
-      await supabase
-        .from('profiles')
-        .update({ verification_status: 'pending', verification_level: req.verificationType })
-        .eq('id', userId);
-    } else {
-      await supabase
-        .from('listings')
-        .update({ verification_status: 'pending', verification_level: req.verificationType })
-        .eq('id', req.targetId);
-    }
     return { error: null };
   } catch (err) {
     return { error: err instanceof Error ? err.message : 'Unable to submit verification.' };
@@ -1138,10 +1138,10 @@ export async function fetchCommunityPostsFromDb(
   try {
     const [{ data: posts }, { data: likes }, { data: saves }, { data: comments }, { data: polls }] =
       await Promise.all([
-        supabase.from('community_posts').select('*').order('created_at', { ascending: false }),
-        supabase.from('community_post_likes').select('post_id, user_id'),
+        supabase.from('community_posts').select('*').order('created_at', { ascending: false }).limit(50),
+        supabase.from('community_post_likes').select('post_id, user_id').limit(500),
         supabase.from('community_post_saves').select('post_id, user_id').eq('user_id', currentUserId),
-        supabase.from('community_comments').select('*').order('created_at', { ascending: true }),
+        supabase.from('community_comments').select('*').order('created_at', { ascending: true }).limit(500),
         supabase.from('community_polls').select('*'),
       ]);
 
@@ -1657,10 +1657,11 @@ export async function addHouseholdMemberInDb(
 export async function createHouseholdAnnouncementInDb(
   householdId: string,
   authorId: string,
-  payload: { title: string; body: string; eventDate?: string }
+  payload: { id?: string; title: string; body: string; eventDate?: string }
 ): Promise<{ error: string | null }> {
   try {
     const { error } = await supabase.from('household_announcements').insert({
+      ...(payload.id ? { id: payload.id } : {}),
       household_id: householdId,
       author_id: authorId,
       title: payload.title,
@@ -1737,10 +1738,11 @@ export async function toggleExpenseSplitSettledInDb(
 export async function upsertHouseholdChoreInDb(
   householdId: string,
   createdBy: string,
-  chore: Omit<HouseholdChore, 'id'>
+  chore: Omit<HouseholdChore, 'id'> & { id?: string }
 ): Promise<{ error: string | null }> {
   try {
     const { error } = await supabase.from('household_chores').insert({
+      ...(chore.id ? { id: chore.id } : {}),
       household_id: householdId,
       created_by: createdBy,
       title: chore.title,
@@ -1771,10 +1773,11 @@ export async function toggleHouseholdChoreStatusInDb(
 export async function addHouseholdGroceryInDb(
   householdId: string,
   addedBy: string,
-  item: Omit<HouseholdGroceryItem, 'id'>
+  item: Omit<HouseholdGroceryItem, 'id'> & { id?: string }
 ): Promise<{ error: string | null }> {
   try {
     const { error } = await supabase.from('household_groceries').insert({
+      ...(item.id ? { id: item.id } : {}),
       household_id: householdId,
       added_by: addedBy,
       name: item.name,
@@ -1806,10 +1809,11 @@ export async function toggleHouseholdGroceryInDb(
 
 export async function addHouseholdChecklistItemInDb(
   householdId: string,
-  item: Omit<HouseholdChecklistItem, 'id'>
+  item: Omit<HouseholdChecklistItem, 'id'> & { id?: string }
 ): Promise<{ error: string | null }> {
   try {
     const { error } = await supabase.from('household_checklists').insert({
+      ...(item.id ? { id: item.id } : {}),
       household_id: householdId,
       checklist_type: item.checklistType,
       title: item.title,
@@ -1926,7 +1930,8 @@ export async function fetchModerationReportsFromDb(): Promise<SafetyReport[]> {
     const { data } = await supabase
       .from('reports')
       .select('*')
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(100);
     return (data || []).map((r) => ({
       id: r.id as string,
       targetType: r.target_type as SafetyReport['targetType'],
@@ -2007,7 +2012,9 @@ export async function fetchListingPerformanceFromDb(
     const { data } = await supabase
       .from('listing_analytics_events')
       .select('listing_id, event_type')
-      .eq('owner_id', ownerId);
+      .eq('owner_id', ownerId)
+      .order('created_at', { ascending: false })
+      .limit(1000);
     const map = new Map<string, ListingPerformanceMetric>();
     (data || []).forEach((row) => {
       const lid = row.listing_id as string;
@@ -2062,10 +2069,13 @@ export async function fetchFeedbackFromDb(userId: string): Promise<FeedbackSubmi
 
 export async function submitFeedbackInDb(
   userId: string,
-  item: Pick<FeedbackSubmissionItem, 'category' | 'description' | 'attachmentUrl'>
+  item: Pick<FeedbackSubmissionItem, 'category' | 'description' | 'attachmentUrl'> & {
+    id?: string;
+  }
 ): Promise<{ error: string | null }> {
   try {
     const { error } = await supabase.from('feedback_submissions').insert({
+      ...(item.id ? { id: item.id } : {}),
       user_id: userId,
       category: item.category,
       description: item.description,
@@ -2155,21 +2165,18 @@ export async function fetchSubscriptionFromDb(userId: string): Promise<Subscript
 }
 
 export async function updateSubscriptionInDb(
-  userId: string,
+  _userId: string,
   sub: SubscriptionRecord
 ): Promise<{ error: string | null }> {
   try {
-    const { error } = await supabase.from('subscriptions').upsert({
-      user_id: userId,
-      plan_id: sub.planId,
-      status: sub.status,
-      billing_cycle: sub.billingCycle,
-      provider: sub.provider,
-      renews_at: sub.renewsAt ?? null,
-      cancel_at_period_end: sub.cancelAtPeriodEnd,
-      updated_at: new Date().toISOString(),
-    });
-    return { error: error ? error.message : null };
+    if (sub.status === 'cancelled' || sub.cancelAtPeriodEnd) {
+      const { error } = await supabase.rpc('cancel_my_subscription');
+      return { error: error ? error.message : null };
+    }
+    return {
+      error:
+        'Paid subscription upgrades require verified server-side billing checkout.',
+    };
   } catch (err) {
     return { error: err instanceof Error ? err.message : 'Unable to update subscription.' };
   }

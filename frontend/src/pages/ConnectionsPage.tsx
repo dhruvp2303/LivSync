@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import {
   ChevronLeft,
   Phone,
@@ -58,6 +58,7 @@ export function ConnectionsPage({
   const [draft, setDraft] = useState('');
   const [chatSearch, setChatSearch] = useState('');
   const [showQuickActions, setShowQuickActions] = useState(false);
+  const [sending, setSending] = useState(false);
   const [callBanner, setCallBanner] = useState<'audio' | 'video' | null>(null);
   const [uploadError, setUploadError] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -88,12 +89,18 @@ export function ConnectionsPage({
   );
   const connectedRequests = requests.filter((r) => r.status === 'accepted');
 
-  const handleSend = (e?: React.FormEvent) => {
+  const handleSend = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (!draft.trim() || !activeThread) return;
-    onSendMessage(activeThread.profile.id, draft.trim());
+    if (sending || !draft.trim() || !activeThread) return;
+    const textToSend = draft.trim();
+    setSending(true);
     setDraft('');
     setShowQuickActions(false);
+    try {
+      await onSendMessage(activeThread.profile.id, textToSend);
+    } finally {
+      setSending(false);
+    }
   };
 
   const handleImageAttach = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -157,7 +164,7 @@ export function ConnectionsPage({
                   ? 'bg-[#FFF1F3] text-[#FF385C]'
                   : 'hover:bg-[#F7F7F7] hover:text-[#222222]'
               }`}
-              title="Voice call"
+              title="Request voice call"
             >
               <Phone className="w-4 h-4" />
             </button>
@@ -169,7 +176,7 @@ export function ConnectionsPage({
                   ? 'bg-[#FFF1F3] text-[#FF385C]'
                   : 'hover:bg-[#F7F7F7] hover:text-[#222222]'
               }`}
-              title="Video tour"
+              title="Request video flat tour"
             >
               <Video className="w-4 h-4" />
             </button>
@@ -330,7 +337,7 @@ export function ConnectionsPage({
           />
           <button
             type="submit"
-            disabled={!draft.trim()}
+            disabled={sending || !draft.trim()}
             className="w-9 h-9 rounded-full bg-[#FF385C] hover:bg-[#E00B41] disabled:opacity-40 text-white flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(255,56,92,0.28)] transition"
             aria-label="Send"
           >
