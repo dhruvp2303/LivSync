@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, lazy, Suspense } from 'react';
 import {
   MapPin,
   Users,
@@ -32,9 +32,12 @@ import {
 } from '@/utils/matchingPhase3';
 import { parseNaturalLanguageSearch } from '@/utils/aiPhase6';
 import { Avatar } from '@/components/ui/Avatar';
-import { RealMapView } from '@/components/map/RealMapView';
 import { SwipeDeck } from '@/components/discovery/SwipeDeck';
 import { DailySuggestionsStrip } from '@/components/discovery/DailySuggestionsStrip';
+
+const RealMapView = lazy(() =>
+  import('@/components/map/RealMapView').then((m) => ({ default: m.RealMapView }))
+);
 import { ListingCard } from '@/components/discovery/ListingCard';
 import { HomeHeroSearch, type SearchPanelMode } from '@/components/home/HomeHeroSearch';
 import { HomeCategoryStrip, type HomeCategoryId } from '@/components/home/HomeCategoryStrip';
@@ -1015,14 +1018,16 @@ export function DiscoverPage({
       ) : viewMode === 'map' ? (
         <div className="px-4 sm:px-6 mt-2 relative z-10">
           <div className="relative z-0 h-[540px] sm:h-[580px] rounded-[28px] overflow-hidden shadow-[0_12px_32px_rgba(24,22,20,0.08)] bg-[#EEEDE9]">
-            <RealMapView
-              candidates={filteredCandidates}
-              selectedId={activeMapCandidate?.profile.id || null}
-              onSelectPin={(id) => {
-                setSelectedMapId(id);
-                setShowMapSheet(true);
-              }}
-            />
+            <Suspense fallback={<div className="w-full h-full bg-[#F8FAFC] animate-pulse" />}>
+              <RealMapView
+                candidates={filteredCandidates}
+                selectedId={activeMapCandidate?.profile.id || null}
+                onSelectPin={(id) => {
+                  setSelectedMapId(id);
+                  setShowMapSheet(true);
+                }}
+              />
+            </Suspense>
 
             {showMapSheet && filteredCandidates.length > 0 && (
               <div className="absolute inset-x-0 bottom-0 bg-white rounded-t-[28px] shadow-[0_-10px_30px_rgba(24,22,20,0.12)] max-h-[45%] flex flex-col z-[450] animate-fade-in">
@@ -1326,15 +1331,17 @@ export function DiscoverPage({
 
             {splitMap && tab !== 'events' && (
               <div className="hidden lg:block lg:col-span-5 sticky top-28 h-[600px] rounded-2xl overflow-hidden border border-[#E2E8F0] shadow-[0_6px_24px_rgba(15,23,42,0.08)]">
-                <RealMapView
-                  candidates={filteredCandidates}
-                  selectedId={activeMapCandidate?.profile.id || null}
-                  onSelectPin={(id) => {
-                    setSelectedMapId(id);
-                    const match = filteredCandidates.find((c) => c.profile.id === id);
-                    if (match) onViewProfile(match);
-                  }}
-                />
+                <Suspense fallback={<div className="w-full h-full bg-[#F8FAFC] animate-pulse" />}>
+                  <RealMapView
+                    candidates={filteredCandidates}
+                    selectedId={activeMapCandidate?.profile.id || null}
+                    onSelectPin={(id) => {
+                      setSelectedMapId(id);
+                      const match = filteredCandidates.find((c) => c.profile.id === id);
+                      if (match) onViewProfile(match);
+                    }}
+                  />
+                </Suspense>
               </div>
             )}
           </div>

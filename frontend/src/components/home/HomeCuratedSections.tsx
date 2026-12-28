@@ -1,4 +1,4 @@
-﻿import {
+import {
   ArrowRight,
   CheckCircle2,
   Compass,
@@ -389,9 +389,16 @@ export function HomeCuratedSections({
             )}
           </div>
         </div>
-        <div className="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+        <div className="pt-4 border-t border-slate-800 flex flex-col sm:flex-row flex-wrap items-start sm:items-center justify-between gap-3 text-[11px] text-slate-400">
           <span>© {new Date().getFullYear()} LivSync. All rights reserved.</span>
-          <span>Privacy-first maps · Transparent rent breakdown</span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <a href="#privacy" className="hover:text-white transition">Privacy Policy</a>
+            <a href="#cookies" className="hover:text-white transition">Cookie Notice</a>
+            <a href="#terms" className="hover:text-white transition">Terms</a>
+            <a href="#safety" className="hover:text-white transition">Safety</a>
+            <a href="#deletion" className="hover:text-white transition">Data &amp; Deletion</a>
+            <a href="#contact" className="hover:text-white transition">Grievance &amp; Contact</a>
+          </div>
         </div>
       </footer>
     </div>

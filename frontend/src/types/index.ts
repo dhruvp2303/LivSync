@@ -244,17 +244,42 @@ export interface VerificationRequestItem {
 }
 
 // ── Chat & Connections ───────────────────────────────────────
+export type MessageDeliveryStatus = 'sending' | 'sent' | 'delivered' | 'read' | 'failed';
+
 export interface ChatMessage {
   id: string;
+  clientMessageId?: string;
   sender: 'me' | 'them';
   text: string;
   time: string;
+  createdAt?: string;
+  deliveredAt?: string | null;
+  readAt?: string | null;
+  status?: MessageDeliveryStatus;
   imageUrl?: string;
+  attachmentType?: 'image' | 'audio' | 'video';
+  attachmentMime?: string;
+  attachmentSize?: number;
+  isEncrypted?: boolean;
+  decryptionError?: string;
+  encryptedAttachmentMeta?: {
+    keyB64: string;
+    ivB64: string;
+    mime: string;
+    size: number;
+  };
 }
 
 export interface ChatThread {
+  conversationId?: string;
   profile: UserProfile;
   online: boolean;
+  lastSeenAt?: string | null;
+  unreadCount?: number;
+  hasOlderMessages?: boolean;
+  e2eeEnabled?: boolean;
+  peerKeyFingerprint?: string | null;
+  peerKeyChanged?: boolean;
   messages: ChatMessage[];
 }
 

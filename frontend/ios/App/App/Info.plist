@@ -45,6 +45,14 @@
 	</dict>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
+	<key>NSCameraUsageDescription</key>
+	<string>LivSync uses your camera for optional video flat tours and video calls with matched roommates.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>LivSync uses your microphone for voice and video calls with matched roommates.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>LivSync uses your approximate location only when you tap Detect my location to suggest your city.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>LivSync accesses your photo library only when you choose photos to upload to your profile, listing, or chat.</string>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>

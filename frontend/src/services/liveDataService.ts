@@ -1,6 +1,16 @@
 import { supabase } from '@/lib/supabase';
+import {
+  deriveConversationAesKey,
+  decryptE2eePayload,
+  encryptE2eePayload,
+  getOrCreateDeviceIdentity,
+  rotateDeviceIdentity,
+  type E2eeEncryptionMeta,
+} from '@/utils/e2eeCrypto';
+import { createClientMessageId } from '@/utils/offlineMessageQueue';
 import type {
   AdminAuditLogEntry,
+  ChatMessage,
   ChatThread,
   CleanlinessLevel,
   CommunityEvent,
@@ -36,11 +46,14 @@ import type {
 
 export interface AppNotification {
   id: string;
+  type?: string;
   title: string;
   body: string;
   linkPage: 'discover' | 'connections' | 'groups' | 'saved' | 'profile';
   isRead: boolean;
   createdAt: string;
+  expiresAt?: string | null;
+  deepLinkParams?: Record<string, unknown>;
 }
 
 export function mapDbToUserProfile(
@@ -226,6 +239,7 @@ export async function fetchLiveCandidatesFromDb(
       .neq('id', currentUserId)
       .eq('is_visible', true)
       .order('updated_at', { ascending: false })
+      .order('id', { ascending: false })
       .limit(100);
 
     if (profErr) return { profiles: [], error: profErr.message };
@@ -261,6 +275,7 @@ export async function fetchLiveListingsFromDb(
       .select('*')
       .or(`status.eq.active,user_id.eq.${currentUserId}`)
       .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
       .limit(100);
 
     if (error) return { listings: [], allActiveListings: [], error: error.message };
@@ -471,12 +486,43 @@ export async function fetchRequestsFromDb(
   }
 }
 
+export async function enforceRateLimit(
+  action: string,
+  maxRequests = 30,
+  windowSeconds = 60
+): Promise<{ allowed: boolean; error: string | null }> {
+  try {
+    const { data, error } = await supabase.rpc('check_rate_limit', {
+      p_action: action,
+      p_max_requests: maxRequests,
+      p_window_seconds: windowSeconds,
+    });
+    if (error) {
+      // Gracefully allow if the rate-limit RPC is not yet deployed on the Supabase instance.
+      return { allowed: true, error: null };
+    }
+    const row = Array.isArray(data) ? data[0] : data;
+    if (row && row.allowed === false) {
+      const retry = Number(row.retry_after_seconds) || windowSeconds;
+      return {
+        allowed: false,
+        error: `Too many requests. Please wait ${retry} seconds before trying again.`,
+      };
+    }
+    return { allowed: true, error: null };
+  } catch {
+    return { allowed: true, error: null };
+  }
+}
+
 export async function sendRequestInDb(
   senderId: string,
   recipientId: string,
   message: string
 ): Promise<{ id: string | null; error: string | null }> {
   try {
+    const rl = await enforceRateLimit('connection_request', 20, 60);
+    if (!rl.allowed) return { id: null, error: rl.error };
     const { data, error } = await supabase
       .from('roommate_requests')
       .upsert(
@@ -523,9 +569,176 @@ export async function deleteRequestInDb(requestId: string): Promise<{ error: str
   }
 }
 
+export interface PeerDeviceKeyInfo {
+  deviceId: string;
+  keyVersion: number;
+  publicKeyJwk: JsonWebKey;
+  fingerprint: string;
+}
+
+export async function ensurePublishedDeviceKey(userId: string): Promise<{
+  deviceId: string;
+  keyVersion: number;
+  fingerprint: string;
+} | null> {
+  try {
+    const { identity } = await getOrCreateDeviceIdentity(userId);
+    const { error } = await supabase.from('user_device_keys').upsert(
+      {
+        user_id: userId,
+        device_id: identity.deviceId,
+        key_version: identity.keyVersion,
+        public_key_jwk: identity.publicKeyJwk,
+        fingerprint: identity.fingerprint,
+        is_active: true,
+      },
+      { onConflict: 'user_id,device_id,key_version' }
+    );
+    if (error) return null;
+    return {
+      deviceId: identity.deviceId,
+      keyVersion: identity.keyVersion,
+      fingerprint: identity.fingerprint,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function rotateAndPublishDeviceKey(userId: string): Promise<{
+  deviceId: string;
+  keyVersion: number;
+  fingerprint: string;
+} | null> {
+  try {
+    await supabase
+      .from('user_device_keys')
+      .update({ is_active: false, rotated_at: new Date().toISOString() })
+      .eq('user_id', userId)
+      .eq('is_active', true);
+
+    const identity = await rotateDeviceIdentity(userId);
+    const { error } = await supabase.from('user_device_keys').insert({
+      user_id: userId,
+      device_id: identity.deviceId,
+      key_version: identity.keyVersion,
+      public_key_jwk: identity.publicKeyJwk,
+      fingerprint: identity.fingerprint,
+      is_active: true,
+    });
+    if (error) return null;
+    return {
+      deviceId: identity.deviceId,
+      keyVersion: identity.keyVersion,
+      fingerprint: identity.fingerprint,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchPeerActiveDeviceKey(peerId: string): Promise<PeerDeviceKeyInfo | null> {
+  try {
+    const { data, error } = await supabase
+      .from('user_device_keys')
+      .select('device_id, key_version, public_key_jwk, fingerprint')
+      .eq('user_id', peerId)
+      .eq('is_active', true)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error || !data) return null;
+    return {
+      deviceId: data.device_id as string,
+      keyVersion: Number(data.key_version || 1),
+      publicKeyJwk: data.public_key_jwk as JsonWebKey,
+      fingerprint: data.fingerprint as string,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function decodeDbMessageRow(
+  m: Record<string, unknown>,
+  userId: string,
+  otherId: string,
+  myIdentity: Awaited<ReturnType<typeof getOrCreateDeviceIdentity>>['identity'] | null,
+  peerPublicJwk: JsonWebKey | null
+): Promise<ChatMessage> {
+  const isMe = m.sender_id === userId;
+  const createdAt = (m.created_at as string) || new Date().toISOString();
+  const deliveredAt = (m.delivered_at as string) || null;
+  const readAt = (m.read_at as string) || null;
+  const clientMessageId = (m.client_message_id as string) || undefined;
+  const meta = (m.encryption_meta as E2eeEncryptionMeta | null) || null;
+  const ciphertext = (m.ciphertext as string | null) || null;
+
+  let text = (m.body as string) || '';
+  let isEncrypted = false;
+  let decryptionError: string | undefined;
+  let encryptedAttachmentMeta: ChatMessage['encryptedAttachmentMeta'];
+
+  if (ciphertext && meta?.iv) {
+    isEncrypted = true;
+    const keyJwkForPeer = isMe ? peerPublicJwk : meta.senderPublicJwk || peerPublicJwk;
+    if (myIdentity && keyJwkForPeer) {
+      try {
+        const [p1, p2] = userId < otherId ? [userId, otherId] : [otherId, userId];
+        const scope = `${p1}:${p2}`;
+        const aesKey = await deriveConversationAesKey(myIdentity.privateKey, keyJwkForPeer, scope);
+        const aad = `${scope}:${m.sender_id as string}:${clientMessageId || ''}`;
+        const plainJson = await decryptE2eePayload(aesKey, ciphertext, meta.iv, aad);
+        try {
+          const parsed = JSON.parse(plainJson) as {
+            text?: string;
+            encryptedAttachment?: ChatMessage['encryptedAttachmentMeta'];
+          };
+          text = parsed.text ?? plainJson;
+          if (parsed.encryptedAttachment) {
+            encryptedAttachmentMeta = parsed.encryptedAttachment;
+          }
+        } catch {
+          text = plainJson;
+        }
+      } catch {
+        text = 'Encrypted message (unable to decrypt on this device — key rotated or missing)';
+        decryptionError = 'key_mismatch';
+      }
+    } else {
+      text = 'Encrypted message (device key required to decrypt)';
+      decryptionError = 'missing_key';
+    }
+  }
+
+  return {
+    id: m.id as string,
+    clientMessageId,
+    sender: isMe ? 'me' : 'them',
+    text,
+    imageUrl: (m.image_url as string) || undefined,
+    attachmentType: (m.attachment_type as ChatMessage['attachmentType']) || undefined,
+    attachmentMime: (m.attachment_mime as string) || undefined,
+    attachmentSize: typeof m.attachment_size === 'number' ? m.attachment_size : undefined,
+    createdAt,
+    deliveredAt,
+    readAt,
+    status: isMe ? (readAt ? 'read' : deliveredAt ? 'delivered' : 'sent') : undefined,
+    isEncrypted,
+    decryptionError,
+    encryptedAttachmentMeta,
+    time: new Date(createdAt).toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+  };
+}
+
 export async function fetchChatThreadsFromDb(
   userId: string,
-  knownProfiles: UserProfile[]
+  knownProfiles: UserProfile[],
+  pageSize = 40
 ): Promise<ChatThread[]> {
   try {
     const { data: convs, error } = await supabase
@@ -536,18 +749,40 @@ export async function fetchChatThreadsFromDb(
 
     if (error || !convs || convs.length === 0) return [];
 
+    const visibleConvs = convs.filter((c) => {
+      if (c.participant_one === userId && c.deleted_by_p1_at) {
+        return new Date(c.last_message_at as string) > new Date(c.deleted_by_p1_at as string);
+      }
+      if (c.participant_two === userId && c.deleted_by_p2_at) {
+        return new Date(c.last_message_at as string) > new Date(c.deleted_by_p2_at as string);
+      }
+      return true;
+    });
+
+    if (visibleConvs.length === 0) return [];
+
     const profileMap = new Map(knownProfiles.map((p) => [p.id, p]));
-    const convIds = convs.map((c) => c.id as string);
-    const { data: msgs } = await supabase
-      .from('messages')
-      .select('*')
-      .in('conversation_id', convIds)
-      .order('created_at', { ascending: true });
+    const convIds = visibleConvs.map((c) => c.id as string);
+    const otherIds = visibleConvs.map(
+      (c) => (c.participant_one === userId ? c.participant_two : c.participant_one) as string
+    );
 
-    const missingIds = convs
-      .map((c) => (c.participant_one === userId ? c.participant_two : c.participant_one) as string)
-      .filter((id) => !profileMap.has(id));
+    const [{ data: msgs }, { data: peerKeys }] = await Promise.all([
+      supabase
+        .from('messages')
+        .select('*')
+        .in('conversation_id', convIds)
+        .is('deleted_at', null)
+        .order('created_at', { ascending: true }),
+      supabase
+        .from('user_device_keys')
+        .select('user_id, device_id, key_version, public_key_jwk, fingerprint')
+        .in('user_id', otherIds)
+        .eq('is_active', true)
+        .order('created_at', { ascending: false }),
+    ]);
 
+    const missingIds = otherIds.filter((id) => !profileMap.has(id));
     if (missingIds.length > 0) {
       const { data: extraProfs } = await supabase.from('profiles').select('*').in('id', missingIds);
       (extraProfs || []).forEach((p: Profile) =>
@@ -555,32 +790,113 @@ export async function fetchChatThreadsFromDb(
       );
     }
 
-    return convs
-      .map((c) => {
+    const peerKeyMap = new Map<string, PeerDeviceKeyInfo>();
+    (peerKeys || []).forEach((k) => {
+      const uid = k.user_id as string;
+      if (!peerKeyMap.has(uid)) {
+        peerKeyMap.set(uid, {
+          deviceId: k.device_id as string,
+          keyVersion: Number(k.key_version || 1),
+          publicKeyJwk: k.public_key_jwk as JsonWebKey,
+          fingerprint: k.fingerprint as string,
+        });
+      }
+    });
+
+    let myIdentity: Awaited<ReturnType<typeof getOrCreateDeviceIdentity>>['identity'] | null = null;
+    try {
+      const res = await getOrCreateDeviceIdentity(userId);
+      myIdentity = res.identity;
+    } catch {
+      myIdentity = null;
+    }
+
+    const threads = await Promise.all(
+      visibleConvs.map(async (c) => {
         const otherId = (c.participant_one === userId ? c.participant_two : c.participant_one) as string;
         const prof = profileMap.get(otherId);
         if (!prof) return null;
-        const threadMsgs = (msgs || [])
-          .filter((m) => m.conversation_id === c.id)
-          .map((m) => ({
-            id: m.id as string,
-            sender: m.sender_id === userId ? ('me' as const) : ('them' as const),
-            text: (m.body as string) || '',
-            imageUrl: (m.image_url as string) || undefined,
-            time: new Date(m.created_at as string).toLocaleTimeString([], {
-              hour: '2-digit',
-              minute: '2-digit',
-            }),
-          }));
+
+        const convMsgsRaw = (msgs || []).filter((m) => m.conversation_id === c.id);
+        const hasOlderMessages = convMsgsRaw.length > pageSize;
+        const recentRaw = hasOlderMessages ? convMsgsRaw.slice(-pageSize) : convMsgsRaw;
+        const peerKey = peerKeyMap.get(otherId) || null;
+
+        const threadMsgs = await Promise.all(
+          recentRaw.map((m) =>
+            decodeDbMessageRow(
+              m as Record<string, unknown>,
+              userId,
+              otherId,
+              myIdentity,
+              peerKey?.publicKeyJwk ?? null
+            )
+          )
+        );
+
+        const unreadCount = convMsgsRaw.filter(
+          (m) => m.sender_id !== userId && !m.read_at
+        ).length;
+
         return {
+          conversationId: c.id as string,
           profile: prof,
-          online: true,
+          online: false,
+          unreadCount,
+          hasOlderMessages,
+          e2eeEnabled: Boolean(myIdentity && peerKey),
+          peerKeyFingerprint: peerKey?.fingerprint ?? null,
           messages: threadMsgs,
-        };
+        } as ChatThread;
       })
-      .filter(Boolean) as ChatThread[];
+    );
+
+    return threads.filter((t): t is ChatThread => t !== null);
   } catch {
     return [];
+  }
+}
+
+export async function fetchOlderMessagesFromDb(
+  conversationId: string,
+  userId: string,
+  peerId: string,
+  beforeCreatedAt: string,
+  limit = 30
+): Promise<{ messages: ChatMessage[]; hasMore: boolean }> {
+  try {
+    const { data, error } = await supabase
+      .from('messages')
+      .select('*')
+      .eq('conversation_id', conversationId)
+      .is('deleted_at', null)
+      .lt('created_at', beforeCreatedAt)
+      .order('created_at', { ascending: false })
+      .limit(limit + 1);
+
+    if (error || !data) return { messages: [], hasMore: false };
+
+    const hasMore = data.length > limit;
+    const pageRows = (hasMore ? data.slice(0, limit) : data).reverse();
+    const [peerKey, identityRes] = await Promise.all([
+      fetchPeerActiveDeviceKey(peerId),
+      getOrCreateDeviceIdentity(userId).catch(() => null),
+    ]);
+
+    const messages = await Promise.all(
+      pageRows.map((row) =>
+        decodeDbMessageRow(
+          row as Record<string, unknown>,
+          userId,
+          peerId,
+          identityRes?.identity ?? null,
+          peerKey?.publicKeyJwk ?? null
+        )
+      )
+    );
+    return { messages, hasMore };
+  } catch {
+    return { messages: [], hasMore: false };
   }
 }
 
@@ -588,10 +904,98 @@ export async function sendMessageInDb(
   senderId: string,
   recipientId: string,
   body: string,
-  imageUrl?: string
-): Promise<{ error: string | null }> {
+  options?: {
+    clientMessageId?: string;
+    imageUrl?: string;
+    attachmentType?: 'image' | 'audio' | 'video';
+    attachmentMime?: string;
+    attachmentSize?: number;
+    encryptedAttachmentMeta?: ChatMessage['encryptedAttachmentMeta'];
+  }
+): Promise<{
+  messageId?: string;
+  conversationId?: string;
+  createdAt?: string;
+  wasDuplicate?: boolean;
+  isEncrypted?: boolean;
+  error: string | null;
+}> {
   try {
+    const rl = await enforceRateLimit('send_message', 60, 60);
+    if (!rl.allowed) return { error: rl.error };
+
+    const clientMessageId = options?.clientMessageId || createClientMessageId();
     const [p1, p2] = senderId < recipientId ? [senderId, recipientId] : [recipientId, senderId];
+    const scope = `${p1}:${p2}`;
+
+    let bodyToStore = body;
+    let ciphertext: string | null = null;
+    let encryptionMeta: E2eeEncryptionMeta | null = null;
+
+    try {
+      const [{ identity }, peerKey] = await Promise.all([
+        getOrCreateDeviceIdentity(senderId),
+        fetchPeerActiveDeviceKey(recipientId),
+      ]);
+
+      if (peerKey) {
+        const aesKey = await deriveConversationAesKey(
+          identity.privateKey,
+          peerKey.publicKeyJwk,
+          scope
+        );
+        const aad = `${scope}:${senderId}:${clientMessageId}`;
+        const envelope = JSON.stringify({
+          text: body,
+          ...(options?.encryptedAttachmentMeta
+            ? { encryptedAttachment: options.encryptedAttachmentMeta }
+            : {}),
+        });
+        const encrypted = await encryptE2eePayload(aesKey, envelope, aad);
+        ciphertext = encrypted.ciphertextB64;
+        bodyToStore = '[Encrypted message]';
+        encryptionMeta = {
+          alg: 'ECDH-P256-HKDF-AES256GCM',
+          iv: encrypted.ivB64,
+          senderKeyVersion: identity.keyVersion,
+          recipientKeyVersion: peerKey.keyVersion,
+          senderDeviceId: identity.deviceId,
+          senderPublicJwk: identity.publicKeyJwk,
+        };
+      }
+    } catch {
+      // Fallback to TLS-only storage when E2EE keys are unavailable on peer
+    }
+
+    const { data: rpcData, error: rpcErr } = await supabase.rpc('send_message_idempotent', {
+      p_recipient_id: recipientId,
+      p_client_message_id: clientMessageId,
+      p_body: bodyToStore,
+      p_image_url: options?.imageUrl ?? null,
+      p_attachment_type: options?.attachmentType ?? null,
+      p_attachment_mime: options?.attachmentMime ?? null,
+      p_attachment_size: options?.attachmentSize ?? null,
+      p_ciphertext: ciphertext,
+      p_encryption_meta: encryptionMeta,
+    });
+
+    if (!rpcErr && rpcData) {
+      const row = Array.isArray(rpcData) ? rpcData[0] : rpcData;
+      return {
+        messageId: row?.message_id as string | undefined,
+        conversationId: row?.conversation_id as string | undefined,
+        createdAt: row?.created_at as string | undefined,
+        wasDuplicate: Boolean(row?.was_duplicate),
+        isEncrypted: Boolean(ciphertext),
+        error: null,
+      };
+    }
+
+    if (rpcErr && rpcErr.message.toLowerCase().includes('blocked')) {
+      return { error: rpcErr.message };
+    }
+
+    // Fallback if Phase 5 migration RPC is not yet pushed on Supabase
     const { data: conv, error: convErr } = await supabase
       .from('conversations')
       .upsert(
@@ -603,15 +1007,66 @@ export async function sendMessageInDb(
 
     if (convErr || !conv) return { error: convErr?.message || 'Unable to open conversation.' };
 
-    const { error: msgErr } = await supabase.from('messages').insert({
-      conversation_id: conv.id,
-      sender_id: senderId,
-      body,
-      image_url: imageUrl ?? null,
-    });
-    return { error: msgErr ? msgErr.message : null };
+    const { data: inserted, error: msgErr } = await supabase
+      .from('messages')
+      .insert({
+        conversation_id: conv.id,
+        sender_id: senderId,
+        body: bodyToStore,
+        image_url: options?.imageUrl ?? null,
+      })
+      .select('id, created_at')
+      .single();
+
+    return {
+      messageId: inserted?.id as string | undefined,
+      conversationId: conv.id as string,
+      createdAt: inserted?.created_at as string | undefined,
+      isEncrypted: false,
+      error: msgErr ? msgErr.message : null,
+    };
   } catch (err) {
     return { error: err instanceof Error ? err.message : 'Unable to send message.' };
+  }
+}
+
+export async function markConversationDeliveredInDb(conversationId: string): Promise<void> {
+  try {
+    await supabase.rpc('mark_messages_delivered', { p_conversation_id: conversationId });
+  } catch {
+    // Graceful no-op if migration pending
+  }
+}
+
+export async function markConversationReadInDb(conversationId: string): Promise<void> {
+  try {
+    await supabase.rpc('mark_messages_read', { p_conversation_id: conversationId });
+  } catch {
+    // Graceful no-op if migration pending
+  }
+}
+
+export async function deleteConversationForUserInDb(
+  conversationId: string
+): Promise<{ error: string | null }> {
+  try {
+    const { error } = await supabase.rpc('delete_conversation_for_user', {
+      p_conversation_id: conversationId,
+    });
+    return { error: error ? error.message : null };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Unable to delete conversation.' };
+  }
+}
+
+export async function updateLastSeenInDb(userId: string): Promise<void> {
+  try {
+    await supabase
+      .from('profiles')
+      .update({ last_seen_at: new Date().toISOString() })
+      .eq('id', userId);
+  } catch {
+    // Graceful no-op
   }
 }
 
@@ -791,15 +1246,21 @@ export async function fetchNotificationsFromDb(userId: string): Promise<AppNotif
       .select('*')
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
-      .limit(20);
-    return (data || []).map((n) => ({
-      id: n.id as string,
-      title: n.title as string,
-      body: (n.body as string) || '',
-      linkPage: (n.link_page as AppNotification['linkPage']) || 'discover',
-      isRead: Boolean(n.is_read),
-      createdAt: n.created_at as string,
-    }));
+      .limit(30);
+    const nowMs = Date.now();
+    return (data || [])
+      .filter((n) => !n.expires_at || new Date(n.expires_at as string).getTime() > nowMs)
+      .map((n) => ({
+        id: n.id as string,
+        type: (n.type as string) || undefined,
+        title: n.title as string,
+        body: (n.body as string) || '',
+        linkPage: (n.link_page as AppNotification['linkPage']) || 'discover',
+        isRead: Boolean(n.is_read),
+        createdAt: n.created_at as string,
+        expiresAt: (n.expires_at as string) || null,
+        deepLinkParams: (n.deep_link_params as Record<string, unknown>) || undefined,
+      }));
   } catch {
     return [];
   }
@@ -876,6 +1337,8 @@ export async function submitVerificationInDb(
   req: Omit<VerificationRequestItem, 'id' | 'status' | 'createdAt'>
 ): Promise<{ error: string | null }> {
   try {
+    const rl = await enforceRateLimit('submit_verification', 5, 300);
+    if (!rl.allowed) return { error: rl.error };
     const { error } = await supabase.from('verification_requests').insert({
       user_id: userId,
       entity_type: req.entityType,
@@ -923,6 +1386,8 @@ export async function createVisitInDb(
   visit: Omit<VisitRequest, 'id' | 'status' | 'createdAt'>
 ): Promise<{ id: string | null; error: string | null }> {
   try {
+    const rl = await enforceRateLimit('create_visit', 15, 60);
+    if (!rl.allowed) return { id: null, error: rl.error };
     const { data, error } = await supabase
       .from('visit_requests')
       .insert({
@@ -2009,6 +2474,16 @@ export async function fetchListingPerformanceFromDb(
   ownerId: string
 ): Promise<ListingPerformanceMetric[]> {
   try {
+    const { data: rpcData, error: rpcErr } = await supabase.rpc('get_my_listing_performance');
+    if (!rpcErr && Array.isArray(rpcData)) {
+      return rpcData.map((row: Record<string, unknown>) => ({
+        listingId: String(row.listing_id),
+        views: Number(row.views ?? 0),
+        saves: Number(row.saves ?? 0),
+        inquiries: Number(row.inquiries ?? 0),
+      }));
+    }
+
     const { data } = await supabase
       .from('listing_analytics_events')
       .select('listing_id, event_type')
@@ -2181,5 +2656,269 @@ export async function updateSubscriptionInDb(
     return { error: err instanceof Error ? err.message : 'Unable to update subscription.' };
   }
 }
+
+// ── Phase 6: WebRTC Call Signaling & Session Persistence ────────────────────
+
+export async function initiateCallSessionInDb(
+  calleeId: string,
+  callType: 'audio' | 'video'
+): Promise<{
+  callId: string | null;
+  conversationId: string | null;
+  status: 'ringing' | 'busy' | null;
+  startedAt: string | null;
+  error: string | null;
+}> {
+  try {
+    const rl = await enforceRateLimit('initiate_call', 20, 60);
+    if (!rl.allowed) {
+      return {
+        callId: null,
+        conversationId: null,
+        status: null,
+        startedAt: null,
+        error: rl.error,
+      };
+    }
+
+    const { data, error } = await supabase.rpc('initiate_call_session', {
+      p_callee_id: calleeId,
+      p_call_type: callType,
+    });
+
+    if (error || !data) {
+      return {
+        callId: null,
+        conversationId: null,
+        status: null,
+        startedAt: null,
+        error:
+          error?.message ||
+          'Calling service is not yet configured on the database. Run supabase db push first.',
+      };
+    }
+
+    const row = Array.isArray(data) ? data[0] : data;
+    return {
+      callId: (row?.call_id as string) || null,
+      conversationId: (row?.conversation_id as string) || null,
+      status: (row?.status as 'ringing' | 'busy') || 'ringing',
+      startedAt: (row?.started_at as string) || new Date().toISOString(),
+      error: null,
+    };
+  } catch (err) {
+    return {
+      callId: null,
+      conversationId: null,
+      status: null,
+      startedAt: null,
+      error: err instanceof Error ? err.message : 'Unable to initiate call.',
+    };
+  }
+}
+
+export async function transitionCallSessionInDb(
+  callId: string,
+  nextStatus:
+    | 'accepted'
+    | 'connecting'
+    | 'connected'
+    | 'ended'
+    | 'declined'
+    | 'busy'
+    | 'unanswered'
+    | 'failed'
+    | 'cancelled',
+  endReason?: string
+): Promise<{ status: string | null; durationSeconds: number; error: string | null }> {
+  try {
+    const { data, error } = await supabase.rpc('transition_call_session', {
+      p_call_id: callId,
+      p_next_status: nextStatus,
+      p_end_reason: endReason ?? null,
+    });
+    if (error) {
+      return { status: null, durationSeconds: 0, error: error.message };
+    }
+    const row = Array.isArray(data) ? data[0] : data;
+    return {
+      status: (row?.status as string) || nextStatus,
+      durationSeconds: Number(row?.duration_seconds || 0),
+      error: null,
+    };
+  } catch (err) {
+    return {
+      status: null,
+      durationSeconds: 0,
+      error: err instanceof Error ? err.message : 'Unable to update call state.',
+    };
+  }
+}
+
+export async function sendCallSignalInDb(
+  callId: string,
+  senderId: string,
+  signalType: 'offer' | 'answer' | 'ice-candidate' | 'renegotiate',
+  payload: Record<string, unknown>
+): Promise<{ error: string | null }> {
+  try {
+    const { error } = await supabase.from('call_signals').insert({
+      call_id: callId,
+      sender_id: senderId,
+      signal_type: signalType,
+      payload,
+    });
+    return { error: error ? error.message : null };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Unable to send WebRTC signal.' };
+  }
+}
+
+export async function fetchCallSignalsFromDb(callId: string): Promise<
+  Array<{
+    id: string;
+    senderId: string;
+    signalType: 'offer' | 'answer' | 'ice-candidate' | 'renegotiate';
+    payload: Record<string, unknown>;
+  }>
+> {
+  try {
+    const { data, error } = await supabase
+      .from('call_signals')
+      .select('id, sender_id, signal_type, payload')
+      .eq('call_id', callId)
+      .order('created_at', { ascending: true });
+
+    if (error || !data) return [];
+    return data.map((row) => ({
+      id: row.id as string,
+      senderId: row.sender_id as string,
+      signalType: row.signal_type as 'offer' | 'answer' | 'ice-candidate' | 'renegotiate',
+      payload: row.payload as Record<string, unknown>,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function sendPresenceHeartbeatInDb(
+  deviceId: string,
+  status: 'online' | 'away' | 'offline' = 'online'
+): Promise<void> {
+  try {
+    await supabase.rpc('upsert_presence_heartbeat', {
+      p_device_id: deviceId,
+      p_status: status,
+    });
+  } catch {
+    // Graceful no-op if migration pending
+  }
+}
+
+export async function fetchVisiblePresenceFromDb(
+  userIds: string[]
+): Promise<Record<string, { isOnline: boolean; lastSeenAt: string | null }>> {
+  if (userIds.length === 0) return {};
+  try {
+    const { data, error } = await supabase.rpc('fetch_visible_presence', {
+      p_user_ids: userIds,
+    });
+    if (error || !data) return {};
+    const map: Record<string, { isOnline: boolean; lastSeenAt: string | null }> = {};
+    (data as Array<{ user_id: string; is_online: boolean; last_seen_at: string | null }>).forEach(
+      (row) => {
+        map[row.user_id] = {
+          isOnline: Boolean(row.is_online),
+          lastSeenAt: row.last_seen_at ?? null,
+        };
+      }
+    );
+    return map;
+  } catch {
+    return {};
+  }
+}
+
+export async function savePresencePrivacyInDb(
+  userId: string,
+  showOnlineStatus: boolean,
+  showLastSeen: boolean
+): Promise<{ error: string | null }> {
+  try {
+    const { error } = await supabase
+      .from('profiles')
+      .update({
+        show_online_status: showOnlineStatus,
+        show_last_seen: showLastSeen,
+      })
+      .eq('id', userId);
+    return { error: error ? error.message : null };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Unable to save privacy settings.' };
+  }
+}
+
+export async function registerPushSubscriptionInDb(
+  userId: string,
+  deviceId: string,
+  platform: 'web' | 'android' | 'ios',
+  tokenOrEndpoint: string,
+  subscriptionJson?: Record<string, unknown>
+): Promise<{ error: string | null }> {
+  try {
+    const { error } = await supabase.from('push_subscriptions').upsert(
+      {
+        user_id: userId,
+        device_id: deviceId,
+        platform,
+        token_or_endpoint: tokenOrEndpoint,
+        subscription_json: subscriptionJson ?? null,
+        is_active: true,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id,device_id' }
+    );
+    return { error: error ? error.message : null };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Unable to save push subscription.' };
+  }
+}
+
+export async function fetchActiveIncomingCallsFromDb(userId: string): Promise<
+  Array<{
+    id: string;
+    conversationId: string;
+    callerId: string;
+    calleeId: string;
+    callType: 'audio' | 'video';
+    status: string;
+    startedAt: string;
+  }>
+> {
+  try {
+    const cutoff = new Date(Date.now() - 45_000).toISOString();
+    const { data, error } = await supabase
+      .from('call_sessions')
+      .select('id, conversation_id, caller_id, callee_id, call_type, status, started_at')
+      .eq('callee_id', userId)
+      .eq('status', 'ringing')
+      .gte('started_at', cutoff)
+      .order('started_at', { ascending: false });
+
+    if (error || !data) return [];
+    return data.map((row) => ({
+      id: row.id as string,
+      conversationId: row.conversation_id as string,
+      callerId: row.caller_id as string,
+      calleeId: row.callee_id as string,
+      callType: row.call_type as 'audio' | 'video',
+      status: row.status as string,
+      startedAt: row.started_at as string,
+    }));
+  } catch {
+    return [];
+  }
+}
+
 
 

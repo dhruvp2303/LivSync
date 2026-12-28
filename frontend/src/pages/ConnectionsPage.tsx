@@ -5,7 +5,7 @@ import {
   Video,
   Send,
   Plus,
-  Image as ImageIcon,
+  Paperclip,
   CheckCheck,
   MessageCircle,
   UserCheck,
@@ -17,11 +17,83 @@ import {
   Clock,
   Sparkles,
   Search,
+  Lock,
+  ShieldAlert,
+  Trash2,
+  Ban,
+  RefreshCw,
+  KeyRound,
 } from 'lucide-react';
-import type { ChatThread, UserConnectionRequest, UserProfile } from '@/types';
+import type { ChatMessage, ChatThread, UserConnectionRequest, UserProfile } from '@/types';
 import { Avatar } from '@/components/ui/Avatar';
-import { uploadMediaImage } from '@/services/storageService';
+import {
+  decryptChatAttachmentToObjectUrl,
+  uploadChatAttachment,
+} from '@/services/storageService';
 import { generateConversationIcebreakers } from '@/utils/communityPhase4';
+import {
+  exportEncryptedKeyBackup,
+  getOrCreateDeviceIdentity,
+  importEncryptedKeyBackup,
+  type EncryptedKeyBackupBundle,
+} from '@/utils/e2eeCrypto';
+
+function ChatAttachmentRenderer({ msg }: { msg: ChatMessage }) {
+  const [resolvedUrl, setResolvedUrl] = useState<string | null>(
+    msg.encryptedAttachmentMeta ? null : msg.imageUrl || null
+  );
+
+  useEffect(() => {
+    let active = true;
+    let createdObjUrl: string | null = null;
+    if (msg.imageUrl && msg.encryptedAttachmentMeta) {
+      void decryptChatAttachmentToObjectUrl(msg.imageUrl, msg.encryptedAttachmentMeta).then(
+        (objUrl) => {
+          if (!active) {
+            if (objUrl) URL.revokeObjectURL(objUrl);
+            return;
+          }
+          createdObjUrl = objUrl;
+          setResolvedUrl(objUrl);
+        }
+      );
+    } else {
+      setResolvedUrl(msg.imageUrl || null);
+    }
+    return () => {
+      active = false;
+      if (createdObjUrl) URL.revokeObjectURL(createdObjUrl);
+    };
+  }, [msg.imageUrl, msg.encryptedAttachmentMeta]);
+
+  if (!msg.imageUrl) return null;
+  if (!resolvedUrl) {
+    return (
+      <div className="rounded-xl mb-2 px-3 py-2 bg-black/10 text-[11px] font-medium">
+        Decrypting private attachment...
+      </div>
+    );
+  }
+
+  if (msg.attachmentType === 'audio') {
+    return (
+      <audio controls src={resolvedUrl} className="mb-2 max-w-full h-9" preload="metadata" />
+    );
+  }
+  if (msg.attachmentType === 'video') {
+    return (
+      <video
+        controls
+        src={resolvedUrl}
+        className="rounded-xl mb-2 max-h-56 w-full object-cover bg-black"
+        preload="metadata"
+      />
+    );
+  }
+  return (
+    <img src={resolvedUrl} alt="Attachment" className="rounded-xl mb-2 max-h-48 object-cover" />
+  );
+}
 
 interface Props {
   currentUser: UserProfile;
@@ -29,9 +101,30 @@ interface Props {
   requests: UserConnectionRequest[];
   initialChatProfile?: UserProfile | null;
   initialChatPrompt?: string | null;
+  typingProfileIds?: string[];
+  myE2eeFingerprint?: string | null;
   onClearInitialChat?: () => void;
   onClearInitialPrompt?: () => void;
-  onSendMessage: (profileId: string, text: string, imageUrl?: string) => void;
+  onSendMessage: (
+    profileId: string,
+    text: string,
+    imageUrl?: string,
+    attachmentOptions?: {
+      attachmentType?: 'image' | 'audio' | 'video';
+      attachmentMime?: string;
+      attachmentSize?: number;
+      encryptedAttachmentMeta?: ChatMessage['encryptedAttachmentMeta'];
+    }
+  ) => void | Promise<void>;
+  onRetryMessage?: (profileId: string, message: ChatMessage) => void;
+  onTyping?: (recipientId: string) => void;
+  onMarkThreadRead?: (conversationId: string, profileId: string) => void;
+  onLoadOlderMessages?: (conversationId: string, peerId: string, beforeCreatedAt: string) => Promise<void>;
+  onDeleteConversation?: (conversationId: string, profileId: string) => void;
+  onBlockUser?: (profile: UserProfile) => void;
+  onReportUser?: (profile: UserProfile, reason: string, details: string) => void;
+  onRotateE2eeKey?: () => Promise<string | null>;
+  onStartCall?: (profile: UserProfile, callType: 'audio' | 'video') => void;
   onOpenChat: (profile: UserProfile) => void;
   onAcceptRequest: (requestId: string) => void;
   onDeclineOrCancelRequest: (requestId: string) => void;
@@ -44,9 +137,20 @@ export function ConnectionsPage({
   requests,
   initialChatProfile,
   initialChatPrompt,
+  typingProfileIds = [],
+  myE2eeFingerprint,
   onClearInitialChat,
   onClearInitialPrompt,
   onSendMessage,
+  onRetryMessage,
+  onTyping,
+  onMarkThreadRead,
+  onLoadOlderMessages,
+  onDeleteConversation,
+  onBlockUser,
+  onReportUser,
+  onRotateE2eeKey,
+  onStartCall,
   onOpenChat,
   onAcceptRequest,
   onDeclineOrCancelRequest,
@@ -62,7 +166,14 @@ export function ConnectionsPage({
   const [callBanner, setCallBanner] = useState<'audio' | 'video' | null>(null);
   const [uploadError, setUploadError] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [showSecurityPanel, setShowSecurityPanel] = useState(false);
+  const [backupPassphrase, setBackupPassphrase] = useState('');
+  const [backupJson, setBackupJson] = useState('');
+  const [backupStatus, setBackupStatus] = useState('');
+  const [rotatingKey, setRotatingKey] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const lastTypingEmitRef = useRef(0);
 
   useEffect(() => {
     if (!initialChatProfile) return;
@@ -80,6 +191,17 @@ export function ConnectionsPage({
     () => (activeThread ? generateConversationIcebreakers(currentUser, activeThread.profile) : []),
     [currentUser, activeThread]
   );
+
+  useEffect(() => {
+    if (
+      activeThread?.conversationId &&
+      activeThread.unreadCount &&
+      activeThread.unreadCount > 0 &&
+      onMarkThreadRead
+    ) {
+      onMarkThreadRead(activeThread.conversationId, activeThread.profile.id);
+    }
+  }, [activeThread?.conversationId, activeThread?.unreadCount, activeThread?.profile.id, onMarkThreadRead]);
 
   const receivedRequests = requests.filter(
     (r) => r.direction === 'received' && r.status === 'pending'
@@ -108,17 +230,29 @@ export function ConnectionsPage({
     if (!file || !activeThread) return;
     setUploadError('');
     setUploadingImage(true);
-    const { url, error } = await uploadMediaImage(file, {
+    const res = await uploadChatAttachment(file, {
       userId: currentUser.id,
-      folder: 'chat',
       isDemo: currentUser.isDemo,
+      encrypt: Boolean(!currentUser.isDemo && activeThread.e2eeEnabled),
     });
     setUploadingImage(false);
-    if (error || !url) {
-      setUploadError(error || 'Failed to upload image.');
+    if (res.error || !res.url) {
+      setUploadError(res.error || 'Failed to upload attachment.');
     } else {
-      onSendMessage(activeThread.profile.id, 'Shared a photo', url);
+      const label =
+        res.attachmentType === 'audio'
+          ? 'Shared an audio clip'
+          : res.attachmentType === 'video'
+          ? 'Shared a video'
+          : 'Shared a photo';
+      await onSendMessage(activeThread.profile.id, label, res.url, {
+        attachmentType: res.attachmentType,
+        attachmentMime: res.attachmentMime,
+        attachmentSize: res.attachmentSize,
+        encryptedAttachmentMeta: res.encryptedAttachmentMeta,
+      });
     }
+    e.target.value = '';
   };
 
   // ── ACTIVE CHAT CONVERSATION VIEW ──
@@ -146,42 +280,242 @@ export function ConnectionsPage({
               className="rounded-full shrink-0"
             />
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-[#222222] truncate">
-                {activeThread.profile.displayName}
-              </h2>
-              <p className="text-[11px] font-medium text-emerald-600">
-                {activeThread.online ? 'online' : 'recently active'}
+              <div className="flex items-center gap-1.5">
+                <h2 className="text-sm font-bold text-[#222222] truncate">
+                  {activeThread.profile.displayName}
+                </h2>
+                {activeThread.e2eeEnabled && (
+                  <button
+                    type="button"
+                    onClick={() => setShowSecurityPanel((v) => !v)}
+                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-semibold"
+                    title="End-to-end encrypted (ECDH P-256 + AES-256-GCM)"
+                  >
+                    <Lock className="w-2.5 h-2.5" />
+                    <span>E2EE</span>
+                  </button>
+                )}
+              </div>
+              <p
+                className={`text-[11px] font-medium ${
+                  typingProfileIds.includes(activeThread.profile.id)
+                    ? 'text-[#FF385C]'
+                    : activeThread.online
+                    ? 'text-emerald-600'
+                    : 'text-[#6A6A6A]'
+                }`}
+              >
+                {typingProfileIds.includes(activeThread.profile.id)
+                  ? 'typing...'
+                  : activeThread.online
+                  ? 'online'
+                  : activeThread.lastSeenAt
+                  ? `last seen ${new Date(activeThread.lastSeenAt).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}`
+                  : 'offline'}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 text-[#6A6A6A]">
+          <div className="flex items-center gap-1 text-[#6A6A6A]">
             <button
               type="button"
-              onClick={() => setCallBanner((c) => (c === 'audio' ? null : 'audio'))}
+              onClick={() => setShowSecurityPanel((v) => !v)}
+              className={`p-2 rounded-xl transition ${
+                showSecurityPanel
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : 'hover:bg-[#F7F7F7] hover:text-[#222222]'
+              }`}
+              title="Encryption & safety controls"
+            >
+              <KeyRound className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (onStartCall) {
+                  onStartCall(activeThread.profile, 'audio');
+                } else {
+                  setCallBanner((c) => (c === 'audio' ? null : 'audio'));
+                }
+              }}
               className={`p-2 rounded-xl transition ${
                 callBanner === 'audio'
                   ? 'bg-[#FFF1F3] text-[#FF385C]'
                   : 'hover:bg-[#F7F7F7] hover:text-[#222222]'
               }`}
-              title="Request voice call"
+              title="Start voice call"
             >
               <Phone className="w-4 h-4" />
             </button>
             <button
               type="button"
-              onClick={() => setCallBanner((c) => (c === 'video' ? null : 'video'))}
+              onClick={() => {
+                if (onStartCall) {
+                  onStartCall(activeThread.profile, 'video');
+                } else {
+                  setCallBanner((c) => (c === 'video' ? null : 'video'));
+                }
+              }}
               className={`p-2 rounded-xl transition ${
                 callBanner === 'video'
                   ? 'bg-[#FFF1F3] text-[#FF385C]'
                   : 'hover:bg-[#F7F7F7] hover:text-[#222222]'
               }`}
-              title="Request video flat tour"
+              title="Start video call"
             >
               <Video className="w-4 h-4" />
             </button>
           </div>
         </div>
+
+        {/* E2EE Verification, Key Backup, Report, Block & Delete Panel */}
+        {showSecurityPanel && (
+          <div className="bg-white border-b border-[#E2E8F0] px-4 py-3 text-xs space-y-3 animate-fade-in">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="space-y-1">
+                <p className="font-bold text-[#222222] flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>
+                    {activeThread.e2eeEnabled
+                      ? 'Client-Side E2EE Active (ECDH P-256 + AES-256-GCM)'
+                      : 'Standard TLS Encryption (Peer has not published a device key yet)'}
+                  </span>
+                </p>
+                {myE2eeFingerprint && (
+                  <p className="text-[11px] text-[#6A6A6A] font-mono">
+                    Your safety code: {myE2eeFingerprint}
+                  </p>
+                )}
+                {activeThread.peerKeyFingerprint && (
+                  <p className="text-[11px] text-[#6A6A6A] font-mono">
+                    Peer safety code: {activeThread.peerKeyFingerprint}
+                  </p>
+                )}
+                <p className="text-[10px] text-[#6A6A6A]">
+                  Private keys stay on-device in IndexedDB. Independent cryptographic audit pending.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {onRotateE2eeKey && !currentUser.isDemo && (
+                  <button
+                    type="button"
+                    disabled={rotatingKey}
+                    onClick={async () => {
+                      setRotatingKey(true);
+                      await onRotateE2eeKey();
+                      setRotatingKey(false);
+                      setBackupStatus('Device key rotated and published.');
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#222222] font-semibold text-[11px]"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    <span>{rotatingKey ? 'Rotating...' : 'Rotate Key'}</span>
+                  </button>
+                )}
+                {onReportUser && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onReportUser(
+                        activeThread.profile,
+                        'Inappropriate messaging',
+                        'Reported from chat conversation safety panel.'
+                      );
+                      setBackupStatus('Report submitted to Trust & Safety.');
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-[11px]"
+                  >
+                    <ShieldAlert className="w-3 h-3" />
+                    <span>Report</span>
+                  </button>
+                )}
+                {onBlockUser && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onBlockUser(activeThread.profile);
+                      setActiveProfileId(null);
+                      setShowSecurityPanel(false);
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-[11px]"
+                  >
+                    <Ban className="w-3 h-3" />
+                    <span>Block</span>
+                  </button>
+                )}
+                {onDeleteConversation && activeThread.conversationId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDeleteConversation(activeThread.conversationId!, activeThread.profile.id);
+                      setActiveProfileId(null);
+                      setShowSecurityPanel(false);
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px]"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>Delete Chat</span>
+                  </button>
+                )}
+              </div>
+            </div>
+            {!currentUser.isDemo && (
+              <div className="pt-2 border-t border-[#F1F5F9] flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+                <input
+                  type="password"
+                  value={backupPassphrase}
+                  onChange={(e) => setBackupPassphrase(e.target.value)}
+                  placeholder="Recovery passphrase (min 8 chars)"
+                  className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] text-[11px] flex-1"
+                />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const { identity } = await getOrCreateDeviceIdentity(currentUser.id);
+                      const bundle = await exportEncryptedKeyBackup(identity, backupPassphrase);
+                      setBackupJson(JSON.stringify(bundle));
+                      setBackupStatus('Encrypted key backup generated. Save it securely.');
+                    } catch (err) {
+                      setBackupStatus(err instanceof Error ? err.message : 'Backup failed.');
+                    }
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg bg-[#0F172A] text-white font-semibold text-[11px]"
+                >
+                  Export Key Backup
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const parsed = JSON.parse(backupJson) as EncryptedKeyBackupBundle;
+                      await importEncryptedKeyBackup(parsed, backupPassphrase);
+                      setBackupStatus('Key backup restored to this device.');
+                    } catch (err) {
+                      setBackupStatus(err instanceof Error ? err.message : 'Restore failed.');
+                    }
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] text-[#222222] font-semibold text-[11px]"
+                >
+                  Restore Backup
+                </button>
+              </div>
+            )}
+            {backupJson && (
+              <textarea
+                value={backupJson}
+                onChange={(e) => setBackupJson(e.target.value)}
+                rows={2}
+                placeholder="Paste encrypted key backup JSON to restore"
+                className="w-full px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] font-mono text-[10px]"
+              />
+            )}
+            {backupStatus && <p className="text-[11px] text-emerald-700 font-medium">{backupStatus}</p>}
+          </div>
+        )}
 
         {/* Call / Video Tour Bar */}
         {callBanner && (
@@ -227,6 +561,29 @@ export function ConnectionsPage({
 
         {/* Messages Feed */}
         <div className="flex-1 px-4 py-5 space-y-3 overflow-y-auto">
+          {activeThread.hasOlderMessages &&
+            activeThread.conversationId &&
+            activeThread.messages[0]?.createdAt &&
+            onLoadOlderMessages && (
+              <div className="flex justify-center pb-2">
+                <button
+                  type="button"
+                  disabled={loadingOlder}
+                  onClick={async () => {
+                    setLoadingOlder(true);
+                    await onLoadOlderMessages(
+                      activeThread.conversationId!,
+                      activeThread.profile.id,
+                      activeThread.messages[0].createdAt!
+                    );
+                    setLoadingOlder(false);
+                  }}
+                  className="px-3.5 py-1.5 rounded-full bg-white border border-[#E2E8F0] text-[11px] font-semibold text-[#6A6A6A] hover:text-[#222222]"
+                >
+                  {loadingOlder ? 'Loading older messages...' : 'Load older messages'}
+                </button>
+              </div>
+            )}
           {activeThread.messages.map((msg) => {
             const isMe = msg.sender === 'me';
             return (
@@ -241,18 +598,29 @@ export function ConnectionsPage({
                       : 'bg-white border border-[#E2E8F0] text-[#222222] rounded-2xl rounded-bl-sm shadow-[0_2px_10px_rgba(15,23,42,0.04)]'
                   }`}
                 >
-                  {msg.imageUrl && (
-                    <img
-                      src={msg.imageUrl}
-                      alt="Attachment"
-                      className="rounded-xl mb-2 max-h-48 object-cover"
-                    />
-                  )}
+                  <ChatAttachmentRenderer msg={msg} />
                   <span>{msg.text}</span>
                 </div>
                 <div className="flex items-center gap-1 mt-1 px-1 text-[10px] text-[#6A6A6A]">
+                  {msg.isEncrypted && <Lock className="w-2.5 h-2.5 text-emerald-600" />}
                   <span>{msg.time}</span>
-                  {isMe && <CheckCheck className="w-3 h-3 text-[#FF385C]" />}
+                  {isMe && msg.status === 'sending' && <Clock className="w-3 h-3 text-[#6A6A6A]" />}
+                  {isMe && msg.status === 'sent' && <Check className="w-3 h-3 text-[#6A6A6A]" />}
+                  {isMe && msg.status === 'delivered' && (
+                    <CheckCheck className="w-3 h-3 text-[#6A6A6A]" />
+                  )}
+                  {isMe && (msg.status === 'read' || (!msg.status && currentUser.isDemo)) && (
+                    <CheckCheck className="w-3 h-3 text-[#FF385C]" />
+                  )}
+                  {isMe && msg.status === 'failed' && onRetryMessage && (
+                    <button
+                      type="button"
+                      onClick={() => onRetryMessage(activeThread.profile.id, msg)}
+                      className="text-rose-600 font-semibold hover:underline"
+                    >
+                      Failed · Retry
+                    </button>
+                  )}
                 </div>
               </div>
             );
@@ -301,7 +669,7 @@ export function ConnectionsPage({
           <input
             ref={imageInputRef}
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/jpeg,image/png,image/webp,audio/*,video/mp4,video/webm"
             onChange={handleImageAttach}
             className="hidden"
           />
@@ -323,15 +691,22 @@ export function ConnectionsPage({
             disabled={uploadingImage}
             onClick={() => imageInputRef.current?.click()}
             className="w-9 h-9 rounded-full text-[#6A6A6A] hover:text-[#222222] disabled:opacity-40 flex items-center justify-center shrink-0 transition"
-            aria-label="Send photo"
-            title={uploadingImage ? 'Uploading...' : 'Send photo'}
+            aria-label="Attach photo, audio, or video"
+            title={uploadingImage ? 'Uploading...' : 'Attach photo, audio, or video'}
           >
-            <ImageIcon className="w-4 h-4" />
+            <Paperclip className="w-4 h-4" />
           </button>
           <input
             type="text"
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              const nowMs = Date.now();
+              if (onTyping && activeThread && nowMs - lastTypingEmitRef.current > 2000) {
+                lastTypingEmitRef.current = nowMs;
+                onTyping(activeThread.profile.id);
+              }
+            }}
             placeholder="Write a message"
             className="flex-1 bg-[#F8FAFC] border border-[#E2E8F0] rounded-full px-4 py-2 text-xs sm:text-sm text-[#222222] placeholder:text-[#6A6A6A] outline-none focus:border-[#FF385C] focus:bg-white"
           />
@@ -463,9 +838,18 @@ export function ConnectionsPage({
                         <h3 className="text-sm font-bold text-[#222222] truncate">
                           {thread.profile.displayName}
                         </h3>
-                        <span className="text-[10px] text-[#6A6A6A] shrink-0">{lastMsg?.time}</span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {thread.unreadCount && thread.unreadCount > 0 ? (
+                            <span className="px-1.5 py-0.5 rounded-full bg-[#FF385C] text-white text-[10px] font-bold">
+                              {thread.unreadCount}
+                            </span>
+                          ) : null}
+                          <span className="text-[10px] text-[#6A6A6A]">{lastMsg?.time}</span>
+                        </div>
                       </div>
-                      <p className="text-xs text-[#6A6A6A] truncate mt-0.5">{lastMsg?.text}</p>
+                      <p className="text-xs text-[#6A6A6A] truncate mt-0.5">
+                        {typingProfileIds.includes(thread.profile.id) ? 'typing...' : lastMsg?.text}
+                      </p>
                     </div>
                   </button>
                 );

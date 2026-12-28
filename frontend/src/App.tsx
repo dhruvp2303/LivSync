@@ -7,8 +7,6 @@ import { IntentSelectPage } from '@/pages/IntentSelectPage';
 import { ProfileSetupPage, type ProfileData } from '@/pages/ProfileSetupPage';
 import { VibeQuizPage, type VibeData } from '@/pages/VibeQuizPage';
 import { DiscoverPage } from '@/pages/DiscoverPage';
-import { SavedPage } from '@/pages/SavedPage';
-import { ConnectionsPage } from '@/pages/ConnectionsPage';
 import { AppLayout, type DiscoverCategoryTab, type DiscoverMode } from '@/components/layout/AppLayout';
 import { CreatePostModal } from '@/components/modals/CreatePostModal';
 import { EventDetailModal } from '@/components/modals/EventDetailModal';
@@ -17,6 +15,13 @@ import { NotificationCenterModal } from '@/components/modals/NotificationCenterM
 import { FeedbackModal } from '@/components/modals/FeedbackModal';
 import { SubscriptionModal } from '@/components/modals/SubscriptionModal';
 import { CityPickerModal } from '@/components/modals/CityPickerModal';
+
+const SavedPage = lazy(() =>
+  import('@/pages/SavedPage').then((m) => ({ default: m.SavedPage }))
+);
+const ConnectionsPage = lazy(() =>
+  import('@/pages/ConnectionsPage').then((m) => ({ default: m.ConnectionsPage }))
+);
 
 const ProfileDetailPage = lazy(() =>
   import('@/pages/ProfileDetailPage').then((m) => ({ default: m.ProfileDetailPage }))
@@ -33,6 +38,13 @@ const DownloadPage = lazy(() =>
 const DesignSystemPreview = lazy(() =>
   import('@/pages/DesignSystemPreview').then((m) => ({ default: m.DesignSystemPreview }))
 );
+const LegalCenterPage = lazy(() =>
+  import('@/pages/LegalCenterPage').then((m) => ({ default: m.LegalCenterPage }))
+);
+import type { LegalTab } from '@/pages/LegalCenterPage';
+import { CookieConsentBanner } from '@/components/modals/CookieConsentBanner';
+import { CallModal, type ActiveCallContext } from '@/components/modals/CallModal';
+import { PageSkeleton } from '@/components/ui/Skeleton';
 const AIAssistantModal = lazy(() =>
   import('@/components/modals/AIAssistantModal').then((m) => ({ default: m.AIAssistantModal }))
 );
@@ -56,10 +68,13 @@ import {
   createHouseholdInDb,
   createLivingGroupInDb,
   createVisitInDb,
+  deleteConversationForUserInDb,
   deleteListingInDb,
   deleteMatchSwipeInDb,
   deleteRequestInDb,
+  ensurePublishedDeviceKey,
   fetchAuditLogsFromDb,
+  fetchActiveIncomingCallsFromDb,
   fetchBlockedIdsFromDb,
   fetchChatThreadsFromDb,
   fetchCommunityPostsFromDb,
@@ -77,20 +92,27 @@ import {
   fetchModerationReportsFromDb,
   fetchNotificationPrefsFromDb,
   fetchNotificationsFromDb,
+  fetchOlderMessagesFromDb,
   fetchRequestsFromDb,
   fetchSavedIdsFromDb,
   fetchSubscriptionFromDb,
   fetchUserRoleFromDb,
   fetchVisitsFromDb,
+  fetchVisiblePresenceFromDb,
+  initiateCallSessionInDb,
   mapDbToUserProfile,
+  markConversationDeliveredInDb,
+  markConversationReadInDb,
   markNotificationsReadInDb,
   recordListingAnalyticsEventInDb,
   recordMatchSwipeInDb,
   resolveReportWithAuditInDb,
+  rotateAndPublishDeviceKey,
   saveHouseholdAgreementInDb,
   saveNotificationPrefsInDb,
   saveUserProfileAndPreferences,
   sendMessageInDb,
+  sendPresenceHeartbeatInDb,
   sendRequestInDb,
   submitDataRequestInDb,
   submitFeedbackInDb,
@@ -108,6 +130,7 @@ import {
   toggleHouseholdChoreStatusInDb,
   toggleHouseholdGroceryInDb,
   toggleJoinGroupInDb,
+  updateLastSeenInDb,
   togglePostLikeInDb,
   togglePostSaveInDb,
   toggleSavedInDb,
@@ -133,6 +156,12 @@ import {
   buildUserDataExport,
   computeAggregatedAnalytics,
 } from '@/utils/platformPhase6';
+import {
+  createClientMessageId,
+  dequeueOfflineMessage,
+  enqueueOfflineMessage,
+  listOfflineMessages,
+} from '@/utils/offlineMessageQueue';
 import { SEED_EVENTS } from '@/data/mockEvents';
 import { SEED_COMMUNITY_POSTS } from '@/data/mockCommunityPosts';
 import { SEED_DEMO_HOUSEHOLDS } from '@/data/mockHouseholds';
@@ -383,6 +412,20 @@ export default function App() {
   const [isDesignSystemView, setIsDesignSystemView] = useState(
     () => typeof window !== 'undefined' && window.location.hash.includes('design-system')
   );
+  const getLegalTabFromHash = (hash: string): LegalTab | null => {
+    const clean = hash.replace(/^#\/?/, '').toLowerCase();
+    if (clean === 'legal' || clean === 'privacy') return 'privacy';
+    if (clean === 'cookies') return 'cookies';
+    if (clean === 'terms') return 'terms';
+    if (clean === 'community-guidelines') return 'community';
+    if (clean === 'safety') return 'safety';
+    if (clean === 'deletion') return 'deletion';
+    if (clean === 'contact') return 'contact';
+    return null;
+  };
+  const [legalTab, setLegalTab] = useState<LegalTab | null>(() =>
+    typeof window !== 'undefined' ? getLegalTabFromHash(window.location.hash) : null
+  );
 
   useEffect(() => {
     const handleUrlChange = () => {
@@ -391,6 +434,7 @@ export default function App() {
           window.location.hash.includes('download')
       );
       setIsDesignSystemView(window.location.hash.includes('design-system'));
+      setLegalTab(getLegalTabFromHash(window.location.hash));
     };
 
     window.addEventListener('popstate', handleUrlChange);
@@ -702,21 +746,158 @@ export default function App() {
     };
   }, []);
 
+  const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
+  const [serverPresenceMap, setServerPresenceMap] = useState<
+    Record<string, { isOnline: boolean; lastSeenAt: string | null }>
+  >({});
+  const presenceDeviceIdRef = useRef<string>(
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `dev-${Date.now()}`
+  );
+  const [typingProfileIds, setTypingProfileIds] = useState<string[]>([]);
+  const [myE2eeFingerprint, setMyE2eeFingerprint] = useState<string | null>(null);
+  const [activeCall, setActiveCall] = useState<ActiveCallContext | null>(null);
+  const activeCallRef = useRef<ActiveCallContext | null>(null);
+  activeCallRef.current = activeCall;
+  const chatThreadsRef = useRef<ChatThread[]>(chatThreads);
+  chatThreadsRef.current = chatThreads;
+  const realtimeChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const typingTimersRef = useRef<Record<string, number>>({});
+
   useEffect(() => {
     if (isAuthenticated && !currentUser.isDemo && currentUser.id) {
       syncLiveWorkspace(currentUser.id);
     }
   }, [isAuthenticated, currentUser.isDemo, currentUser.id, syncLiveWorkspace]);
 
-  // Live Supabase Realtime subscriptions for incoming messages, requests & notifications
+  // Flush queued offline messages and refresh threads upon reconnect / foreground
+  useEffect(() => {
+    if (!isAuthenticated || currentUser.isDemo || !currentUser.id) return;
+    const uid = currentUser.id;
+
+    const flushOfflineQueue = async () => {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+      const queued = await listOfflineMessages(uid);
+      if (queued.length === 0) return;
+      for (const item of queued) {
+        const res = await sendMessageInDb(uid, item.recipientId, item.text, {
+          clientMessageId: item.clientMessageId,
+          imageUrl: item.imageUrl,
+          attachmentType: item.attachmentType,
+          attachmentMime: item.attachmentMime,
+          attachmentSize: item.attachmentSize,
+        });
+        if (!res.error) {
+          await dequeueOfflineMessage(item.clientMessageId);
+        }
+      }
+      const threads = await fetchChatThreadsFromDb(uid, liveCandidatesRef.current);
+      setChatThreads(threads);
+    };
+
+    const presenceDeviceId = presenceDeviceIdRef.current;
+
+    const handleVisibilityOrOnline = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) {
+        void sendPresenceHeartbeatInDb(presenceDeviceId, 'online');
+        void updateLastSeenInDb(uid);
+        void flushOfflineQueue();
+      } else if (document.visibilityState === 'hidden') {
+        void sendPresenceHeartbeatInDb(presenceDeviceId, 'away');
+      }
+    };
+
+    const handlePageHide = () => {
+      void sendPresenceHeartbeatInDb(presenceDeviceId, 'offline');
+    };
+
+    void sendPresenceHeartbeatInDb(presenceDeviceId, 'online');
+    const heartbeatTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible' && navigator.onLine) {
+        void sendPresenceHeartbeatInDb(presenceDeviceId, 'online');
+      }
+      const peerIds = chatThreadsRef.current.map((t) => t.profile.id);
+      if (peerIds.length > 0) {
+        void fetchVisiblePresenceFromDb(peerIds).then((map) => {
+          if (Object.keys(map).length > 0) setServerPresenceMap(map);
+        });
+      }
+    }, 25_000);
+
+    void ensurePublishedDeviceKey(uid).then((info) => {
+      if (info?.fingerprint) setMyE2eeFingerprint(info.fingerprint);
+    });
+    void fetchActiveIncomingCallsFromDb(uid).then((calls) => {
+      if (calls.length > 0 && !activeCallRef.current) {
+        const incoming = calls[0];
+        const peer =
+          liveCandidatesRef.current.find((p) => p.id === incoming.callerId) ||
+          chatThreadsRef.current.find((t) => t.profile.id === incoming.callerId)?.profile;
+        if (peer) {
+          setActiveCall({
+            callId: incoming.id,
+            direction: 'incoming',
+            callType: incoming.callType,
+            peer,
+            initialStatus: 'ringing',
+          });
+        }
+      }
+    });
+    void updateLastSeenInDb(uid);
+    void flushOfflineQueue();
+
+    window.addEventListener('online', handleVisibilityOrOnline);
+    window.addEventListener('pagehide', handlePageHide);
+    document.addEventListener('visibilitychange', handleVisibilityOrOnline);
+    return () => {
+      window.clearInterval(heartbeatTimer);
+      void sendPresenceHeartbeatInDb(presenceDeviceId, 'offline');
+      window.removeEventListener('online', handleVisibilityOrOnline);
+      window.removeEventListener('pagehide', handlePageHide);
+      document.removeEventListener('visibilitychange', handleVisibilityOrOnline);
+    };
+  }, [isAuthenticated, currentUser.isDemo, currentUser.id]);
+
+  // Live Supabase Realtime subscriptions for incoming messages, receipts, presence, typing, requests & notifications
   useEffect(() => {
     if (!isAuthenticated || currentUser.isDemo || !currentUser.id) return;
     const uid = currentUser.id;
     const channel = supabase
-      .channel(`livsync-live-${uid}`)
+      .channel(`livsync-live-${uid}`, {
+        config: { presence: { key: uid } },
+      })
+      .on('presence', { event: 'sync' }, () => {
+        const state = channel.presenceState();
+        setOnlineUserIds(Object.keys(state));
+      })
+      .on('broadcast', { event: 'typing' }, ({ payload }) => {
+        const senderId = (payload as { senderId?: string })?.senderId;
+        if (!senderId || senderId === uid) return;
+        setTypingProfileIds((prev) => (prev.includes(senderId) ? prev : [...prev, senderId]));
+        if (typingTimersRef.current[senderId]) {
+          window.clearTimeout(typingTimersRef.current[senderId]);
+        }
+        typingTimersRef.current[senderId] = window.setTimeout(() => {
+          setTypingProfileIds((prev) => prev.filter((id) => id !== senderId));
+        }, 3500);
+      })
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages' },
+        async (payload) => {
+          const row = payload.new as { conversation_id?: string; sender_id?: string };
+          if (row?.conversation_id && row?.sender_id && row.sender_id !== uid) {
+            await markConversationDeliveredInDb(row.conversation_id);
+          }
+          const threads = await fetchChatThreadsFromDb(uid, liveCandidatesRef.current);
+          setChatThreads(threads);
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'messages' },
         async () => {
           const threads = await fetchChatThreadsFromDb(uid, liveCandidatesRef.current);
           setChatThreads(threads);
@@ -743,9 +924,49 @@ export default function App() {
           setLiveNotifications(notifs);
         }
       )
-      .subscribe();
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'call_sessions',
+          filter: `callee_id=eq.${uid}`,
+        },
+        (payload) => {
+          const row = payload.new as {
+            id: string;
+            caller_id: string;
+            call_type: 'audio' | 'video';
+            status: string;
+          };
+          if (!row || row.status !== 'ringing') return;
+          if (activeCallRef.current) return; // Prevent duplicate ringing while already in a call
+          const peer =
+            liveCandidatesRef.current.find((p) => p.id === row.caller_id) ||
+            chatThreadsRef.current.find((t) => t.profile.id === row.caller_id)?.profile;
+          if (peer) {
+            setActiveCall({
+              callId: row.id,
+              direction: 'incoming',
+              callType: row.call_type,
+              peer,
+              initialStatus: 'ringing',
+            });
+          }
+        }
+      )
+      .subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+          await channel.track({ user_id: uid, online_at: new Date().toISOString() });
+        }
+      });
+
+    realtimeChannelRef.current = channel;
+    const timersMap = typingTimersRef.current;
 
     return () => {
+      realtimeChannelRef.current = null;
+      Object.values(timersMap).forEach((t) => window.clearTimeout(t));
       supabase.removeChannel(channel);
     };
   }, [isAuthenticated, currentUser.isDemo, currentUser.id]);
@@ -1079,14 +1300,34 @@ export default function App() {
     [currentUser.displayName, currentUser.isDemo]
   );
 
-  const handleSendMessage = async (profileId: string, text: string, imageUrl?: string) => {
-    const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const handleSendMessage = async (
+    profileId: string,
+    text: string,
+    imageUrl?: string,
+    attachmentOptions?: {
+      attachmentType?: 'image' | 'audio' | 'video';
+      attachmentMime?: string;
+      attachmentSize?: number;
+      encryptedAttachmentMeta?: ChatMessage['encryptedAttachmentMeta'];
+      retryClientMessageId?: string;
+    }
+  ) => {
+    const clientMessageId = attachmentOptions?.retryClientMessageId || createClientMessageId();
+    const nowIso = new Date().toISOString();
+    const now = new Date(nowIso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const outgoing: ChatMessage = {
-      id: `msg-${Date.now()}`,
+      id: clientMessageId,
+      clientMessageId,
       sender: 'me',
       text,
       time: now,
+      createdAt: nowIso,
+      status: 'sending',
       imageUrl,
+      attachmentType: attachmentOptions?.attachmentType,
+      attachmentMime: attachmentOptions?.attachmentMime,
+      attachmentSize: attachmentOptions?.attachmentSize,
+      encryptedAttachmentMeta: attachmentOptions?.encryptedAttachmentMeta,
     };
 
     const candidatePool = currentUser.isDemo
@@ -1101,17 +1342,95 @@ export default function App() {
 
     if (!currentUser.isDemo && sbUser) {
       setChatThreads((prev) =>
-        prev.map((t) =>
-          t.profile.id === profileId ? { ...t, messages: [...t.messages, outgoing] } : t
-        )
+        prev.map((t) => {
+          if (t.profile.id !== profileId) return t;
+          const exists = t.messages.some((m) => m.clientMessageId === clientMessageId || m.id === clientMessageId);
+          return {
+            ...t,
+            messages: exists
+              ? t.messages.map((m) =>
+                  m.clientMessageId === clientMessageId || m.id === clientMessageId
+                    ? { ...m, status: 'sending' }
+                    : m
+                )
+              : [...t.messages, outgoing],
+          };
+        })
       );
-      const { error } = await sendMessageInDb(sbUser.id, profileId, text, imageUrl);
-      if (error) {
-        setSyncBannerError(error);
+
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        await enqueueOfflineMessage({
+          clientMessageId,
+          senderId: sbUser.id,
+          recipientId: profileId,
+          text,
+          imageUrl,
+          attachmentType: attachmentOptions?.attachmentType,
+          attachmentMime: attachmentOptions?.attachmentMime,
+          attachmentSize: attachmentOptions?.attachmentSize,
+          createdAt: nowIso,
+          retryCount: 0,
+        });
+        return;
+      }
+
+      const res = await sendMessageInDb(sbUser.id, profileId, text, {
+        clientMessageId,
+        imageUrl,
+        attachmentType: attachmentOptions?.attachmentType,
+        attachmentMime: attachmentOptions?.attachmentMime,
+        attachmentSize: attachmentOptions?.attachmentSize,
+        encryptedAttachmentMeta: attachmentOptions?.encryptedAttachmentMeta,
+      });
+
+      if (res.error) {
+        setSyncBannerError(res.error);
+        await enqueueOfflineMessage({
+          clientMessageId,
+          senderId: sbUser.id,
+          recipientId: profileId,
+          text,
+          imageUrl,
+          attachmentType: attachmentOptions?.attachmentType,
+          attachmentMime: attachmentOptions?.attachmentMime,
+          attachmentSize: attachmentOptions?.attachmentSize,
+          createdAt: nowIso,
+          retryCount: 1,
+        });
         setChatThreads((prev) =>
           prev.map((t) =>
             t.profile.id === profileId
-              ? { ...t, messages: t.messages.filter((m) => m.id !== outgoing.id) }
+              ? {
+                  ...t,
+                  messages: t.messages.map((m) =>
+                    m.clientMessageId === clientMessageId || m.id === clientMessageId
+                      ? { ...m, status: 'failed' }
+                      : m
+                  ),
+                }
+              : t
+          )
+        );
+      } else {
+        await dequeueOfflineMessage(clientMessageId);
+        setChatThreads((prev) =>
+          prev.map((t) =>
+            t.profile.id === profileId
+              ? {
+                  ...t,
+                  conversationId: res.conversationId || t.conversationId,
+                  messages: t.messages.map((m) =>
+                    m.clientMessageId === clientMessageId || m.id === clientMessageId
+                      ? {
+                          ...m,
+                          id: res.messageId || m.id,
+                          createdAt: res.createdAt || m.createdAt,
+                          isEncrypted: res.isEncrypted,
+                          status: 'sent',
+                        }
+                      : m
+                  ),
+                }
               : t
           )
         );
@@ -2461,9 +2780,23 @@ export default function App() {
     return false;
   };
 
+  if (legalTab) {
+    return (
+      <Suspense fallback={<PageSkeleton />}>
+        <LegalCenterPage
+          initialTab={legalTab}
+          onBack={() => {
+            setLegalTab(null);
+            window.history.pushState({}, '', '/');
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   if (isDesignSystemView) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<PageSkeleton />}>
         <DesignSystemPreview
           onBackToApp={() => {
             setIsDesignSystemView(false);
@@ -2476,7 +2809,7 @@ export default function App() {
 
   if (isDownloadView) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<PageSkeleton />}>
         <DownloadPage
           onOpenWebApp={() => {
             setIsDownloadView(false);
@@ -2762,7 +3095,7 @@ export default function App() {
 
       return (
         <div className="w-full">
-          <Suspense fallback={null}>
+          <Suspense fallback={<PageSkeleton />}>
             <ProfileDetailPage
             candidate={selectedCandidate}
             currentUser={currentUser}
@@ -2897,7 +3230,8 @@ export default function App() {
         )}
 
         {mainPage === 'saved' && (
-          <SavedPage
+          <Suspense fallback={<PageSkeleton />}>
+            <SavedPage
             currentUser={currentUser}
             savedIds={savedIds.filter((id) => !blockedIds.includes(id))}
             compareIds={compareIds}
@@ -2912,27 +3246,137 @@ export default function App() {
             onViewEvent={(event) => setSelectedEvent(event)}
             onGoToDiscover={() => setMainPage('discover')}
           />
+          </Suspense>
         )}
 
         {mainPage === 'connections' && (
-          <ConnectionsPage
+          <Suspense fallback={<PageSkeleton />}>
+            <ConnectionsPage
             currentUser={currentUser}
-            threads={chatThreads.filter((t) => !blockedIds.includes(t.profile.id))}
+            threads={chatThreads
+              .filter((t) => !blockedIds.includes(t.profile.id))
+              .map((t) => {
+                const srv = serverPresenceMap[t.profile.id];
+                return {
+                  ...t,
+                  online: currentUser.isDemo
+                    ? t.online
+                    : Boolean(srv?.isOnline || onlineUserIds.includes(t.profile.id)),
+                  lastSeenAt: srv?.lastSeenAt ?? t.lastSeenAt,
+                };
+              })}
             requests={connectionRequests.filter((r) => !blockedIds.includes(r.profile.id))}
             initialChatProfile={initialChatProfile}
             initialChatPrompt={initialChatPrompt}
+            typingProfileIds={typingProfileIds}
+            myE2eeFingerprint={myE2eeFingerprint}
             onClearInitialChat={() => setInitialChatProfile(null)}
             onClearInitialPrompt={() => setInitialChatPrompt(null)}
             onSendMessage={handleSendMessage}
+            onRetryMessage={(profileId, msg) =>
+              handleSendMessage(profileId, msg.text, msg.imageUrl, {
+                attachmentType: msg.attachmentType,
+                attachmentMime: msg.attachmentMime,
+                attachmentSize: msg.attachmentSize,
+                encryptedAttachmentMeta: msg.encryptedAttachmentMeta,
+                retryClientMessageId: msg.clientMessageId || msg.id,
+              })
+            }
+            onTyping={(recipientId) => {
+              if (!currentUser.isDemo && sbUser && realtimeChannelRef.current) {
+                void realtimeChannelRef.current.send({
+                  type: 'broadcast',
+                  event: 'typing',
+                  payload: { senderId: sbUser.id, recipientId },
+                });
+              }
+            }}
+            onMarkThreadRead={async (conversationId, profileId) => {
+              setChatThreads((prev) =>
+                prev.map((t) =>
+                  t.profile.id === profileId ? { ...t, unreadCount: 0 } : t
+                )
+              );
+              if (!currentUser.isDemo && conversationId) {
+                await markConversationReadInDb(conversationId);
+              }
+            }}
+            onLoadOlderMessages={async (conversationId, peerId, beforeCreatedAt) => {
+              if (currentUser.isDemo || !sbUser || !conversationId) return;
+              const { messages: older, hasMore } = await fetchOlderMessagesFromDb(
+                conversationId,
+                sbUser.id,
+                peerId,
+                beforeCreatedAt
+              );
+              setChatThreads((prev) =>
+                prev.map((t) =>
+                  t.conversationId === conversationId
+                    ? {
+                        ...t,
+                        hasOlderMessages: hasMore,
+                        messages: [...older, ...t.messages],
+                      }
+                    : t
+                )
+              );
+            }}
+            onDeleteConversation={async (conversationId, profileId) => {
+              setChatThreads((prev) => prev.filter((t) => t.profile.id !== profileId));
+              if (!currentUser.isDemo && conversationId) {
+                await deleteConversationForUserInDb(conversationId);
+              }
+            }}
+            onBlockUser={handleBlockUser}
+            onReportUser={(profile, reason, details) =>
+              handleSubmitReport('profile', profile.id, profile.displayName, reason, details)
+            }
+            onRotateE2eeKey={async () => {
+              if (currentUser.isDemo || !sbUser) return null;
+              const rotated = await rotateAndPublishDeviceKey(sbUser.id);
+              if (rotated?.fingerprint) setMyE2eeFingerprint(rotated.fingerprint);
+              return rotated?.fingerprint ?? null;
+            }}
+            onStartCall={async (peer, callType) => {
+              if (currentUser.isDemo || !sbUser) {
+                setActiveCall({
+                  callId: `demo-call-${Date.now()}`,
+                  direction: 'outgoing',
+                  callType,
+                  peer,
+                  initialStatus: 'ringing',
+                });
+                return;
+              }
+              const res = await initiateCallSessionInDb(peer.id, callType);
+              if (res.error) {
+                setSyncBannerError(res.error);
+                return;
+              }
+              if (res.status === 'busy') {
+                setSyncBannerError(`${peer.displayName} is currently on another call.`);
+                return;
+              }
+              if (res.callId) {
+                setActiveCall({
+                  callId: res.callId,
+                  direction: 'outgoing',
+                  callType,
+                  peer,
+                  initialStatus: 'ringing',
+                });
+              }
+            }}
             onOpenChat={handleOpenOrCreateChat}
             onAcceptRequest={handleAcceptRequest}
             onDeclineOrCancelRequest={handleCancelOrDeclineRequest}
             onGoToDiscover={() => setMainPage('discover')}
           />
+          </Suspense>
         )}
 
         {mainPage === 'groups' && (
-          <Suspense fallback={null}>
+          <Suspense fallback={<PageSkeleton />}>
             <GroupsPage
             currentUser={currentUser}
             groups={livingGroups}
@@ -2982,7 +3426,7 @@ export default function App() {
         )}
 
         {mainPage === 'profile' && (
-          <Suspense fallback={null}>
+          <Suspense fallback={<PageSkeleton />}>
             <ProfilePage
             currentUser={currentUser}
             userListings={userListings}
@@ -3339,6 +3783,19 @@ export default function App() {
           </form>
         </div>
       )}
+      <CallModal
+        call={activeCall}
+        currentUserId={currentUser.id}
+        isDemo={Boolean(currentUser.isDemo)}
+        onClose={() => setActiveCall(null)}
+      />
+
+      <CookieConsentBanner
+        onOpenLegal={(tab) => {
+          setLegalTab(tab);
+          window.location.hash = `#${tab}`;
+        }}
+      />
     </AppLayout>
   );
 }
