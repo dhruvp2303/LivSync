@@ -197,8 +197,6 @@ export async function saveUserProfileAndPreferences(
         preferred_gender: user.preferredGender,
         preferred_age_min: user.preferredAgeMin,
         preferred_age_max: user.preferredAgeMax,
-        move_in_date: user.moveInDate ?? null,
-        stay_duration_months: user.stayDurationMonths ?? null,
         dealbreakers: user.dealbreakers ?? {
           strictNonSmoking: false,
           strictNoPets: false,
