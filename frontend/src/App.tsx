@@ -610,6 +610,8 @@ export default function App() {
         setCurrentUser(mapped);
         setIsAuthenticated(true);
         setMainPage('discover');
+      } else if (!sbProfile?.auth_setup_complete) {
+        setAuthPage('register');
       } else {
         setPendingBasic({
           displayName: sbProfile?.display_name || sbUser.email?.split('@')[0] || '',
@@ -2881,6 +2883,9 @@ export default function App() {
                   setIsUpdatingProfile(false);
                   setIsAuthenticated(true);
                   setMainPage('discover');
+                } else if (!prof?.auth_setup_complete) {
+                  setIsUpdatingProfile(false);
+                  setAuthPage('register');
                 } else {
                   setCurrentUser({ ...DEMO_USER, id: activeUser.id, email: activeUser.email, isDemo: false });
                   setPendingBasic({

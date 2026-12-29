@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { Mail, Lock, ChevronLeft, Sparkles, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { UserCheck, Lock, ChevronLeft, Sparkles, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
 import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/context/AuthContext';
-import { supabase } from '@/lib/supabase';
 import type { AuthPage } from '@/types/navigation';
 
 interface Props {
@@ -13,19 +12,20 @@ interface Props {
 }
 
 export function LoginPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
-  const { signIn } = useAuth();
-  const [email, setEmail] = useState('');
+  const { signIn, sendPasswordReset } = useAuth();
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
   const [error, setError] = useState('');
-  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<{ identifier?: string; password?: string }>({});
   const [resetMessage, setResetMessage] = useState('');
 
   const validate = () => {
-    const next: { email?: string; password?: string } = {};
-    if (!email.trim()) next.email = 'Email is required';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = 'Enter a valid email address';
+    const next: { identifier?: string; password?: string } = {};
+    if (!identifier.trim()) {
+      next.identifier = 'Username, email, or phone number is required';
+    }
     if (!password) next.password = 'Password is required';
     setFieldErrors(next);
     return Object.keys(next).length === 0;
@@ -39,12 +39,12 @@ export function LoginPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
     setError('');
     setResetMessage('');
     setLoading(true);
-    const result = await signIn(email.trim(), password);
+    const result = await signIn(identifier.trim(), password);
     if (result.error) {
       setLoading(false);
       setError(
-        result.error.includes('Invalid')
-          ? 'Incorrect email or password. Please try again.'
+        result.error.toLowerCase().includes('invalid')
+          ? 'Incorrect credentials. Please check your username/email/phone and password.'
           : result.error
       );
       return;
@@ -57,42 +57,25 @@ export function LoginPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
   };
 
   const handleForgotPassword = async () => {
-    if (!email.trim()) {
+    if (!identifier.trim()) {
       setFieldErrors((prev) => ({
         ...prev,
-        email: 'Enter your email address above first so we can send a reset link.',
-      }));
-      setError('');
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setFieldErrors((prev) => ({
-        ...prev,
-        email: 'Enter a valid email address first.',
+        identifier: 'Enter your username, email, or phone number above first so we can send a reset link.',
       }));
       setError('');
       return;
     }
     setError('');
+    setResetMessage('');
     setResetLoading(true);
-    try {
-      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
-      });
-      if (resetErr) {
-        const msg = resetErr.message?.toLowerCase() || '';
-        setError(
-          msg.includes('failed to fetch') || msg.includes('network')
-            ? 'Unable to reach Supabase authentication server right now. Check your internet connection or use Demo Mode to preview the app.'
-            : resetErr.message
-        );
-      } else {
-        setResetMessage(`Password reset instructions sent to ${email.trim()}.`);
-      }
-    } catch {
-      setError('Unable to send reset instructions right now. Please check your connection and try again.');
-    } finally {
-      setResetLoading(false);
+    const res = await sendPasswordReset(identifier.trim());
+    setResetLoading(false);
+    if (res.error) {
+      setError(res.error);
+    } else {
+      setResetMessage(
+        `Password reset email sent to ${res.sentTo || 'your registered email'}. Check your inbox!`
+      );
     }
   };
 
@@ -146,18 +129,18 @@ export function LoginPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
               className="bg-white p-5 sm:p-0 rounded-2xl border border-[#EBEBEB] lg:border-0 flex flex-col gap-4"
             >
               <Input
-                label="Email Address"
-                placeholder="e.g. rohan@example.com"
-                type="email"
-                icon={<Mail size={16} />}
-                value={email}
-                error={fieldErrors.email}
+                label="Username, Email, or Phone Number"
+                placeholder="e.g. rohan_verma, rohan@example.com, or +91 98765 43210"
+                type="text"
+                icon={<UserCheck size={16} />}
+                value={identifier}
+                error={fieldErrors.identifier}
                 onChange={(e) => {
-                  setEmail(e.target.value);
-                  setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                  setIdentifier(e.target.value);
+                  setFieldErrors((prev) => ({ ...prev, identifier: undefined }));
                   setError('');
                 }}
-                autoComplete="email"
+                autoComplete="username"
               />
               <div>
                 <Input

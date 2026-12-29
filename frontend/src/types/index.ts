@@ -314,6 +314,13 @@ export type NoiseLevel = 'quiet' | 'moderate' | 'lively';
 export interface Profile {
   id: string;
   display_name: string;
+  full_name?: string;
+  username?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  email_verified?: boolean;
+  phone_verified?: boolean;
+  auth_setup_complete?: boolean;
   avatar_url?: string | null;
   city?: string;
   occupation?: string;

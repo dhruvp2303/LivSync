@@ -11,7 +11,23 @@ interface AuthContextValue {
   loading: boolean;
   isPasswordRecovery: boolean;
   clearPasswordRecovery: () => void;
-  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signIn: (identifier: string, password: string) => Promise<{ error: string | null }>;
+  requestSignupOtps: (params: {
+    name: string;
+    email: string;
+    phone: string;
+  }) => Promise<{ error: string | null; testPhoneOtp?: string }>;
+  verifyEmailOtpCode: (email: string, token: string) => Promise<{ error: string | null }>;
+  requestPhoneOtpCode: (phone: string) => Promise<{ error: string | null; testPhoneOtp?: string }>;
+  verifyPhoneOtpCode: (phone: string, code: string) => Promise<{ error: string | null }>;
+  completeAccountSetup: (params: {
+    username: string;
+    password: string;
+    fullName: string;
+    phone: string;
+    phoneVerified: boolean;
+  }) => Promise<{ error: string | null }>;
+  sendPasswordReset: (identifier: string) => Promise<{ error: string | null; sentTo?: string }>;
   signUp: (
     email: string,
     password: string,
@@ -165,14 +181,208 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionStorage.clear();
   };
 
-  const signIn = async (email: string, password: string): Promise<{ error: string | null }> => {
+  const resolveEmailFromIdentifier = async (identifier: string): Promise<string | null> => {
+    const clean = identifier.trim();
+    if (!clean) return null;
+    const { data, error } = await supabase.rpc('resolve_login_email', { p_identifier: clean });
+    if (error) {
+      // Fallback: if it already looks like an email, let Supabase Auth validate it
+      if (clean.includes('@') && !clean.startsWith('@')) return clean.toLowerCase();
+      return null;
+    }
+    return typeof data === 'string' && data.trim() ? data.trim() : null;
+  };
+
+  const signIn = async (identifier: string, password: string): Promise<{ error: string | null }> => {
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      const resolvedEmail = await resolveEmailFromIdentifier(identifier);
+      if (!resolvedEmail) {
+        return { error: 'No account found with that username, email, or phone number.' };
+      }
+      const { error } = await supabase.auth.signInWithPassword({ email: resolvedEmail, password });
       if (error) return { error: formatAuthNetworkError(error, error.message) };
       clearClientStorage();
       return { error: null };
     } catch (err) {
       return { error: formatAuthNetworkError(err, 'Unable to sign in.') };
+    }
+  };
+
+  const requestPhoneOtpCode = async (
+    phone: string
+  ): Promise<{ error: string | null; testPhoneOtp?: string }> => {
+    try {
+      const { data, error } = await supabase.rpc('request_phone_otp', { p_phone: phone.trim() });
+      if (error) return { error: formatAuthNetworkError(error, error.message) };
+      const res = data as { success?: boolean; error?: string; test_otp?: string } | null;
+      if (!res?.success) {
+        return { error: res?.error || 'Unable to send phone OTP.' };
+      }
+      return { error: null, testPhoneOtp: res.test_otp };
+    } catch (err) {
+      return { error: formatAuthNetworkError(err, 'Unable to send phone OTP.') };
+    }
+  };
+
+  const requestSignupOtps = async ({
+    name,
+    email,
+    phone,
+  }: {
+    name: string;
+    email: string;
+    phone: string;
+  }): Promise<{ error: string | null; testPhoneOtp?: string }> => {
+    try {
+      const cleanEmail = email.trim().toLowerCase();
+      const cleanPhone = phone.trim();
+      const cleanName = name.trim();
+
+      const { data: availData, error: availErr } = await supabase.rpc('check_signup_availability', {
+        p_email: cleanEmail,
+        p_phone: cleanPhone,
+      });
+      if (!availErr && availData) {
+        const avail = availData as { email_taken?: boolean; phone_taken?: boolean };
+        if (avail.email_taken) {
+          return {
+            error: 'An account with this email already exists. Please log in with your password.',
+          };
+        }
+        if (avail.phone_taken) {
+          return {
+            error: 'An account with this phone number already exists. Please log in.',
+          };
+        }
+      }
+
+      const { error: emailOtpErr } = await supabase.auth.signInWithOtp({
+        email: cleanEmail,
+        options: {
+          shouldCreateUser: true,
+          emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+          data: {
+            full_name: cleanName,
+            display_name: cleanName,
+            phone: cleanPhone,
+          },
+        },
+      });
+      if (emailOtpErr) {
+        return { error: formatAuthNetworkError(emailOtpErr, emailOtpErr.message) };
+      }
+
+      const phoneRes = await requestPhoneOtpCode(cleanPhone);
+      if (phoneRes.error) {
+        return { error: phoneRes.error };
+      }
+
+      return { error: null, testPhoneOtp: phoneRes.testPhoneOtp };
+    } catch (err) {
+      return { error: formatAuthNetworkError(err, 'Unable to send verification codes.') };
+    }
+  };
+
+  const verifyEmailOtpCode = async (
+    email: string,
+    token: string
+  ): Promise<{ error: string | null }> => {
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email: email.trim().toLowerCase(),
+        token: token.trim(),
+        type: 'email',
+      });
+      if (error) return { error: formatAuthNetworkError(error, error.message) };
+      return { error: null };
+    } catch (err) {
+      return { error: formatAuthNetworkError(err, 'Invalid or expired email verification code.') };
+    }
+  };
+
+  const verifyPhoneOtpCode = async (
+    phone: string,
+    code: string
+  ): Promise<{ error: string | null }> => {
+    try {
+      const { data, error } = await supabase.rpc('verify_phone_otp', {
+        p_phone: phone.trim(),
+        p_code: code.trim(),
+      });
+      if (error) return { error: formatAuthNetworkError(error, error.message) };
+      const res = data as { verified?: boolean; error?: string } | null;
+      if (!res?.verified) {
+        return { error: res?.error || 'Incorrect phone OTP.' };
+      }
+      return { error: null };
+    } catch (err) {
+      return { error: formatAuthNetworkError(err, 'Unable to verify phone OTP.') };
+    }
+  };
+
+  const completeAccountSetup = async ({
+    username,
+    password,
+    fullName,
+    phone,
+    phoneVerified,
+  }: {
+    username: string;
+    password: string;
+    fullName: string;
+    phone: string;
+    phoneVerified: boolean;
+  }): Promise<{ error: string | null }> => {
+    try {
+      const { error: pwErr } = await supabase.auth.updateUser({ password });
+      if (pwErr) {
+        return { error: formatAuthNetworkError(pwErr, pwErr.message) };
+      }
+
+      const { data, error: rpcErr } = await supabase.rpc('complete_auth_credentials', {
+        p_username: username.trim().toLowerCase(),
+        p_full_name: fullName.trim(),
+        p_phone: phone.trim(),
+        p_phone_verified: phoneVerified,
+      });
+      if (rpcErr) {
+        return { error: formatAuthNetworkError(rpcErr, rpcErr.message) };
+      }
+      const res = data as { success?: boolean; error?: string } | null;
+      if (!res?.success) {
+        return { error: res?.error || 'Unable to save username and credentials.' };
+      }
+
+      const {
+        data: { user: activeUser },
+      } = await supabase.auth.getUser();
+      if (activeUser) {
+        await fetchProfile(activeUser.id);
+      }
+      clearClientStorage();
+      return { error: null };
+    } catch (err) {
+      return { error: formatAuthNetworkError(err, 'Unable to complete account setup.') };
+    }
+  };
+
+  const sendPasswordReset = async (
+    identifier: string
+  ): Promise<{ error: string | null; sentTo?: string }> => {
+    try {
+      const resolvedEmail = await resolveEmailFromIdentifier(identifier);
+      if (!resolvedEmail) {
+        return { error: 'No account found with that username, email, or phone number.' };
+      }
+      const { error } = await supabase.auth.resetPasswordForEmail(resolvedEmail, {
+        redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+      });
+      if (error) {
+        return { error: formatAuthNetworkError(error, error.message) };
+      }
+      return { error: null, sentTo: resolvedEmail };
+    } catch (err) {
+      return { error: formatAuthNetworkError(err, 'Unable to send password reset email.') };
     }
   };
 
@@ -308,6 +518,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isPasswordRecovery,
         clearPasswordRecovery: () => setIsPasswordRecovery(false),
         signIn,
+        requestSignupOtps,
+        verifyEmailOtpCode,
+        requestPhoneOtpCode,
+        verifyPhoneOtpCode,
+        completeAccountSetup,
+        sendPasswordReset,
         signUp,
         signOut,
         deleteCurrentAccount,
@@ -333,6 +549,12 @@ export function useAuth(): AuthContextValue {
       isPasswordRecovery: false,
       clearPasswordRecovery: () => {},
       signIn: async () => ({ error: 'AuthProvider not initialized.' }),
+      requestSignupOtps: async () => ({ error: 'AuthProvider not initialized.' }),
+      verifyEmailOtpCode: async () => ({ error: 'AuthProvider not initialized.' }),
+      requestPhoneOtpCode: async () => ({ error: 'AuthProvider not initialized.' }),
+      verifyPhoneOtpCode: async () => ({ error: 'AuthProvider not initialized.' }),
+      completeAccountSetup: async () => ({ error: 'AuthProvider not initialized.' }),
+      sendPasswordReset: async () => ({ error: 'AuthProvider not initialized.' }),
       signUp: async () => ({ error: 'AuthProvider not initialized.' }),
       signOut: async () => {},
       deleteCurrentAccount: async () => ({ error: null }),
