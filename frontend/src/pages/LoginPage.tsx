@@ -12,9 +12,13 @@ interface Props {
 }
 
 export function LoginPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
-  const { signIn, sendPasswordReset } = useAuth();
+  const { signIn, requestLoginOtp, verifyEmailOtpCode, sendPasswordReset } = useAuth();
+  const [loginMode, setLoginMode] = useState<'password' | 'otp'>('password');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [otpEmail, setOtpEmail] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
   const [error, setError] = useState('');
@@ -26,7 +30,7 @@ export function LoginPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
     if (!identifier.trim()) {
       next.identifier = 'Username, email, or phone number is required';
     }
-    if (!password) next.password = 'Password is required';
+    if (loginMode === 'password' && !password) next.password = 'Password is required';
     setFieldErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -39,6 +43,43 @@ export function LoginPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
     setError('');
     setResetMessage('');
     setLoading(true);
+
+    if (loginMode === 'otp') {
+      if (!otpSent) {
+        const res = await requestLoginOtp(identifier.trim());
+        setLoading(false);
+        if (res.error) {
+          setError(res.error);
+          return;
+        }
+        setOtpEmail(res.email || '');
+        setOtpSent(true);
+        setResetMessage(
+          `Login OTP / sign-in link sent to ${res.email || 'your registered email'}.`
+        );
+        return;
+      }
+
+      if (!/^[0-9]{6}$/.test(otpCode.trim())) {
+        setLoading(false);
+        setError('Enter the 6-digit OTP from your email, or click the sign-in link in your inbox.');
+        return;
+      }
+
+      const verifyRes = await verifyEmailOtpCode(otpEmail, otpCode);
+      if (verifyRes.error) {
+        setLoading(false);
+        setError(verifyRes.error);
+        return;
+      }
+      const postErr = await onSuccess();
+      setLoading(false);
+      if (typeof postErr === 'string' && postErr) {
+        setError(postErr);
+      }
+      return;
+    }
+
     const result = await signIn(identifier.trim(), password);
     if (result.error) {
       setLoading(false);
@@ -128,6 +169,39 @@ export function LoginPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
               }}
               className="bg-white p-5 sm:p-0 rounded-2xl border border-[#EBEBEB] lg:border-0 flex flex-col gap-4"
             >
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#F5F4F2] border border-[#EBEBEB]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginMode('password');
+                    setError('');
+                    setResetMessage('');
+                  }}
+                  className={`py-2 rounded-lg text-xs font-bold transition ${
+                    loginMode === 'password'
+                      ? 'bg-white text-[#222222] shadow-xs'
+                      : 'text-[#6A6A6A] hover:text-[#222222]'
+                  }`}
+                >
+                  Password
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginMode('otp');
+                    setError('');
+                    setResetMessage('');
+                  }}
+                  className={`py-2 rounded-lg text-xs font-bold transition ${
+                    loginMode === 'otp'
+                      ? 'bg-white text-[#222222] shadow-xs'
+                      : 'text-[#6A6A6A] hover:text-[#222222]'
+                  }`}
+                >
+                  One-Time OTP
+                </button>
+              </div>
+
               <Input
                 label="Username, Email, or Phone Number"
                 placeholder="e.g. rohan_verma, rohan@example.com, or +91 98765 43210"
@@ -139,35 +213,77 @@ export function LoginPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
                   setIdentifier(e.target.value);
                   setFieldErrors((prev) => ({ ...prev, identifier: undefined }));
                   setError('');
+                  setOtpSent(false);
                 }}
                 autoComplete="username"
               />
-              <div>
-                <Input
-                  label="Password"
-                  placeholder="Enter your password"
-                  type="password"
-                  icon={<Lock size={16} />}
-                  value={password}
-                  error={fieldErrors.password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    setFieldErrors((prev) => ({ ...prev, password: undefined }));
-                    setError('');
-                  }}
-                  autoComplete="current-password"
-                />
-                <div className="flex justify-end mt-1.5">
-                  <button
-                    type="button"
-                    disabled={resetLoading}
-                    onClick={handleForgotPassword}
-                    className="text-xs text-[#008CFF] font-semibold hover:underline disabled:opacity-50"
-                  >
-                    {resetLoading ? 'Sending...' : 'Forgot Password?'}
-                  </button>
+              {loginMode === 'password' ? (
+                <div>
+                  <Input
+                    label="Password"
+                    placeholder="Enter your password"
+                    type="password"
+                    icon={<Lock size={16} />}
+                    value={password}
+                    error={fieldErrors.password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                      setError('');
+                    }}
+                    autoComplete="current-password"
+                  />
+                  <div className="flex justify-end mt-1.5">
+                    <button
+                      type="button"
+                      disabled={resetLoading}
+                      onClick={handleForgotPassword}
+                      className="text-xs text-[#008CFF] font-semibold hover:underline disabled:opacity-50"
+                    >
+                      {resetLoading ? 'Sending...' : 'Forgot Password?'}
+                    </button>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                otpSent && (
+                  <div className="space-y-2">
+                    <Input
+                      label="6-Digit Email OTP"
+                      placeholder="Enter 6-digit code"
+                      type="text"
+                      icon={<Lock size={16} />}
+                      value={otpCode}
+                      onChange={(e) => {
+                        setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                        setError('');
+                      }}
+                    />
+                    <div className="flex items-center justify-between text-[11px]">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setError('');
+                          const postErr = await onSuccess();
+                          if (typeof postErr === 'string' && postErr) setError(postErr);
+                        }}
+                        className="text-[#008CFF] font-bold hover:underline"
+                      >
+                        I clicked the email sign-in link
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOtpSent(false);
+                          setOtpCode('');
+                        }}
+                        className="text-[#6A6A6A] hover:text-[#222222]"
+                      >
+                        Resend OTP
+                      </button>
+                    </div>
+                  </div>
+                )
+              )}
 
               {error && (
                 <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-xs text-red-700 font-medium">
@@ -187,7 +303,15 @@ export function LoginPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
                 disabled={loading}
                 className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#FF385C] to-[#E00B41] hover:brightness-105 text-white font-bold text-sm shadow-[0_8px_20px_rgba(255,56,92,0.3)] transition active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2 mt-1"
               >
-                <span>{loading ? 'Signing in...' : 'Log in'}</span>
+                <span>
+                  {loading
+                    ? 'Please wait...'
+                    : loginMode === 'otp'
+                    ? otpSent
+                      ? 'Verify OTP & Log in'
+                      : 'Send Login OTP'
+                    : 'Log in'}
+                </span>
                 <ArrowRight size={16} />
               </button>
 

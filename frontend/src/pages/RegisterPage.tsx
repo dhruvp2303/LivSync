@@ -335,6 +335,7 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
       username: cleanUser,
       password: form.password,
       fullName: form.name.trim(),
+      email: form.email.trim().toLowerCase(),
       phone: normalizePhone(form.phone, countryCode),
       phoneVerified,
     });
@@ -399,7 +400,7 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
               </h1>
               <p className="mt-1 text-[#6A6A6A] text-xs">
                 {step === 'details' && 'Enter your name, email, and phone number to get started'}
-                {step === 'otp' && 'Complete both email and phone verification to continue'}
+                {step === 'otp' && 'Verify any one OTP (Phone/Call or Email) to continue'}
                 {step === 'credentials' && 'Pick a unique username and create a strong password'}
               </p>
             </div>
@@ -723,7 +724,7 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
 
                 <button
                   type="button"
-                  disabled={!emailVerified || !phoneVerified}
+                  disabled={!emailVerified && !phoneVerified}
                   onClick={() => {
                     setError('');
                     setStep('credentials');

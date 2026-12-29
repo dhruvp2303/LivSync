@@ -24,9 +24,11 @@ interface AuthContextValue {
     username: string;
     password: string;
     fullName: string;
+    email: string;
     phone: string;
     phoneVerified: boolean;
   }) => Promise<{ error: string | null }>;
+  requestLoginOtp: (identifier: string) => Promise<{ error: string | null; email?: string }>;
   sendPasswordReset: (identifier: string) => Promise<{ error: string | null; sentTo?: string }>;
   signUp: (
     email: string,
@@ -324,25 +326,68 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     username,
     password,
     fullName,
+    email,
     phone,
     phoneVerified,
   }: {
     username: string;
     password: string;
     fullName: string;
+    email: string;
     phone: string;
     phoneVerified: boolean;
   }): Promise<{ error: string | null }> => {
     try {
-      const { error: pwErr } = await supabase.auth.updateUser({ password });
-      if (pwErr) {
-        return { error: formatAuthNetworkError(pwErr, pwErr.message) };
+      const cleanEmail = email.trim().toLowerCase();
+      const cleanPhone = phone.trim();
+      const cleanName = fullName.trim();
+
+      const {
+        data: { session: activeSession },
+      } = await supabase.auth.getSession();
+
+      if (activeSession) {
+        const { error: pwErr } = await supabase.auth.updateUser({ password });
+        if (pwErr) {
+          return { error: formatAuthNetworkError(pwErr, pwErr.message) };
+        }
+      } else {
+        // User verified via Phone/Call OTP without clicking the email link yet
+        const { data: prepData, error: prepErr } = await supabase.rpc('prepare_phone_verified_auth', {
+          p_email: cleanEmail,
+          p_phone: cleanPhone,
+        });
+        if (prepErr) {
+          return { error: formatAuthNetworkError(prepErr, prepErr.message) };
+        }
+        const prep = prepData as { ok?: boolean; error?: string } | null;
+        if (!prep?.ok) {
+          return { error: prep?.error || 'Please verify either your email or phone OTP first.' };
+        }
+
+        const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
+          email: cleanEmail,
+          password,
+          options: {
+            data: {
+              full_name: cleanName,
+              display_name: cleanName,
+              phone: cleanPhone,
+            },
+          },
+        });
+        if (signUpErr) {
+          return { error: formatAuthNetworkError(signUpErr, signUpErr.message) };
+        }
+        if (!signUpData?.session) {
+          return { error: 'Account created, please verify your email link to continue.' };
+        }
       }
 
       const { data, error: rpcErr } = await supabase.rpc('complete_auth_credentials', {
         p_username: username.trim().toLowerCase(),
-        p_full_name: fullName.trim(),
-        p_phone: phone.trim(),
+        p_full_name: cleanName,
+        p_phone: cleanPhone,
         p_phone_verified: phoneVerified,
       });
       if (rpcErr) {
@@ -363,6 +408,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error: null };
     } catch (err) {
       return { error: formatAuthNetworkError(err, 'Unable to complete account setup.') };
+    }
+  };
+
+  const requestLoginOtp = async (
+    identifier: string
+  ): Promise<{ error: string | null; email?: string }> => {
+    try {
+      const resolvedEmail = await resolveEmailFromIdentifier(identifier);
+      if (!resolvedEmail) {
+        return { error: 'No account found with that username, email, or phone number.' };
+      }
+      const { error } = await supabase.auth.signInWithOtp({
+        email: resolvedEmail,
+        options: {
+          shouldCreateUser: false,
+          emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+        },
+      });
+      if (error) {
+        return { error: formatAuthNetworkError(error, error.message) };
+      }
+      return { error: null, email: resolvedEmail };
+    } catch (err) {
+      return { error: formatAuthNetworkError(err, 'Unable to send login OTP.') };
     }
   };
 
@@ -523,6 +592,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         requestPhoneOtpCode,
         verifyPhoneOtpCode,
         completeAccountSetup,
+        requestLoginOtp,
         sendPasswordReset,
         signUp,
         signOut,
@@ -554,6 +624,7 @@ export function useAuth(): AuthContextValue {
       requestPhoneOtpCode: async () => ({ error: 'AuthProvider not initialized.' }),
       verifyPhoneOtpCode: async () => ({ error: 'AuthProvider not initialized.' }),
       completeAccountSetup: async () => ({ error: 'AuthProvider not initialized.' }),
+      requestLoginOtp: async () => ({ error: 'AuthProvider not initialized.' }),
       sendPasswordReset: async () => ({ error: 'AuthProvider not initialized.' }),
       signUp: async () => ({ error: 'AuthProvider not initialized.' }),
       signOut: async () => {},
