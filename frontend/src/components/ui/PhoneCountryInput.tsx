@@ -187,6 +187,32 @@ export const ALL_COUNTRIES: CountryOption[] = [
   { iso: 'ZW', name: 'Zimbabwe', code: '+263', flag: '🇿🇼' },
 ];
 
+interface CountryFlagProps {
+  iso: string;
+  name: string;
+  fallback: string;
+}
+
+function CountryFlag({ iso, name, fallback }: CountryFlagProps) {
+  const [imgError, setImgError] = useState(false);
+  const code = iso.toLowerCase();
+
+  if (imgError) {
+    return <span className="text-sm leading-none shrink-0">{fallback}</span>;
+  }
+
+  return (
+    <img
+      src={`https://flagcdn.com/w40/${code}.png`}
+      srcSet={`https://flagcdn.com/w80/${code}.png 2x`}
+      alt={`${name} flag`}
+      loading="lazy"
+      onError={() => setImgError(true)}
+      className="w-5 h-3.5 rounded-[2px] object-cover border border-black/10 shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+    />
+  );
+}
+
 interface PhoneCountryInputProps {
   label?: string;
   countryIso: string;
@@ -268,9 +294,9 @@ export function PhoneCountryInput({
           }}
           aria-label="Select country code"
           aria-expanded={open}
-          className="flex items-center gap-1.5 px-3 py-2.5 bg-[#FAFAFA] hover:bg-[#F3F3F3] border-r border-[#EBEBEB] text-xs font-semibold text-[#222222] transition-colors shrink-0"
+          className="flex items-center gap-2 px-3 py-2.5 bg-[#FAFAFA] hover:bg-[#F3F3F3] border-r border-[#EBEBEB] text-xs font-semibold text-[#222222] transition-colors shrink-0"
         >
-          <span className="text-base leading-none">{selected.flag}</span>
+          <CountryFlag iso={selected.iso} name={selected.name} fallback={selected.flag} />
           <span className="font-mono font-bold text-[#222222]">{selected.code}</span>
           <ChevronDown
             size={14}
@@ -301,7 +327,7 @@ export function PhoneCountryInput({
               placeholder="Search country or code (e.g. India, +91)..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full text-xs text-[#222222] placeholder:text-[#8E8F8B] bg-transparent outline-none py-1"
+              className="w-full text-xs text-[#222222] placeholder:text-[#8E8F8B] bg-transparent outline-none focus:outline-none focus:ring-0 py-1"
             />
           </div>
           <div className="max-h-56 overflow-y-auto divide-y divide-[#F7F7F7]">
@@ -326,7 +352,7 @@ export function PhoneCountryInput({
                     }`}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
-                      <span className="text-base leading-none shrink-0">{country.flag}</span>
+                      <CountryFlag iso={country.iso} name={country.name} fallback={country.flag} />
                       <span className="truncate font-medium">{country.name}</span>
                     </span>
                     <span className="font-mono font-semibold text-[#6A6A6A] ml-2 shrink-0">
