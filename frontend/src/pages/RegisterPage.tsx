@@ -28,11 +28,26 @@ interface Props {
 
 type RegisterStep = 'details' | 'otp' | 'credentials';
 
-function normalizePhone(raw: string): string {
+const COUNTRY_CODES = [
+  { code: '+91', label: 'India (+91)' },
+  { code: '+1', label: 'United States / Canada (+1)' },
+  { code: '+44', label: 'United Kingdom (+44)' },
+  { code: '+971', label: 'UAE (+971)' },
+  { code: '+65', label: 'Singapore (+65)' },
+  { code: '+61', label: 'Australia (+61)' },
+  { code: '+49', label: 'Germany (+49)' },
+] as const;
+
+function normalizePhone(raw: string, countryCode = '+91'): string {
   const cleaned = raw.trim().replace(/[\s\-()]/g, '');
   if (!cleaned) return '';
-  if (/^[0-9]{10}$/.test(cleaned)) return `+91${cleaned}`;
-  return cleaned.startsWith('+') ? cleaned : `+${cleaned}`;
+  if (cleaned.startsWith('+')) return cleaned;
+  const ccDigits = countryCode.replace('+', '');
+  const digits = cleaned.replace(/^0+/, '');
+  if (digits.startsWith(ccDigits) && digits.length > 10) {
+    return `+${digits}`;
+  }
+  return `${countryCode}${digits}`;
 }
 
 export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
@@ -47,6 +62,7 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
   } = useAuth();
 
   const [step, setStep] = useState<RegisterStep>('details');
+  const [countryCode, setCountryCode] = useState<string>('+91');
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -116,7 +132,7 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
       } else {
         setStep('otp');
         if (metaPhone && !testPhoneOtp) {
-          requestPhoneOtpCode(normalizePhone(metaPhone)).then((res) => {
+          requestPhoneOtpCode(normalizePhone(metaPhone, countryCode)).then((res) => {
             if (res.testPhoneOtp) setTestPhoneOtp(res.testPhoneOtp);
           });
         }
@@ -177,10 +193,10 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       next.email = 'Enter a valid email address';
     }
-    const normPhone = normalizePhone(form.phone);
+    const normPhone = normalizePhone(form.phone, countryCode);
     if (!form.phone.trim()) next.phone = 'Phone number is required';
     else if (!/^\+[1-9][0-9]{7,14}$/.test(normPhone)) {
-      next.phone = 'Enter a valid 10-digit or international phone number (e.g. +91 98765 43210)';
+      next.phone = 'Enter a valid mobile number (e.g. 98765 43210)';
     }
     if (!agreed) next.terms = 'Please agree to the Terms & Conditions and Privacy Policy';
     setFieldErrors(next);
@@ -192,7 +208,7 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
       setError('');
       return;
     }
-    const normPhone = normalizePhone(form.phone);
+    const normPhone = normalizePhone(form.phone, countryCode);
     setError('');
     setInfoNotice('');
     setLoading(true);
@@ -256,7 +272,7 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
         data: {
           full_name: form.name.trim(),
           display_name: form.name.trim(),
-          phone: normalizePhone(form.phone),
+          phone: normalizePhone(form.phone, countryCode),
         },
       },
     });
@@ -266,7 +282,7 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
   };
 
   const handleVerifyPhoneCode = async () => {
-    const normPhone = normalizePhone(form.phone);
+    const normPhone = normalizePhone(form.phone, countryCode);
     if (!/^[0-9]{6}$/.test(phoneOtp.trim())) {
       setError('Enter the 6-digit Phone OTP.');
       return;
@@ -286,14 +302,14 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
   const handleResendPhoneOtp = async () => {
     setError('');
     setPhoneOtpLoading(true);
-    const res = await requestPhoneOtpCode(normalizePhone(form.phone));
+    const res = await requestPhoneOtpCode(normalizePhone(form.phone, countryCode));
     setPhoneOtpLoading(false);
     if (res.error) {
       setError(res.error);
       return;
     }
     if (res.testPhoneOtp) setTestPhoneOtp(res.testPhoneOtp);
-    setInfoNotice(`New Phone OTP sent to ${normalizePhone(form.phone)}.`);
+    setInfoNotice(`New Phone OTP sent to ${normalizePhone(form.phone, countryCode)}.`);
   };
 
   const handleCompleteCredentials = async () => {
@@ -319,7 +335,7 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
       username: cleanUser,
       password: form.password,
       fullName: form.name.trim(),
-      phone: normalizePhone(form.phone),
+      phone: normalizePhone(form.phone, countryCode),
       phoneVerified,
     });
     setLoading(false);
@@ -417,16 +433,59 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
                   onChange={set('email')}
                   autoComplete="email"
                 />
-                <Input
-                  label="Phone Number"
-                  placeholder="+91 98765 43210"
-                  type="tel"
-                  icon={<Phone size={16} />}
-                  value={form.phone}
-                  error={fieldErrors.phone}
-                  onChange={set('phone')}
-                  autoComplete="tel"
-                />
+                <div>
+                  <label className="block text-xs font-semibold text-[#222222] mb-1.5">
+                    Mobile Number
+                  </label>
+                  <div className="flex gap-2">
+                    <select
+                      aria-label="Country code"
+                      value={countryCode}
+                      onChange={(e) => {
+                        setCountryCode(e.target.value);
+                        setFieldErrors((prev) => ({ ...prev, phone: undefined }));
+                        setError('');
+                      }}
+                      className="px-3 py-2.5 rounded-xl border border-[#DDDDDD] bg-[#FAFAFA] text-xs font-semibold text-[#222222] outline-none focus:border-[#222222] shrink-0"
+                    >
+                      {COUNTRY_CODES.map((c) => (
+                        <option key={c.label} value={c.code}>
+                          {c.label}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="relative flex-1">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8E8F8B] pointer-events-none">
+                        <Phone size={16} />
+                      </span>
+                      <input
+                        type="tel"
+                        placeholder="98765 43210"
+                        value={form.phone}
+                        onChange={(e) => {
+                          setForm((prev) => ({ ...prev, phone: e.target.value }));
+                          setFieldErrors((prev) => ({ ...prev, phone: undefined }));
+                          setError('');
+                        }}
+                        autoComplete="tel-national"
+                        className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm text-[#222222] bg-white outline-none transition-colors ${
+                          fieldErrors.phone
+                            ? 'border-red-400 focus:border-red-500'
+                            : 'border-[#DDDDDD] focus:border-[#222222]'
+                        }`}
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-[#6A6A6A] mt-1">
+                    Full number:{' '}
+                    <span className="font-mono font-semibold">
+                      {normalizePhone(form.phone || '9876543210', countryCode)}
+                    </span>
+                  </p>
+                  {fieldErrors.phone && (
+                    <p className="text-xs text-red-600 mt-1">{fieldErrors.phone}</p>
+                  )}
+                </div>
 
                 <div>
                   <label htmlFor="register-terms" className="flex items-start gap-3 cursor-pointer select-none pt-1">
@@ -601,7 +660,7 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
                       <Phone size={16} className="text-[#FF385C]" />
                       <div>
                         <p className="text-xs font-bold text-[#222222]">Phone OTP Verification</p>
-                        <p className="text-[11px] text-[#6A6A6A]">{normalizePhone(form.phone)}</p>
+                        <p className="text-[11px] text-[#6A6A6A]">{normalizePhone(form.phone, countryCode)}</p>
                       </div>
                     </div>
                     {phoneVerified ? (
