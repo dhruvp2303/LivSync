@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
 import { Input } from '@/components/ui/Input';
+import { PhoneCountryInput } from '@/components/ui/PhoneCountryInput';
 import { useAuth } from '@/context/AuthContext';
 import { useModalA11y } from '@/hooks/useModalA11y';
 import { supabase } from '@/lib/supabase';
@@ -27,16 +28,6 @@ interface Props {
 }
 
 type RegisterStep = 'details' | 'otp' | 'credentials';
-
-const COUNTRY_CODES = [
-  { code: '+91', label: 'India (+91)' },
-  { code: '+1', label: 'United States / Canada (+1)' },
-  { code: '+44', label: 'United Kingdom (+44)' },
-  { code: '+971', label: 'UAE (+971)' },
-  { code: '+65', label: 'Singapore (+65)' },
-  { code: '+61', label: 'Australia (+61)' },
-  { code: '+49', label: 'Germany (+49)' },
-] as const;
 
 function normalizePhone(raw: string, countryCode = '+91'): string {
   const cleaned = raw.trim().replace(/[\s\-()]/g, '');
@@ -62,6 +53,7 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
   } = useAuth();
 
   const [step, setStep] = useState<RegisterStep>('details');
+  const [countryIso, setCountryIso] = useState<string>('IN');
   const [countryCode, setCountryCode] = useState<string>('+91');
   const [form, setForm] = useState({
     name: '',
@@ -434,59 +426,24 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
                   onChange={set('email')}
                   autoComplete="email"
                 />
-                <div>
-                  <label className="block text-xs font-semibold text-[#222222] mb-1.5">
-                    Mobile Number
-                  </label>
-                  <div className="flex gap-2">
-                    <select
-                      aria-label="Country code"
-                      value={countryCode}
-                      onChange={(e) => {
-                        setCountryCode(e.target.value);
-                        setFieldErrors((prev) => ({ ...prev, phone: undefined }));
-                        setError('');
-                      }}
-                      className="px-3 py-2.5 rounded-xl border border-[#DDDDDD] bg-[#FAFAFA] text-xs font-semibold text-[#222222] outline-none focus:border-[#222222] shrink-0"
-                    >
-                      {COUNTRY_CODES.map((c) => (
-                        <option key={c.label} value={c.code}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
-                    <div className="relative flex-1">
-                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8E8F8B] pointer-events-none">
-                        <Phone size={16} />
-                      </span>
-                      <input
-                        type="tel"
-                        placeholder="98765 43210"
-                        value={form.phone}
-                        onChange={(e) => {
-                          setForm((prev) => ({ ...prev, phone: e.target.value }));
-                          setFieldErrors((prev) => ({ ...prev, phone: undefined }));
-                          setError('');
-                        }}
-                        autoComplete="tel-national"
-                        className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm text-[#222222] bg-white outline-none transition-colors ${
-                          fieldErrors.phone
-                            ? 'border-red-400 focus:border-red-500'
-                            : 'border-[#DDDDDD] focus:border-[#222222]'
-                        }`}
-                      />
-                    </div>
-                  </div>
-                  <p className="text-[11px] text-[#6A6A6A] mt-1">
-                    Full number:{' '}
-                    <span className="font-mono font-semibold">
-                      {normalizePhone(form.phone || '9876543210', countryCode)}
-                    </span>
-                  </p>
-                  {fieldErrors.phone && (
-                    <p className="text-xs text-red-600 mt-1">{fieldErrors.phone}</p>
-                  )}
-                </div>
+                <PhoneCountryInput
+                  label="Mobile Number"
+                  countryIso={countryIso}
+                  onCountryChange={(country) => {
+                    setCountryIso(country.iso);
+                    setCountryCode(country.code);
+                    setFieldErrors((prev) => ({ ...prev, phone: undefined }));
+                    setError('');
+                  }}
+                  value={form.phone}
+                  onChange={(val) => {
+                    setForm((prev) => ({ ...prev, phone: val }));
+                    setFieldErrors((prev) => ({ ...prev, phone: undefined }));
+                    setError('');
+                  }}
+                  error={fieldErrors.phone}
+                  placeholder="98765 43210"
+                />
 
                 <div>
                   <label htmlFor="register-terms" className="flex items-start gap-3 cursor-pointer select-none pt-1">
