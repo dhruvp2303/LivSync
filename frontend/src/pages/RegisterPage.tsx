@@ -66,13 +66,13 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
   const [agreed, setAgreed] = useState(false);
 
   // OTP state
-  const [emailOtp, setEmailOtp] = useState('');
-  const [phoneOtp, setPhoneOtp] = useState('');
+  const [singleOtp, setSingleOtp] = useState('');
+  const [otpSecondsLeft, setOtpSecondsLeft] = useState(120);
   const [emailVerified, setEmailVerified] = useState(false);
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [testPhoneOtp, setTestPhoneOtp] = useState('');
-  const [emailOtpLoading, setEmailOtpLoading] = useState(false);
-  const [phoneOtpLoading, setPhoneOtpLoading] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpResending, setOtpResending] = useState(false);
 
   // Username availability state
   const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle');
@@ -131,6 +131,15 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
       }
     }
   }, [user, profile]);
+
+  // 2-minute OTP countdown timer
+  useEffect(() => {
+    if (step !== 'otp' || otpSecondsLeft <= 0) return;
+    const timer = setInterval(() => {
+      setOtpSecondsLeft((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [step, otpSecondsLeft]);
 
   // Debounced live username availability check on step 3
   useEffect(() => {
@@ -219,89 +228,96 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
     if (res.testPhoneOtp) {
       setTestPhoneOtp(res.testPhoneOtp);
     }
-    setInfoNotice(`Verification sent to ${form.email.trim()} and ${normPhone}.`);
+    setSingleOtp('');
+    setOtpSecondsLeft(120);
+    setInfoNotice(`6-digit OTP sent to ${form.email.trim()} and ${normPhone}. Valid for 2 minutes.`);
     setStep('otp');
   };
 
-  const handleVerifyEmailCode = async () => {
-    if (!emailOtp.trim() || !/^[0-9]{6}$/.test(emailOtp.trim())) {
-      setError('Enter the 6-digit code from your email, or click the verification link in your inbox.');
+  const handleVerifySingleOtp = async () => {
+    const code = singleOtp.trim();
+    if (!/^[0-9]{6}$/.test(code)) {
+      setError('Please enter a valid 6-digit numeric OTP.');
       return;
     }
+    if (otpSecondsLeft <= 0) {
+      setError('OTP has expired (2 minutes elapsed). Please click Resend OTP.');
+      return;
+    }
+
+    const normPhone = normalizePhone(form.phone, countryCode);
     setError('');
-    setEmailOtpLoading(true);
-    const res = await verifyEmailOtpCode(form.email, emailOtp);
-    setEmailOtpLoading(false);
-    if (res.error) {
-      setError(res.error);
+    setOtpVerifying(true);
+
+    // Try Phone/SMS 6-digit OTP first, then Email 6-digit OTP
+    const phoneRes = await verifyPhoneOtpCode(normPhone, code);
+    if (!phoneRes.error) {
+      setPhoneVerified(true);
+      setOtpVerifying(false);
+      setInfoNotice('Phone OTP verified! Now choose your username & password.');
+      setStep('credentials');
       return;
     }
-    setEmailVerified(true);
-    setInfoNotice('Email verified successfully!');
+
+    const emailRes = await verifyEmailOtpCode(form.email, code);
+    setOtpVerifying(false);
+    if (!emailRes.error) {
+      setEmailVerified(true);
+      setInfoNotice('Email OTP verified! Now choose your username & password.');
+      setStep('credentials');
+      return;
+    }
+
+    setError('Invalid 6-digit OTP. Please check your Email or SMS code and try again.');
   };
 
   const handleCheckEmailSession = async () => {
     setError('');
-    setEmailOtpLoading(true);
+    setOtpVerifying(true);
     const { data } = await supabase.auth.getUser();
-    setEmailOtpLoading(false);
+    setOtpVerifying(false);
     if (data?.user?.email?.toLowerCase() === form.email.trim().toLowerCase()) {
       setEmailVerified(true);
-      setInfoNotice('Email verified successfully!');
+      setInfoNotice('Email verified! Now choose your username & password.');
+      setStep('credentials');
     } else {
-      setError('Email not verified yet. Please click the sign-in link in your inbox or enter the 6-digit code.');
+      setError('Email link not clicked yet, or enter the 6-digit numeric OTP above.');
     }
   };
 
-  const handleResendEmail = async () => {
-    setError('');
-    setEmailOtpLoading(true);
-    const { error: resendErr } = await supabase.auth.signInWithOtp({
-      email: form.email.trim().toLowerCase(),
-      options: {
-        shouldCreateUser: true,
-        emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
-        data: {
-          full_name: form.name.trim(),
-          display_name: form.name.trim(),
-          phone: normalizePhone(form.phone, countryCode),
-        },
-      },
-    });
-    setEmailOtpLoading(false);
-    if (resendErr) setError(resendErr.message);
-    else setInfoNotice(`Verification email resent to ${form.email.trim()}.`);
-  };
-
-  const handleVerifyPhoneCode = async () => {
+  const handleResendAllOtps = async () => {
     const normPhone = normalizePhone(form.phone, countryCode);
-    if (!/^[0-9]{6}$/.test(phoneOtp.trim())) {
-      setError('Enter the 6-digit Phone OTP.');
-      return;
-    }
     setError('');
-    setPhoneOtpLoading(true);
-    const res = await verifyPhoneOtpCode(normPhone, phoneOtp);
-    setPhoneOtpLoading(false);
-    if (res.error) {
-      setError(res.error);
-      return;
-    }
-    setPhoneVerified(true);
-    setInfoNotice('Phone number verified successfully!');
-  };
+    setInfoNotice('');
+    setOtpResending(true);
 
-  const handleResendPhoneOtp = async () => {
-    setError('');
-    setPhoneOtpLoading(true);
-    const res = await requestPhoneOtpCode(normalizePhone(form.phone, countryCode));
-    setPhoneOtpLoading(false);
-    if (res.error) {
-      setError(res.error);
+    const [phoneRes, emailRes] = await Promise.all([
+      requestPhoneOtpCode(normPhone),
+      supabase.auth.signInWithOtp({
+        email: form.email.trim().toLowerCase(),
+        options: {
+          shouldCreateUser: true,
+          emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+          data: {
+            full_name: form.name.trim(),
+            display_name: form.name.trim(),
+            phone: normPhone,
+          },
+        },
+      }),
+    ]);
+
+    setOtpResending(false);
+
+    if (phoneRes.error && emailRes.error) {
+      setError(phoneRes.error || emailRes.error.message);
       return;
     }
-    if (res.testPhoneOtp) setTestPhoneOtp(res.testPhoneOtp);
-    setInfoNotice(`New Phone OTP sent to ${normalizePhone(form.phone, countryCode)}.`);
+
+    if (phoneRes.testPhoneOtp) setTestPhoneOtp(phoneRes.testPhoneOtp);
+    setSingleOtp('');
+    setOtpSecondsLeft(120);
+    setInfoNotice(`New 6-digit OTP sent to ${form.email.trim()} and ${normPhone}. Valid for 2 minutes.`);
   };
 
   const handleCompleteCredentials = async () => {
@@ -535,142 +551,87 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
               </form>
             )}
 
-            {/* Step 2: Dual OTP Verification */}
+            {/* Step 2: Single 6-Digit Numeric OTP Verification with 2-Min Timer */}
             {step === 'otp' && (
-              <div className="bg-white p-5 sm:p-0 rounded-2xl border border-[#EBEBEB] lg:border-0 flex flex-col gap-4">
+              <form
+                noValidate
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleVerifySingleOtp();
+                }}
+                className="bg-white p-5 sm:p-0 rounded-2xl border border-[#EBEBEB] lg:border-0 flex flex-col gap-4"
+              >
                 {infoNotice && (
                   <div className="bg-[#EBF5FF] border border-[#008CFF]/30 rounded-xl px-3.5 py-2.5 text-xs text-[#1E3A5F] font-medium">
                     {infoNotice}
                   </div>
                 )}
 
-                {/* Email Verification Card */}
-                <div className="rounded-2xl border border-[#EBEBEB] p-4 space-y-3 bg-[#FAFAFA]">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Mail size={16} className="text-[#FF385C]" />
-                      <div>
-                        <p className="text-xs font-bold text-[#222222]">Email Verification</p>
-                        <p className="text-[11px] text-[#6A6A6A]">{form.email}</p>
-                      </div>
-                    </div>
-                    {emailVerified ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">
-                        <CheckCircle2 size={12} /> Verified
-                      </span>
-                    ) : (
-                      <span className="text-[11px] font-semibold text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full">
-                        Pending
-                      </span>
-                    )}
-                  </div>
-
-                  {!emailVerified && (
-                    <>
-                      <p className="text-[11px] text-[#6A6A6A] leading-relaxed">
-                        Open the verification email sent to <strong>{form.email}</strong> and click the sign-in link (or enter the 6-digit code if shown).
+                <div className="rounded-2xl border border-[#EBEBEB] p-4 space-y-3.5 bg-[#FAFAFA]">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-bold text-[#222222]">Enter 6-Digit OTP</p>
+                      <p className="text-[11px] text-[#6A6A6A]">
+                        Sent to <strong>{normalizePhone(form.phone, countryCode)}</strong> &amp;{' '}
+                        <strong>{form.email}</strong>
                       </p>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={6}
-                          placeholder="6-digit email OTP"
-                          value={emailOtp}
-                          onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                          className="flex-1 px-3 py-2 rounded-xl border border-[#DDDDDD] bg-white text-xs font-mono tracking-widest outline-none focus:border-[#FF385C]"
-                        />
-                        <button
-                          type="button"
-                          disabled={emailOtpLoading}
-                          onClick={handleVerifyEmailCode}
-                          className="px-3.5 py-2 rounded-xl bg-[#222222] text-white text-xs font-bold hover:bg-black disabled:opacity-50"
-                        >
-                          Verify
-                        </button>
-                      </div>
-                      <div className="flex items-center justify-between pt-1">
-                        <button
-                          type="button"
-                          disabled={emailOtpLoading}
-                          onClick={handleCheckEmailSession}
-                          className="text-[11px] font-bold text-[#008CFF] hover:underline inline-flex items-center gap-1"
-                        >
-                          <RefreshCw size={12} /> I clicked the email link
-                        </button>
-                        <button
-                          type="button"
-                          disabled={emailOtpLoading}
-                          onClick={handleResendEmail}
-                          className="text-[11px] font-semibold text-[#6A6A6A] hover:text-[#222222]"
-                        >
-                          Resend Email
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                {/* Phone OTP Card */}
-                <div className="rounded-2xl border border-[#EBEBEB] p-4 space-y-3 bg-[#FAFAFA]">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Phone size={16} className="text-[#FF385C]" />
-                      <div>
-                        <p className="text-xs font-bold text-[#222222]">Phone OTP Verification</p>
-                        <p className="text-[11px] text-[#6A6A6A]">{normalizePhone(form.phone, countryCode)}</p>
-                      </div>
                     </div>
-                    {phoneVerified ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">
-                        <CheckCircle2 size={12} /> Verified
-                      </span>
-                    ) : (
-                      <span className="text-[11px] font-semibold text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full">
-                        Pending
-                      </span>
-                    )}
+                    <span
+                      className={`text-[11px] font-mono font-bold px-2.5 py-1 rounded-full shrink-0 ${
+                        otpSecondsLeft > 0
+                          ? 'bg-[#FFF0F3] text-[#FF385C]'
+                          : 'bg-red-100 text-red-700'
+                      }`}
+                    >
+                      {otpSecondsLeft > 0
+                        ? `${String(Math.floor(otpSecondsLeft / 60)).padStart(2, '0')}:${String(
+                            otpSecondsLeft % 60
+                          ).padStart(2, '0')}`
+                        : 'Expired'}
+                    </span>
                   </div>
 
-                  {!phoneVerified && (
-                    <>
-                      {testPhoneOtp && (
-                        <div className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-[11px] text-amber-900">
-                          <strong>SMS Test Mode:</strong> Your 6-digit Phone OTP is{' '}
-                          <span className="font-mono font-bold tracking-wider">{testPhoneOtp}</span>
-                        </div>
-                      )}
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={6}
-                          placeholder="6-digit phone OTP"
-                          value={phoneOtp}
-                          onChange={(e) => setPhoneOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                          className="flex-1 px-3 py-2 rounded-xl border border-[#DDDDDD] bg-white text-xs font-mono tracking-widest outline-none focus:border-[#FF385C]"
-                        />
-                        <button
-                          type="button"
-                          disabled={phoneOtpLoading}
-                          onClick={handleVerifyPhoneCode}
-                          className="px-3.5 py-2 rounded-xl bg-[#222222] text-white text-xs font-bold hover:bg-black disabled:opacity-50"
-                        >
-                          Verify
-                        </button>
-                      </div>
-                      <div className="flex justify-end">
-                        <button
-                          type="button"
-                          disabled={phoneOtpLoading}
-                          onClick={handleResendPhoneOtp}
-                          className="text-[11px] font-semibold text-[#6A6A6A] hover:text-[#222222]"
-                        >
-                          Resend Phone OTP
-                        </button>
-                      </div>
-                    </>
+                  {testPhoneOtp && (
+                    <div className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-[11px] text-amber-900">
+                      <strong>SMS Test Mode:</strong> Your 6-digit SMS OTP is{' '}
+                      <span className="font-mono font-bold tracking-wider">{testPhoneOtp}</span>
+                    </div>
                   )}
+
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={6}
+                    autoFocus
+                    placeholder="• • • • • •"
+                    value={singleOtp}
+                    onChange={(e) => {
+                      setSingleOtp(e.target.value.replace(/\D/g, '').slice(0, 6));
+                      setError('');
+                    }}
+                    className="w-full px-4 py-3 rounded-xl border border-[#DDDDDD] bg-white text-center text-xl font-mono font-bold tracking-[0.5em] text-[#222222] outline-none focus:border-[#FF385C] focus:ring-2 focus:ring-[#FF385C]/15"
+                  />
+
+                  <div className="flex items-center justify-between text-[11px] pt-0.5">
+                    <button
+                      type="button"
+                      disabled={otpVerifying}
+                      onClick={handleCheckEmailSession}
+                      className="font-bold text-[#008CFF] hover:underline inline-flex items-center gap-1"
+                    >
+                      <CheckCircle2 size={12} /> I clicked the email link
+                    </button>
+                    <button
+                      type="button"
+                      disabled={otpResending}
+                      onClick={handleResendAllOtps}
+                      className="font-bold text-[#FF385C] hover:underline inline-flex items-center gap-1 disabled:opacity-50"
+                    >
+                      <RefreshCw size={12} className={otpResending ? 'animate-spin' : ''} />
+                      <span>{otpResending ? 'Resending...' : 'Resend OTP'}</span>
+                    </button>
+                  </div>
                 </div>
 
                 {error && (
@@ -680,18 +641,14 @@ export function RegisterPage({ onNavigate, onSuccess, onDemoLogin }: Props) {
                 )}
 
                 <button
-                  type="button"
-                  disabled={!emailVerified && !phoneVerified}
-                  onClick={() => {
-                    setError('');
-                    setStep('credentials');
-                  }}
+                  type="submit"
+                  disabled={otpVerifying || singleOtp.length !== 6 || otpSecondsLeft <= 0}
                   className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#FF385C] to-[#E00B41] hover:brightness-105 text-white font-bold text-sm shadow-[0_8px_20px_rgba(255,56,92,0.3)] transition active:scale-[0.98] disabled:opacity-40 flex items-center justify-center gap-2"
                 >
-                  <span>Continue to Username &amp; Password</span>
+                  <span>{otpVerifying ? 'Verifying OTP...' : 'Verify OTP & Continue'}</span>
                   <ArrowRight size={16} />
                 </button>
-              </div>
+              </form>
             )}
 
             {/* Step 3: Username & Password */}
